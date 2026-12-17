@@ -1,37 +1,32 @@
 {- |
 Module      : Cardano.Tx.View.AssetFlowSpec
-Description : tx-view --view asset-flow projection spec (slice S2 of #51).
+Description : tx-view --view asset-flow over emitted transaction graphs.
 License     : Apache-2.0
 
-S2 slice of #51 (T200-T206 in @specs\/051-sparql-views\/tasks.md@).
+The graphs are produced by the emitter and the rules loader, and the
+view is run through the @tx-view@ executable. Each expectation is the
+whole output, built from the ledger values of the transaction and of
+the operator-supplied UTxO, never from the view's own output.
 
-Asserts the @asset-flow@ packaged view over the Amaru swap canonical
-Turtle graph (fixture @01-amaru-treasury-swap@):
+Row format, one row per line, tab-separated:
 
-* exits 0 with empty stderr;
-* renders non-empty stdout;
-* names the moved asset class @ada@ (the only asset class the swap
-  fixture carries — no @cardano:hasAssetValue@ or @cardano:hasMint@);
-* names the per-output quantities @1500000@ and @850000@;
-* names the destination as the @addr_test1@ bech32 the outputs are
-  paid to;
-* names the source as the honest @\<unknown\>@ placeholder, since the
-  canonical graph for this fixture has no UTxO resolution and the
-  inputs only carry @cardano:fromTxOutRef@.
-
-Also asserts the FR-008 empty-result invariant: a Turtle graph with
-no @cardano:Transaction@ subject produces an exit-0 empty stdout for
-@--view asset-flow@.
-
-The binary is located by 'locateTxView' (same lookup as
-'Cardano.Tx.View.CliTreeGoldenSpec'): prefer @TX_VIEW_EXE@ then fall
-back to @PATH@ via @System.Directory.findExecutable@.
+@
+kind  tx  ref  asset  label  quantity  party  trust
+@
 -}
 module Cardano.Tx.View.AssetFlowSpec (spec) where
 
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
+import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Char8 qualified as BS8
+import Data.ByteString.Short qualified as SBS
+import Data.Map.Strict qualified as Map
+import Data.Sequence.Strict qualified as StrictSeq
+import Data.Set qualified as Set
+import Data.Text (Text)
+import Data.Text qualified as Text
+import Data.Text.Encoding qualified as TextEncoding
 import System.Directory (findExecutable)
 import System.Environment (lookupEnv)
 import System.Exit (ExitCode (..))
@@ -52,118 +47,511 @@ import Test.Hspec (
     it,
     runIO,
     shouldBe,
+    shouldNotBe,
     shouldSatisfy,
  )
 
-----------------------------------------------------------------------
--- Spec entry point
-----------------------------------------------------------------------
+import Codec.Binary.Bech32 qualified as Bech32
+import Lens.Micro ((&), (.~), (^.))
+
+import Cardano.Crypto.Hash (hashFromStringAsHex, hashToBytes)
+import Cardano.Ledger.Address (
+    AccountAddress (..),
+    AccountId (..),
+    Addr (..),
+    Withdrawals (..),
+    serialiseAddr,
+ )
+import Cardano.Ledger.Api.Tx (bodyTxL, mkBasicTx)
+import Cardano.Ledger.Api.Tx.Body (
+    feeTxBodyL,
+    inputsTxBodyL,
+    mintTxBodyL,
+    mkBasicTxBody,
+    outputsTxBodyL,
+    withdrawalsTxBodyL,
+ )
+import Cardano.Ledger.Api.Tx.Out (TxOut, mkBasicTxOut)
+import Cardano.Ledger.BaseTypes (Network (..))
+import Cardano.Ledger.Coin (Coin (..))
+import Cardano.Ledger.Conway (ConwayEra)
+import Cardano.Ledger.Credential (
+    Credential (..),
+    StakeReference (..),
+ )
+import Cardano.Ledger.Hashes (
+    KeyHash (..),
+    ScriptHash (..),
+    extractHash,
+    hashAnnotated,
+ )
+import Cardano.Ledger.Mary.Value (
+    AssetName (..),
+    MaryValue (..),
+    MultiAsset (..),
+    PolicyID (..),
+ )
+import Cardano.Ledger.TxIn (TxIn)
+
+import Cardano.Tx.Decode (ConwayTx, decodeBech32Address)
+import Cardano.Tx.Graph.Emit (
+    EmitFormat (..),
+    EmittedGraph (..),
+    ResolvedUTxO,
+    emit,
+    serialize,
+    serializeLatticeTurtle,
+ )
+import Cardano.Tx.Graph.Rules.Load (
+    RulesLoadResult (..),
+    loadRulesFile,
+ )
+import Cardano.Tx.Graph.Rules.Load.Types (EntityDecl)
+import Fixtures.TxGraph.Helpers (stubRewardAccount, stubTxIn)
 
 spec :: Spec
-spec =
-    describe "Cardano.Tx.View — asset-flow projection (slice S2 of #51)" $ do
-        mExe <- runIO locateTxView
-        case mExe of
-            Nothing ->
-                it "tx-view executable is on PATH or pointed at by TX_VIEW_EXE" $
-                    expectationFailure $
-                        "tx-view is neither on PATH (via cabal's "
-                            <> "build-tool-depends) nor pointed at by "
-                            <> "TX_VIEW_EXE. The asset-flow slice cannot "
-                            <> "run without the executable in the sandbox."
-            Just exe -> do
-                amaruSwapCase exe
-                emptyGraphCase exe
+spec = describe "Cardano.Tx.View — asset-flow projection" $ do
+    mExe <- runIO locateTxView
+    case mExe of
+        Nothing ->
+            it "tx-view executable is on PATH or pointed at by TX_VIEW_EXE" $
+                expectationFailure
+                    "tx-view is neither on PATH nor pointed at by TX_VIEW_EXE"
+        Just exe -> do
+            rowsSpec exe
+            selectionSpec exe
+            labelSpec exe
 
 ----------------------------------------------------------------------
--- Amaru swap fixture — deterministic asset-flow row content
+-- Rows
 ----------------------------------------------------------------------
 
-{- | The Amaru swap canonical graph must produce non-empty, deterministic
-asset-flow rows naming the moved asset class, the per-output
-quantities, the destination address, and the honest unknown-source
-placeholder.
--}
-amaruSwapCase :: FilePath -> Spec
-amaruSwapCase exe =
-    describe "01-amaru-treasury-swap" $ do
-        let graphPath =
-                "test/fixtures/tx-graph"
-                    </> "01-amaru-treasury-swap"
-                    </> "expected.ttl"
-            runIt =
-                runExe
-                    exe
-                    [ "--graph"
-                    , graphPath
-                    , "--view"
-                    , "asset-flow"
-                    ]
-            destBech32 =
-                BS8.pack
-                    "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t"
-
-        it "exits 0 with empty stderr" $ do
-            (code, _, err) <- runIt
+rowsSpec :: FilePath -> Spec
+rowsSpec exe =
+    describe "rows of one transaction" $ do
+        it "lists fee, inputs, outputs, mints and withdrawals" $ do
+            (entities, overlay) <- loadRules rulesYaml
+            let graph = turtle overlay (emitted entities utxoA txA)
+            (code, out, err) <- runView exe graph []
             err `shouldBe` BS.empty
             code `shouldBe` ExitSuccess
+            lines' out `shouldBe` rowsA
 
-        it "emits a non-empty asset-flow projection" $ do
-            (_, out, _) <- runIt
-            out `shouldSatisfy` (not . BS.null)
+        it "selecting the only transaction changes nothing" $ do
+            (entities, overlay) <- loadRules rulesYaml
+            let graph = turtle overlay (emitted entities utxoA txA)
+            (code, out, _) <- runView exe graph ["--tx", txIdOf txA]
+            code `shouldBe` ExitSuccess
+            lines' out `shouldBe` rowsA
 
-        it "names the moved asset class (ada)" $ do
-            (_, out, _) <- runIt
-            out `shouldSatisfy` containsBS (BS8.pack "ada")
-
-        it "names the per-output quantities (1500000 and 850000)" $ do
-            (_, out, _) <- runIt
-            out `shouldSatisfy` containsBS (BS8.pack "1500000")
-            out `shouldSatisfy` containsBS (BS8.pack "850000")
-
-        it "names the destination output address" $ do
-            (_, out, _) <- runIt
-            out `shouldSatisfy` containsBS destBech32
-
-        it "honestly marks the source as <unknown>" $ do
-            (_, out, _) <- runIt
-            out `shouldSatisfy` containsBS (BS8.pack "<unknown>")
+        it "shows every input as unresolved when no UTxO is supplied" $ do
+            (entities, overlay) <- loadRules rulesYaml
+            let graph = turtle overlay (emitted entities Map.empty txA)
+            (code, out, _) <- runView exe graph []
+            code `shouldBe` ExitSuccess
+            filter ("input\t" `Text.isPrefixOf`) (lines' out)
+                `shouldBe` [ unresolvedRow txA (stubTxIn 1)
+                           , unresolvedRow txA (stubTxIn 2)
+                           ]
 
 ----------------------------------------------------------------------
--- Empty-result invariant — FR-008
+-- Selection
 ----------------------------------------------------------------------
 
-{- | A Turtle graph with no @cardano:Transaction@ subject produces an
-exit-0 empty stdout for @--view asset-flow@.
--}
-emptyGraphCase :: FilePath -> Spec
-emptyGraphCase exe =
-    it "empty graph (no Transaction subject) — exit 0, empty stdout" $
-        withSystemTempDirectory "tx-view-asset-flow-empty" $ \dir -> do
-            let graphPath = dir </> "empty.ttl"
-            BS.writeFile
-                graphPath
-                ( BS8.pack
-                    ( "@prefix cardano: "
-                        <> "<https://lambdasistemi.github.io/"
-                        <> "cardano-ledger-rdf/vocab/cardano#> .\n"
-                    )
+selectionSpec :: FilePath -> Spec
+selectionSpec exe =
+    describe "transaction selection" $ do
+        it "renders only the chosen transaction of a merged graph" $ do
+            graph <- lattice
+            (codeA, outA, _) <- runView exe graph ["--tx", txIdOf txA]
+            (codeB, outB, _) <- runView exe graph ["--tx", txIdOf txB]
+            (codeA, codeB) `shouldBe` (ExitSuccess, ExitSuccess)
+            lines' outA `shouldBe` rowsA
+            lines' outB `shouldBe` rowsB
+
+        it "refuses a merged graph with no selection, naming the ids" $ do
+            graph <- lattice
+            refusal <- runView exe graph []
+            refusedNaming refusal [txIdOf txA, txIdOf txB]
+
+        it "refuses an id that is not in the graph" $ do
+            graph <- lattice
+            let absent = replicate 64 '0'
+            refusal <- runView exe graph ["--tx", absent]
+            refusedNaming refusal [absent]
+
+        it "refuses a selection that is not 64 lowercase hex digits" $ do
+            graph <- lattice
+            mapM_
+                ( \bad -> do
+                    refusal <- runView exe graph ["--tx", bad]
+                    refusedNaming refusal [bad]
                 )
-            (code, out, err) <-
-                runExe
+                [ "abc"
+                , replicate 63 'a'
+                , replicate 65 'a'
+                , replicate 64 'A'
+                , replicate 64 'g'
+                ]
+
+        it "refuses a graph with no transaction" $ do
+            refusal <- runView exe emptyGraph []
+            refusedNaming refusal ["transaction"]
+
+        it "refuses --tx with a view that does not select" $ do
+            graph <- lattice
+            refusal <-
+                runExeOn
                     exe
-                    [ "--graph"
-                    , graphPath
-                    , "--view"
-                    , "asset-flow"
-                    ]
-            err `shouldBe` BS.empty
-            code `shouldBe` ExitSuccess
-            out `shouldBe` BS.empty
+                    graph
+                    ["--view", "cli-tree", "--tx", txIdOf txA]
+            refusedNaming refusal ["--tx"]
+  where
+    lattice = do
+        (entities, overlay) <- loadRules rulesYaml
+        pure $
+            serializeLatticeTurtle
+                "asset-flow"
+                overlay
+                [ (Text.pack (txIdOf txA), emitted entities utxoA txA)
+                , (Text.pack (txIdOf txB), emitted entities utxoA txB)
+                ]
+    emptyGraph =
+        BS8.pack
+            "@prefix cardano: \
+            \<https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .\n"
+
+refusedNaming :: (ExitCode, ByteString, ByteString) -> [String] -> IO ()
+refusedNaming (code, out, err) names = do
+    code `shouldNotBe` ExitSuccess
+    out `shouldBe` BS.empty
+    BS8.count '\n' err `shouldBe` 1
+    mapM_
+        (\name -> err `shouldSatisfy` BS.isInfixOf (BS8.pack name))
+        names
 
 ----------------------------------------------------------------------
--- Helpers
+-- Labels
 ----------------------------------------------------------------------
+
+labelSpec :: FilePath -> Spec
+labelSpec exe =
+    it "a label cannot add fields or rows" $ do
+        (entities, overlay) <- loadRules hostileRulesYaml
+        let graph = turtle overlay (emitted entities utxoA txA)
+        (code, out, _) <- runView exe graph []
+        code `shouldBe` ExitSuccess
+        length (lines' out) `shouldBe` length rowsA
+        map (length . Text.splitOn "\t") (lines' out)
+            `shouldBe` replicate (length rowsA) 8
+
+----------------------------------------------------------------------
+-- The two transactions
+----------------------------------------------------------------------
+
+{- | Spends two outputs, one of which the operator resolves; pays the
+labelled address a native asset and another address ada; mints one
+asset and burns another; withdraws from two reward accounts.
+-}
+txA :: ConwayTx
+txA =
+    mkBasicTx mkBasicTxBody
+        & bodyTxL . inputsTxBodyL
+            .~ Set.fromList [stubTxIn 2, stubTxIn 1]
+        & bodyTxL . outputsTxBodyL
+            .~ StrictSeq.fromList
+                [ txOut aliceAddr 2_000_000 [(usdmPolicy, usdmName, 5)]
+                , txOut bobAddr 1_000_000 []
+                ]
+        & bodyTxL . feeTxBodyL .~ Coin 170_000
+        & bodyTxL . mintTxBodyL
+            .~ multiAsset
+                [(usdmPolicy, usdmName, 100), (memePolicy, memeName, -7)]
+        & bodyTxL . withdrawalsTxBodyL
+            .~ Withdrawals
+                ( Map.fromList
+                    [ (stubRewardAccount 7, Coin 50)
+                    , (aliceRewardAccount, Coin 60)
+                    ]
+                )
+
+txB :: ConwayTx
+txB =
+    mkBasicTx mkBasicTxBody
+        & bodyTxL . inputsTxBodyL .~ Set.fromList [stubTxIn 2]
+        & bodyTxL . outputsTxBodyL
+            .~ StrictSeq.fromList [txOut bobAddr 3_333_333 []]
+        & bodyTxL . feeTxBodyL .~ Coin 180_000
+
+-- | The operator resolves the second input only.
+utxoA :: ResolvedUTxO
+utxoA =
+    Map.singleton
+        (stubTxIn 2)
+        (txOut aliceAddr 9_000_000 [(usdmPolicy, usdmName, 42)])
+
+rowsA :: [Text]
+rowsA =
+    [ feeRow txA 170_000
+    , unresolvedRow txA (stubTxIn 1)
+    , inputRow txA (stubTxIn 2) "ada" "-" 9_000_000
+    , inputRow txA (stubTxIn 2) usdmId "usdm" 42
+    , row txA ["output", "0", "ada", "-", "2000000", aliceParty]
+    , row txA ["output", "0", usdmId, "usdm", "5", aliceParty]
+    , row txA ["output", "1", "ada", "-", "1000000", address bobAddr]
+    , row txA ["mint", "-", memeId, "-", "-7", "<mint>"]
+    , row txA ["mint", "-", usdmId, "usdm", "100", "<mint>"]
+    , row
+        txA
+        [ "withdrawal"
+        , rewardAccount (stubRewardAccount 7)
+        , "ada"
+        , "-"
+        , "50"
+        , credentialHex (stubRewardAccount 7)
+        ]
+    , row
+        txA
+        [ "withdrawal"
+        , rewardAccount aliceRewardAccount
+        , "ada"
+        , "-"
+        , "60"
+        , "alice"
+        ]
+    ]
+  where
+    aliceParty = address aliceAddr <> " (alice)"
+
+rowsB :: [Text]
+rowsB =
+    [ feeRow txB 180_000
+    , inputRow txB (stubTxIn 2) "ada" "-" 9_000_000
+    , inputRow txB (stubTxIn 2) usdmId "usdm" 42
+    , row txB ["output", "0", "ada", "-", "3333333", address bobAddr]
+    ]
+
+----------------------------------------------------------------------
+-- Expected rows
+----------------------------------------------------------------------
+
+-- | @[kind, ref, asset, label, quantity, party]@ of a body row.
+row :: ConwayTx -> [Text] -> Text
+row tx = \case
+    (kind : rest) ->
+        Text.intercalate "\t" (kind : Text.pack (txIdOf tx) : rest)
+            <> "\tbody"
+    [] -> error "row: no kind"
+
+feeRow :: ConwayTx -> Integer -> Text
+feeRow tx lovelace =
+    row tx ["fee", "-", "ada", "-", showText lovelace, "-"]
+
+inputRow :: ConwayTx -> TxIn -> Text -> Text -> Integer -> Text
+inputRow tx txIn asset label quantity =
+    Text.intercalate
+        "\t"
+        [ "input"
+        , Text.pack (txIdOf tx)
+        , outRef txIn
+        , asset
+        , label
+        , showText quantity
+        , address aliceAddr
+        , "resolved"
+        ]
+
+unresolvedRow :: ConwayTx -> TxIn -> Text
+unresolvedRow tx txIn =
+    Text.intercalate
+        "\t"
+        [ "input"
+        , Text.pack (txIdOf tx)
+        , outRef txIn
+        , "-"
+        , "-"
+        , "<unresolved>"
+        , "<unresolved>"
+        , "unresolved"
+        ]
+
+-- | The stub out-refs are 64 hex digits ending in the input number.
+outRef :: TxIn -> Text
+outRef txIn
+    | txIn == stubTxIn 1 = Text.replicate 63 "0" <> "1#0"
+    | txIn == stubTxIn 2 = Text.replicate 63 "0" <> "2#0"
+    | otherwise = error "outRef: not a stub input of these transactions"
+
+showText :: Integer -> Text
+showText = Text.pack . show
+
+----------------------------------------------------------------------
+-- Ledger values
+----------------------------------------------------------------------
+
+txIdOf :: ConwayTx -> String
+txIdOf tx =
+    BS8.unpack $
+        Base16.encode $
+            hashToBytes $
+                extractHash $
+                    hashAnnotated (tx ^. bodyTxL)
+
+aliceBech32, bobBech32 :: Text
+aliceBech32 =
+    "addr1qx9aqvsf6gne2640jec828s25gzhk5wp2day8u24kf8mrs2v0zyuvk80\
+    \fay35dx008p45ts0u6cdrv9g2maetq8jm8psznjcrz"
+bobBech32 =
+    "addr1qy5yrukx9ysjqqa79jrl6qkql7glhqwcnycjjqmdwk962j89fcz6lc7\
+    \tj6k5yegw8zdnj7chytcfrr9fwlernl2etg2qdhrzz0"
+
+aliceAddr, bobAddr :: Addr
+aliceAddr = decodeAddress aliceBech32
+bobAddr = decodeAddress bobBech32
+
+decodeAddress :: Text -> Addr
+decodeAddress = either error id . decodeBech32Address
+
+aliceRewardAccount :: AccountAddress
+aliceRewardAccount = case aliceAddr of
+    Addr network _ (StakeRefBase credential) ->
+        AccountAddress network (AccountId credential)
+    _ -> error "alice's address has no stake credential"
+
+-- | An address as the view prints it: the ledger bytes under its prefix.
+address :: Addr -> Text
+address addr = bech32 prefix (serialiseAddr addr)
+  where
+    prefix = case addr of
+        Addr Mainnet _ _ -> "addr"
+        _ -> "addr_test"
+
+{- | A key reward account as the view prints it (CIP-19: header @0xe0@
+or-ed with the network id, then the key hash).
+-}
+rewardAccount :: AccountAddress -> Text
+rewardAccount = \case
+    AccountAddress Mainnet (AccountId (KeyHashObj (KeyHash h))) ->
+        bech32 "stake" (BS.cons 0xe1 (hashToBytes h))
+    AccountAddress Testnet (AccountId (KeyHashObj (KeyHash h))) ->
+        bech32 "stake_test" (BS.cons 0xe0 (hashToBytes h))
+    _ -> error "rewardAccount: key credentials only"
+
+credentialHex :: AccountAddress -> Text
+credentialHex = \case
+    AccountAddress _ (AccountId (KeyHashObj (KeyHash h))) ->
+        TextEncoding.decodeLatin1 (Base16.encode (hashToBytes h))
+    _ -> error "credentialHex: key credentials only"
+
+bech32 :: Text -> ByteString -> Text
+bech32 prefix bytes =
+    case Bech32.humanReadablePartFromText prefix of
+        Right hrp ->
+            Bech32.encodeLenient hrp (Bech32.dataPartFromBytes bytes)
+        Left err -> error (show err)
+
+txOut ::
+    Addr -> Integer -> [(PolicyID, AssetName, Integer)] -> TxOut ConwayEra
+txOut addr lovelace assets =
+    mkBasicTxOut addr (MaryValue (Coin lovelace) (multiAsset assets))
+
+multiAsset :: [(PolicyID, AssetName, Integer)] -> MultiAsset
+multiAsset assets =
+    MultiAsset $
+        Map.fromList
+            [ (policy, Map.singleton name quantity)
+            | (policy, name, quantity) <- assets
+            ]
+
+usdmPolicyHex, memePolicyHex :: String
+usdmPolicyHex = "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad"
+memePolicyHex = "aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc"
+
+usdmPolicy, memePolicy :: PolicyID
+usdmPolicy = policyOf usdmPolicyHex
+memePolicy = policyOf memePolicyHex
+
+policyOf :: String -> PolicyID
+policyOf hex =
+    case hashFromStringAsHex hex of
+        Just h -> PolicyID (ScriptHash h)
+        Nothing -> error "policyOf: bad hex"
+
+usdmName, memeName :: AssetName
+usdmName = AssetName (SBS.toShort "USDM")
+memeName = AssetName (SBS.toShort "MEME")
+
+usdmId, memeId :: Text
+usdmId = Text.pack usdmPolicyHex <> ".5553444d"
+memeId = Text.pack memePolicyHex <> ".4d454d45"
+
+----------------------------------------------------------------------
+-- Operator rules and graphs
+----------------------------------------------------------------------
+
+rulesYaml :: Text
+rulesYaml =
+    Text.unlines
+        [ "entities:"
+        , "  - name: alice"
+        , "    from-address: " <> aliceBech32
+        , "  - name: usdm"
+        , "    asset: { policy: "
+            <> Text.pack usdmPolicyHex
+            <> ", name: USDM }"
+        ]
+
+-- | The same rules with entity names that carry a tab and a line break.
+hostileRulesYaml :: Text
+hostileRulesYaml =
+    Text.replace "name: alice" "name: \"alice\\tmallory\\nfee\"" $
+        Text.replace "name: usdm\n" "name: \"usdm\\r\\nrow\"\n" rulesYaml
+
+loadRules :: Text -> IO ([EntityDecl], ByteString)
+loadRules yaml =
+    withSystemTempDirectory "asset-flow-rules" $ \dir -> do
+        let path = dir </> "rules.yaml"
+        BS.writeFile path (TextEncoding.encodeUtf8 yaml)
+        loadRulesFile path >>= \case
+            Right result@RulesLoadResult{rulesOverlayTurtle} ->
+                pure (rulesEntities result, rulesOverlayTurtle)
+            Left err -> fail ("loadRules: " <> show err)
+
+emitted :: [EntityDecl] -> ResolvedUTxO -> ConwayTx -> EmittedGraph
+emitted entities utxo tx =
+    case emit tx utxo entities [] of
+        Right g -> g
+        Left err -> error ("emit: " <> show err)
+
+turtle :: ByteString -> EmittedGraph -> ByteString
+turtle overlay g =
+    serialize Turtle "asset-flow" g{graphOverlayTurtle = overlay}
+
+----------------------------------------------------------------------
+-- The executable
+----------------------------------------------------------------------
+
+runView ::
+    FilePath ->
+    ByteString ->
+    [String] ->
+    IO (ExitCode, ByteString, ByteString)
+runView exe graph extra =
+    runExeOn exe graph (["--view", "asset-flow"] <> extra)
+
+runExeOn ::
+    FilePath ->
+    ByteString ->
+    [String] ->
+    IO (ExitCode, ByteString, ByteString)
+runExeOn exe graph args =
+    withSystemTempDirectory "asset-flow-graph" $ \dir -> do
+        let path = dir </> "graph.ttl"
+        BS.writeFile path graph
+        runExe exe (["--graph", path] <> args)
+
+lines' :: ByteString -> [Text]
+lines' = Text.lines . TextEncoding.decodeUtf8
 
 {- | Locate the tx-view binary. Prefers @TX_VIEW_EXE@ when set (the
 nix flake check sandbox path); falls back to @findExecutable@ on
@@ -198,7 +586,3 @@ runExe prog args = do
             _ ->
                 fail $
                     "runExe: stdout/stderr pipes not created for " <> prog
-
--- | True when @needle@ occurs as a substring of @haystack@.
-containsBS :: ByteString -> ByteString -> Bool
-containsBS needle haystack = needle `BS.isInfixOf` haystack

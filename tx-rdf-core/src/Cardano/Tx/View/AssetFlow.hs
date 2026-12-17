@@ -1,37 +1,65 @@
+{-# LANGUAGE RecordWildCards #-}
+
 {- |
 Module      : Cardano.Tx.View.AssetFlow
-Description : asset-flow projection over a canonical Turtle graph.
+Description : asset-flow projection of one transaction of a canonical graph.
 License     : Apache-2.0
 
 Implements the @asset-flow@ view contract (see @views\/asset-flow.rq@):
-a flat TSV summary of asset movement in the transaction, one row per
-output asset (ada and native), per mint, and per withdrawal.
+a flat TSV summary of the value one transaction moves. The transaction
+is chosen by its full id; a graph that holds several transactions is
+refused unless one is named.
 
 Row format (tab-separated, terminated by a newline):
 
 @
-\<assetClass\>\\t\<quantity\>\\t\<source\>\\t\<destination\>
+kind  tx  ref  asset  label  quantity  party  trust
 @
 
-* @assetClass@: the entity label of the asset (when bound to a
-  @cardano:Entity@), or its @cardano:bytesHex@ leaf, or the literal
-  @ada@ for output lovelace and withdrawal lovelace.
-* @quantity@: the integer amount (lovelace count for ada rows, asset
-  quantity for native-asset rows, signed mint quantity for mint rows).
-* @source@: the entity label that produced the value (resolved through
-  the withdrawal account's identifier for withdrawal rows), or
-  @\<mint\>@ for mint rows, or the explicit @\<unknown\>@ placeholder
-  when no input UTxO resolution is on the canonical graph.
-* @destination@: the entity label of the recipient (resolved through
-  the output address' payment credential), or the address bech32, or
-  @\<unknown\>@.
+* @kind@: @fee@, @input@, @output@, @mint@ or @withdrawal@. Rows come
+  in that order, inputs and outputs in their body order.
+* @tx@: the 64-hex id of the selected transaction.
+* @ref@: an input's out-ref @txid#index@, an output's index, a
+  withdrawal's reward account (bech32), else @-@.
+* @asset@: @ada@ or @\<policy hex\>.\<asset name hex\>@.
+* @label@: the label of the @cardano:Entity@ that declares the asset,
+  else @-@.
+* @quantity@: an integer, or @\<unresolved\>@.
+* @party@: an output's address, followed by @(label)@ when an entity
+  declares its payment credential; a resolved input's address; the
+  literal @\<mint\>@; a withdrawal account's label or credential hash;
+  else @-@.
+* @trust@: @body@ for what the signed transaction body states;
+  @resolved@ for an input value taken from the operator-supplied UTxO
+  map; @unresolved@ for an input with no such entry, which has one row
+  with asset @-@ and no value.
 
-Empty-result invariant (FR-008): if the graph has no subject of type
-@cardano:Transaction@, the projection returns the empty byte string.
+No row pairs an input with an output: input rows name no destination
+and output rows name no source. A fact the graph does not carry is
+printed as @\<unknown\>@.
 -}
-module Cardano.Tx.View.AssetFlow (renderAssetFlow) where
+module Cardano.Tx.View.AssetFlow (
+    -- * Selection
+    TxIdHex,
+    txIdHexText,
+    parseTxIdHex,
 
+    -- * Refusals
+    AssetFlowRefusal (..),
+    renderAssetFlowRefusal,
+
+    -- * Projection
+    renderAssetFlowOf,
+) where
+
+import Control.Applicative ((<|>))
+import Data.Bits ((.|.))
 import Data.ByteString (ByteString)
+import Data.ByteString qualified as BS
+import Data.ByteString.Base16 qualified as Base16
+import Data.Char (isControl, isDigit)
+import Data.Containers.ListUtils (nubOrd)
+import Data.List (sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, listToMaybe, mapMaybe)
@@ -39,6 +67,7 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 
+import Cardano.Tx.Bech32 (encodeBech32Text)
 import Cardano.Tx.View.Turtle (
     Graph,
     Object (..),
@@ -50,260 +79,341 @@ import Cardano.Tx.View.Turtle (
  )
 
 ----------------------------------------------------------------------
--- Entry point
+-- Selection
 ----------------------------------------------------------------------
 
--- | Render the asset-flow projection of a canonical Turtle graph.
-renderAssetFlow :: Graph -> ByteString
-renderAssetFlow g = case findTransactionSubject g of
-    Nothing -> mempty
-    Just tx ->
-        TextEncoding.encodeUtf8 $
-            Text.concat (assetFlowRows (entityMap g) g tx)
+-- | A transaction id: 64 lowercase hex digits.
+newtype TxIdHex = TxIdHex
+    { txIdHexText :: Text
+    -- ^ The 64 hex digits.
+    }
+    deriving stock (Eq, Ord, Show)
 
-assetFlowRows :: Map Text Text -> Graph -> Subject -> [Text]
-assetFlowRows em g tx =
-    concatMap (outputRows em g) (hasObjects (PIri "cardano:hasOutput") tx g)
-        <> concatMap (mintRows em g) (hasObjects (PIri "cardano:hasMint") tx g)
-        <> concatMap
-            (withdrawalRows em g)
-            (hasObjects (PIri "cardano:hasWithdrawal") tx g)
-
-----------------------------------------------------------------------
--- Format helpers
-----------------------------------------------------------------------
-
-unknownMark :: Text
-unknownMark = "<unknown>"
-
-mintMark :: Text
-mintMark = "<mint>"
-
-adaLabel :: Text
-adaLabel = "ada"
-
--- | Format one TSV row: @asset\\tqty\\tsource\\tdest\\n@.
-formatRow :: Text -> Integer -> Text -> Text -> Text
-formatRow asset qty src dst =
-    asset
-        <> "\t"
-        <> Text.pack (show qty)
-        <> "\t"
-        <> src
-        <> "\t"
-        <> dst
-        <> "\n"
-
-----------------------------------------------------------------------
--- Output rows
-----------------------------------------------------------------------
-
-{- | One ada row (when @cardano:lovelace@ is non-zero) plus one row per
-asset list entry, in source order. Source is the honest
-@\<unknown\>@ placeholder because canonical graphs from @tx-graph@
-have no input UTxO resolution.
--}
-outputRows :: Map Text Text -> Graph -> Subject -> [Text]
-outputRows em g out =
-    adaRow <> assetRows
+-- | Accept exactly 64 lowercase hex digits.
+parseTxIdHex :: Text -> Either AssetFlowRefusal TxIdHex
+parseTxIdHex t
+    | Text.length t == 64 && Text.all isLowerHex t = Right (TxIdHex t)
+    | otherwise = Left (MalformedTxId t)
   where
-    dest = case findFirstObject out (PIri "cardano:atAddress") g of
-        Just (OBnode n) -> resolveAddressLabel g em (SBnode n)
-        Just other -> objectText other
-        Nothing -> unknownMark
-    lovelace = case findFirstObject out (PIri "cardano:lovelace") g of
-        Just (OIntLit i) -> i
-        _ -> 0
-    adaRow
-        | lovelace == 0 = []
-        | otherwise = [formatRow adaLabel lovelace unknownMark dest]
-    assetRows = case bnodeObject (PIri "cardano:hasAssetValue") out g of
-        Nothing -> []
-        Just listSubj ->
-            [ formatRow label qty unknownMark dest
-            | a <- walkRdfList g listSubj
-            , let label = assetLabel em g a
-                  qty = case findFirstObject a (PIri "cardano:quantity") g of
-                    Just (OIntLit i) -> i
-                    _ -> 0
-            ]
+    isLowerHex c = isDigit c || (c >= 'a' && c <= 'f')
 
 ----------------------------------------------------------------------
--- Mint rows
+-- Refusals
 ----------------------------------------------------------------------
 
-{- | One row per @cardano:hasMint@ entry, marking the source as the
-literal @\<mint\>@ token and leaving the destination unknown
-(mint receivers are spread across the outputs and the spec
-intentionally does not invent a single destination entity).
+-- | Why no rows were rendered.
+data AssetFlowRefusal
+    = -- | The graph holds no transaction with a transaction id.
+      NoTransaction
+    | -- | No transaction was named and the graph holds several.
+      SeveralTransactions [TxIdHex]
+    | -- | The named transaction is not in the graph.
+      TransactionNotInGraph TxIdHex
+    | -- | The selection is not a transaction id.
+      MalformedTxId Text
+    deriving stock (Eq, Show)
+
+-- | A refusal as one line.
+renderAssetFlowRefusal :: AssetFlowRefusal -> Text
+renderAssetFlowRefusal = \case
+    NoTransaction ->
+        "asset-flow: the graph holds no transaction with a transaction id"
+    SeveralTransactions ids ->
+        "asset-flow: the graph holds several transactions, name one: "
+            <> Text.unwords (map txIdHexText ids)
+    TransactionNotInGraph txid ->
+        "asset-flow: transaction "
+            <> txIdHexText txid
+            <> " is not in the graph"
+    MalformedTxId t ->
+        "asset-flow: not a transaction id (64 lowercase hex digits): "
+            <> oneField t
+
+----------------------------------------------------------------------
+-- Projection
+----------------------------------------------------------------------
+
+{- | Render the asset-flow rows of the named transaction, or of the
+only transaction when none is named.
 -}
-mintRows :: Map Text Text -> Graph -> Subject -> [Text]
-mintRows em g m =
-    [formatRow label qty mintMark unknownMark]
+renderAssetFlowOf ::
+    Maybe TxIdHex -> Graph -> Either AssetFlowRefusal ByteString
+renderAssetFlowOf wanted g = do
+    (txid, tx) <- select wanted g
+    pure . TextEncoding.encodeUtf8 . Text.concat $
+        map (renderRow txid) (rows (entityLabels g) g tx)
+
+select ::
+    Maybe TxIdHex ->
+    Graph ->
+    Either AssetFlowRefusal (TxIdHex, Subject)
+select wanted g = case wanted of
+    Just txid ->
+        maybe
+            (Left (TransactionNotInGraph txid))
+            (Right . (txid,))
+            (lookup txid identified)
+    Nothing -> case (transactions, identified) of
+        (_, []) -> Left NoTransaction
+        ([_], [only]) -> Right only
+        _ -> Left (SeveralTransactions (map fst identified))
   where
-    qty = case findFirstObject m (PIri "cardano:quantity") g of
-        Just (OIntLit i) -> i
-        _ -> 0
-    label = case bnodeObject (PIri "cardano:mintsAsset") m g of
-        Just a -> assetLabel em g a
-        Nothing -> "<missing asset>"
-
-----------------------------------------------------------------------
--- Withdrawal rows
-----------------------------------------------------------------------
-
-{- | One ada row per @cardano:hasWithdrawal@ entry, using the
-withdrawal account's identifier as the source and leaving the
-destination unknown.
--}
-withdrawalRows :: Map Text Text -> Graph -> Subject -> [Text]
-withdrawalRows em g w =
-    [formatRow adaLabel qty src unknownMark]
-  where
-    qty = case findFirstObject w (PIri "cardano:lovelace") g of
-        Just (OIntLit i) -> i
-        _ -> 0
-    src = case bnodeObject (PIri "cardano:withdrawalAccount") w g of
-        Just idSubj -> resolveIdentifierLabel g em idSubj
-        Nothing -> unknownMark
-
-----------------------------------------------------------------------
--- Locate the Transaction subject
-----------------------------------------------------------------------
-
-findTransactionSubject :: Graph -> Maybe Subject
-findTransactionSubject g =
-    listToMaybe
+    transactions =
         [ s
         | (s, preds) <- Map.toList g
-        , any isTransactionType preds
+        , (PA, OIri "cardano:Transaction") `elem` preds
         ]
+    identified =
+        [ (txid, s)
+        | s <- transactions
+        , Just txid <- [txIdOf g s]
+        ]
+
+-- | The id behind a subject's @cardano:hasTxId@ identifier.
+txIdOf :: Graph -> Subject -> Maybe TxIdHex
+txIdOf g s = do
+    identifier <- resource g "cardano:hasTxId" s
+    hex <- string g "cardano:bytesHex" identifier
+    either (const Nothing) Just (parseTxIdHex hex)
+
+----------------------------------------------------------------------
+-- Rows
+----------------------------------------------------------------------
+
+-- | One row, without the transaction id every row shares.
+data Row = Row
+    { rowKind :: Text
+    , rowRef :: Text
+    , rowAsset :: Text
+    , rowLabel :: Text
+    , rowQuantity :: Text
+    , rowParty :: Text
+    , rowTrust :: Text
+    }
+
+renderRow :: TxIdHex -> Row -> Text
+renderRow txid Row{..} =
+    Text.intercalate
+        "\t"
+        [ rowKind
+        , txIdHexText txid
+        , rowRef
+        , rowAsset
+        , rowLabel
+        , rowQuantity
+        , rowParty
+        , rowTrust
+        ]
+        <> "\n"
+
+rows :: Map Subject Text -> Graph -> Subject -> [Row]
+rows labels g tx =
+    feeRow g tx
+        : concatMap (inputRows labels g) (edges "cardano:hasInput")
+            <> concatMap
+                (outputRows labels g)
+                (sortOn outputIndex (edges "cardano:hasOutput"))
+            <> map (mintRow labels g) (edges "cardano:hasMint")
+            <> map (withdrawalRow labels g) (edges "cardano:hasWithdrawal")
   where
-    isTransactionType (PA, OIri "cardano:Transaction") = True
-    isTransactionType _ = False
+    -- A graph is a set of triples: a repeated edge is the same edge.
+    edges predicate = nubOrd (resources g predicate tx)
+    outputIndex = integer g "cardano:hasIndex"
+
+feeRow :: Graph -> Subject -> Row
+feeRow g tx =
+    Row "fee" none ada none (amount g "cardano:hasFee" tx) none body
+
+inputRows :: Map Subject Text -> Graph -> Subject -> [Row]
+inputRows labels g input =
+    case resource g "cardano:resolvedTo" input of
+        Nothing ->
+            [ Row
+                "input"
+                outRef
+                none
+                none
+                unresolved
+                unresolved
+                "unresolved"
+            ]
+        Just spent ->
+            let source = address g spent
+             in [ Row "input" outRef asset label quantity source "resolved"
+                | (asset, label, quantity) <- value labels g spent
+                ]
+  where
+    outRef = fromMaybe unknown $ do
+        ref <- resource g "cardano:fromTxOutRef" input
+        txid <- txIdOf g ref
+        index <- integer g "cardano:hasIndex" ref
+        pure (txIdHexText txid <> "#" <> showText index)
+
+outputRows :: Map Subject Text -> Graph -> Subject -> [Row]
+outputRows labels g output =
+    [ Row "output" index asset label quantity destination body
+    | (asset, label, quantity) <- value labels g output
+    ]
+  where
+    index = amount g "cardano:hasIndex" output
+    destination = address g output <> maybe "" parenthesised owner
+    parenthesised label = " (" <> label <> ")"
+    owner = do
+        addr <- resource g "cardano:atAddress" output
+        credential <- resource g "cardano:hasPaymentCredential" addr
+        identifier <- resource g "cardano:hasIdentifier" credential
+        Map.lookup identifier labels
+
+mintRow :: Map Subject Text -> Graph -> Subject -> Row
+mintRow labels g mint =
+    Row "mint" none asset label quantity "<mint>" body
+  where
+    (asset, label) =
+        assetIdentity labels g (resource g "cardano:mintsAsset" mint)
+    quantity = amount g "cardano:quantity" mint
+
+withdrawalRow :: Map Subject Text -> Graph -> Subject -> Row
+withdrawalRow labels g withdrawal =
+    Row
+        "withdrawal"
+        (fromMaybe unknown rewardAccount)
+        ada
+        none
+        (amount g "cardano:lovelace" withdrawal)
+        (fromMaybe unknown party)
+        body
+  where
+    account = resource g "cardano:withdrawalAccount" withdrawal
+    party = do
+        identifier <- account
+        Map.lookup identifier labels
+            <|> string g "cardano:bytesHex" identifier
+    rewardAccount = do
+        identifier <- account
+        kind <- string g "cardano:leafType" identifier >>= headerKind
+        network <- integer g "cardano:network" withdrawal
+        (prefix, networkId) <- case network of
+            0 -> Just ("stake_test", 0)
+            1 -> Just ("stake", 1)
+            _ -> Nothing
+        hash <- string g "cardano:bytesHex" identifier >>= fromHex
+        pure $
+            encodeBech32Text prefix (BS.cons (kind .|. networkId) hash)
+    -- CIP-19 reward account headers.
+    headerKind = \case
+        "StakeKey" -> Just 0xe0
+        "StakeScript" -> Just 0xf0
+        _ -> Nothing
+    fromHex =
+        either (const Nothing) Just
+            . Base16.decode
+            . TextEncoding.encodeUtf8
 
 ----------------------------------------------------------------------
--- Entity-label map
+-- Values, assets and addresses
 ----------------------------------------------------------------------
 
-{- | Map from Identifier bnode name to its @rdfs:label@ as declared by
-some @cardano:Entity@ subject.
+{- | @(asset, label, quantity)@ of an output-shaped node: ada first,
+then every native asset in its list.
 -}
-entityMap :: Graph -> Map Text Text
-entityMap g =
+value :: Map Subject Text -> Graph -> Subject -> [(Text, Text, Text)]
+value labels g holder =
+    (ada, none, amount g "cardano:lovelace" holder)
+        : [ (asset, label, amount g "cardano:quantity" entry)
+          | entry <- assetList
+          , let (asset, label) = assetIdentity labels g (Just entry)
+          ]
+  where
+    assetList =
+        maybe [] walk (resource g "cardano:hasAssetValue" holder)
+    walk cell =
+        maybe [] pure (resource g "rdf:first" cell)
+            <> maybe [] walk (resource g "rdf:rest" cell)
+
+-- | The full identity of an asset node, and its label.
+assetIdentity ::
+    Map Subject Text -> Graph -> Maybe Subject -> (Text, Text)
+assetIdentity labels g node =
+    ( maybe unknown dotted hex
+    , fromMaybe none (identifier >>= (`Map.lookup` labels))
+    )
+  where
+    identifier = node >>= resource g "cardano:hasIdentifier"
+    hex = identifier >>= string g "cardano:bytesHex"
+    -- A policy id is 28 bytes; the rest is the asset name.
+    dotted h = Text.take 56 h <> "." <> Text.drop 56 h
+
+address :: Graph -> Subject -> Text
+address g holder =
+    fromMaybe unknown $
+        resource g "cardano:atAddress" holder
+            >>= string g "cardano:bech32"
+
+----------------------------------------------------------------------
+-- Entity labels
+----------------------------------------------------------------------
+
+-- | Identifier node to the label of the entity that declares it.
+entityLabels :: Graph -> Map Subject Text
+entityLabels g =
     Map.fromList
-        [ (idName, label)
-        | (_, preds) <- Map.toList g
-        , any (\(p, o) -> p == PA && o == OIri "cardano:Entity") preds
-        , Just label <- [findStringPred (PIri "rdfs:label") preds]
-        , idName <- [n | (PIri "cardano:hasIdentifier", OBnode n) <- preds]
+        [ (identifier, oneField label)
+        | (entity, preds) <- Map.toList g
+        , (PA, OIri "cardano:Entity") `elem` preds
+        , Just label <- [string g "rdfs:label" entity]
+        , identifier <- resources g "cardano:hasIdentifier" entity
         ]
 
-----------------------------------------------------------------------
--- Label resolution
-----------------------------------------------------------------------
-
-{- | Resolve the asset class label of an @cardano:Asset@-shaped
-subject (one that carries a @cardano:hasIdentifier@). Falls back
-to a @\<missing asset identifier\>@ marker when the asset has no
-identifier link, mirroring the cli-tree projection's honesty rule.
+{- | Keep free text inside its field: a tab or a line break in an
+operator's label would otherwise add fields or rows.
 -}
-assetLabel :: Map Text Text -> Graph -> Subject -> Text
-assetLabel em g a =
-    case bnodeObject (PIri "cardano:hasIdentifier") a g of
-        Just idSubj -> resolveIdentifierLabel g em idSubj
-        Nothing -> "<missing asset identifier>"
-
-{- | Resolve a subject that names an Identifier (or that's reachable
-through a hasIdentifier link) to either its entity label or its
-@cardano:bytesHex@.
--}
-resolveIdentifierLabel :: Graph -> Map Text Text -> Subject -> Text
-resolveIdentifierLabel g em s = case s of
-    SBnode name
-        | Just label <- Map.lookup name em -> label
-        | otherwise -> case findStringObject (PIri "cardano:bytesHex") s g of
-            Just hex -> hex
-            Nothing -> "_:" <> name
-    SIri name -> name
-
-{- | Resolve an Address subject to either an entity label (when its
-payment credential's hasIdentifier bnode is part of an entity) or
-its @cardano:bech32@ string.
--}
-resolveAddressLabel :: Graph -> Map Text Text -> Subject -> Text
-resolveAddressLabel g em addrSubj =
-    let bech32 =
-            fromMaybe (subjectText addrSubj) $
-                findStringObject (PIri "cardano:bech32") addrSubj g
-        mLabel = do
-            pcObj <-
-                findFirstObject addrSubj (PIri "cardano:hasPaymentCredential") g
-            pc <- objectToSubject pcObj
-            idObj <- findFirstObject pc (PIri "cardano:hasIdentifier") g
-            idSubj <- objectToSubject idObj
-            case idSubj of
-                SBnode n -> Map.lookup n em
-                _ -> Nothing
-     in fromMaybe bech32 mLabel
+oneField :: Text -> Text
+oneField = Text.map (\c -> if isControl c then ' ' else c)
 
 ----------------------------------------------------------------------
--- Graph traversal helpers (duplicated from CliTree; lift to an
--- internal module once a third projection arrives).
+-- Cells
 ----------------------------------------------------------------------
 
-{- | All blank-node / IRI objects on @subject pred@, lifted to
-'Subject' values. Non-resource objects are dropped.
--}
-hasObjects :: Predicate -> Subject -> Graph -> [Subject]
-hasObjects p s g = mapMaybe objectToSubject (findAllObjects s p g)
+ada, body, none, unknown, unresolved :: Text
+ada = "ada"
+body = "body"
+none = "-"
+unknown = "<unknown>"
+unresolved = "<unresolved>"
 
--- | The first resource object on @subject pred@, lifted to 'Subject'.
-bnodeObject :: Predicate -> Subject -> Graph -> Maybe Subject
-bnodeObject p s g = listToMaybe (hasObjects p s g)
+showText :: Integer -> Text
+showText = Text.pack . show
 
-objectToSubject :: Object -> Maybe Subject
-objectToSubject = \case
-    OBnode n -> Just (SBnode n)
-    OIri n -> Just (SIri n)
-    _ -> Nothing
+amount :: Graph -> Text -> Subject -> Text
+amount g predicate = maybe unknown showText . integer g predicate
 
--- | Find the first string-literal object on @subject pred@.
-findStringObject :: Predicate -> Subject -> Graph -> Maybe Text
-findStringObject p s g = findStringPred p (lookupPreds s g)
+----------------------------------------------------------------------
+-- Graph lookups
+----------------------------------------------------------------------
 
-findStringPred :: Predicate -> [(Predicate, Object)] -> Maybe Text
-findStringPred p preds =
-    listToMaybe [v | (p', OStringLit v) <- preds, p == p']
-
--- | Walk an rdf:first/rdf:rest list head until rdf:nil.
-walkRdfList :: Graph -> Subject -> [Subject]
-walkRdfList g = go
+resources :: Graph -> Text -> Subject -> [Subject]
+resources g predicate s =
+    mapMaybe asResource (findAllObjects s (PIri predicate) g)
   where
-    go s
-        | s == SIri "rdf:nil" = []
-        | otherwise =
-            let firstHead =
-                    findFirstObject s (PIri "rdf:first") g
-                        >>= objectToSubject
-                tail_ =
-                    findFirstObject s (PIri "rdf:rest") g
-                        >>= objectToSubject
-             in case (firstHead, tail_) of
-                    (Just h, Just t) -> h : go t
-                    (Just h, Nothing) -> [h]
-                    _ -> []
+    asResource = \case
+        OBnode n -> Just (SBnode n)
+        OIri n
+            | n == "rdf:nil" -> Nothing
+            | otherwise -> Just (SIri n)
+        _ -> Nothing
 
--- | Render a 'Subject' as its source-level surface form.
-subjectText :: Subject -> Text
-subjectText (SBnode n) = "_:" <> n
-subjectText (SIri n) = n
+resource :: Graph -> Text -> Subject -> Maybe Subject
+resource g predicate = listToMaybe . resources g predicate
 
--- | Render an 'Object' as its source-level surface form (debug only).
-objectText :: Object -> Text
-objectText = \case
-    OBnode n -> "_:" <> n
-    OIri n -> n
-    OStringLit s -> "\"" <> s <> "\""
-    OIntLit i -> Text.pack (show i)
-    OBoolLit b -> if b then "true" else "false"
+string :: Graph -> Text -> Subject -> Maybe Text
+string g predicate s =
+    listToMaybe
+        [ v
+        | (p, OStringLit v) <- lookupPreds s g
+        , p == PIri predicate
+        ]
+
+integer :: Graph -> Text -> Subject -> Maybe Integer
+integer g predicate s = case findFirstObject s (PIri predicate) g of
+    Just (OIntLit i) -> Just i
+    _ -> Nothing
