@@ -153,9 +153,9 @@ renderTxBody (txid, body) =
 The tx id is the full lowercase hex id and prefixes every positional
 bnode. A shorter prefix could be shared by two transactions, whose
 positional labels would then name the same node in a merged graph.
-Content-addressed identifier families (@hash_@ and @cred_@) and the
-address decompositions are left unchanged so separately-emitted files
-can still join on them when loaded together.
+Names the emitter minted as 'SharedBnodeName' (content-derived
+identifiers and address decompositions) are left unchanged so
+separately-emitted files can still join on them when loaded together.
 -}
 scopeBodyBnodes :: Text -> [BodySection] -> [BodySection]
 scopeBodyBnodes txid =
@@ -185,28 +185,11 @@ scopeBodyBnodes txid =
         OBoolLit b -> OBoolLit b
 
 renameBnode :: Text -> BnodeName -> BnodeName
-renameBnode txid bn@(BnodeName name)
-    | isContentAddressedBnodeName name = bn
-    | isAddressDecompositionBnodeName name = bn
-    | (txid <> "_") `Text.isPrefixOf` name = bn
-    | otherwise = BnodeName (txid <> "_" <> name)
-
-{- TECH-DEBT(#26 follow-up): the current IR stores bnode family as
-@BnodeName Text@ rather than constructors such as @PositionalBnode@
-and @ContentAddressedBnode@. This is still an IR-level transform,
-not a serialized Turtle regex, but it must identify the stable
-identifier families by their minted name prefixes until the IR grows
-an explicit family tag.
--}
-isContentAddressedBnodeName :: Text -> Bool
-isContentAddressedBnodeName name =
-    "hash_" `Text.isPrefixOf` name || "cred_" `Text.isPrefixOf` name
-
-isAddressDecompositionBnodeName :: Text -> Bool
-isAddressDecompositionBnodeName name =
-    any
-        (`Text.isSuffixOf` name)
-        ["Addr", "CredPayment", "CredStake"]
+renameBnode txid = \case
+    shared@SharedBnodeName{} -> shared
+    scoped@(BnodeName name)
+        | (txid <> "_") `Text.isPrefixOf` name -> scoped
+        | otherwise -> BnodeName (txid <> "_" <> name)
 
 {- | Strip the leading @\@prefix …@ block (plus the trailing
 blank line) from an overlay byte stream. The loader's overlay
@@ -311,7 +294,7 @@ renderPredicateObject p o =
 
 renderSubject :: Subject -> Builder
 renderSubject = \case
-    SBnode (BnodeName n) -> text "_:" <> text n
+    SBnode n -> text "_:" <> text (unBnodeName n)
     SIri t -> renderIriToken t
 
 renderPredicate :: Predicate -> Builder
@@ -321,7 +304,7 @@ renderPredicate = \case
 
 renderObject :: Object -> Builder
 renderObject = \case
-    OBnode (BnodeName n) -> text "_:" <> text n
+    OBnode n -> text "_:" <> text (unBnodeName n)
     OIri t -> renderIriToken t
     OStringLit s -> text "\"" <> text (escapeTurtleString s) <> text "\""
     OIntLit i -> text (Text.pack (show i))

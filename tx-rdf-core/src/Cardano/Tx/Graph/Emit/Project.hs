@@ -1652,7 +1652,7 @@ emitResolvedInput lookupTbl k txIn base value = do
         ( Triple
             resolvedSubj
             (PIri (vocabCurie TermAtAddress))
-            (OBnode (BnodeName (base <> "Addr")))
+            (OBnode (addrBnode base))
         )
     emitOutputValue
         lookupTbl
@@ -1803,7 +1803,7 @@ emitOutput lookupTbl blueprints txIdBytes k base txOut = do
         ( Triple
             outSubj
             (PIri (vocabCurie TermAtAddress))
-            (OBnode (BnodeName (base <> "Addr")))
+            (OBnode (addrBnode base))
         )
     emitOutputValue lookupTbl (ValueAnchor "output" k) outSubj value
     emitOutputDatum lookupTbl blueprints k outSubj txOut datum
@@ -2231,6 +2231,10 @@ plutusVersionInt = \case
 -- Address decomposition blocks
 ----------------------------------------------------------------------
 
+-- | The address node of one address-decomposition base.
+addrBnode :: Text -> BnodeName
+addrBnode base = SharedBnodeName (base <> "Addr")
+
 {- | Emit triples for an 'AddrEntry' — one address block plus
 its payment credential block plus (optionally) its stake
 credential block.
@@ -2246,10 +2250,9 @@ emitAddrEntry :: LookupTable -> AddrEntry -> Emit ()
 emitAddrEntry
     lookupTbl
     AddrEntry{aeNetwork, aeBnodeBase, aePaymentCred, aeStakeCred, aeBech32} = do
-        let addrBnode = BnodeName (aeBnodeBase <> "Addr")
-            payCredBnode = BnodeName (aeBnodeBase <> "CredPayment")
-            stakeCredBnode = BnodeName (aeBnodeBase <> "CredStake")
-            addrSubj = SBnode addrBnode
+        let addrSubj = SBnode (addrBnode aeBnodeBase)
+            payCredBnode = SharedBnodeName (aeBnodeBase <> "CredPayment")
+            stakeCredBnode = SharedBnodeName (aeBnodeBase <> "CredStake")
             payCredSubj = SBnode payCredBnode
             stakeCredSubj = SBnode stakeCredBnode
         introduce addrSubj $ do
@@ -2749,7 +2752,7 @@ emitResolvedCollateral lookupTbl k txIn base value = do
         ( Triple
             resolvedSubj
             (PIri (vocabCurie TermAtAddress))
-            (OBnode (BnodeName (base <> "Addr")))
+            (OBnode (addrBnode base))
         )
     emitOutputValue
         lookupTbl
@@ -2811,7 +2814,7 @@ emitCollateralReturn lookupTbl blueprints base txOut = do
         ( Triple
             outSubj
             (PIri (vocabCurie TermAtAddress))
-            (OBnode (BnodeName (base <> "Addr")))
+            (OBnode (addrBnode base))
         )
     emitOutputValue
         lookupTbl

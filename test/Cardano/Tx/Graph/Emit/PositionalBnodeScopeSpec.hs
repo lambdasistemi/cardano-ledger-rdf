@@ -12,13 +12,16 @@ positional labels disjoint.
 -}
 module Cardano.Tx.Graph.Emit.PositionalBnodeScopeSpec (spec) where
 
+import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Char8 qualified as BS8
+import Data.ByteString.Lazy qualified as BSL
 import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
+import Data.Word (Word8)
 import Test.Hspec (Spec, describe, it, shouldBe, shouldSatisfy)
 import Test.QuickCheck (
     Gen,
@@ -28,16 +31,31 @@ import Test.QuickCheck (
     cover,
     elements,
     forAll,
+    listOf1,
     property,
     vectorOf,
     (===),
  )
 
 import Cardano.Crypto.Hash (hashToBytes)
+import Cardano.Ledger.Address (Addr (..))
 import Cardano.Ledger.Api.Tx (bodyTxL)
+import Cardano.Ledger.Api.Tx.Out (datumTxOutL, mkBasicTxOut)
+import Cardano.Ledger.BaseTypes (Network (Testnet))
+import Cardano.Ledger.Coin (Coin (..))
+import Cardano.Ledger.Credential (
+    Credential (ScriptHashObj),
+    StakeReference (StakeRefNull),
+ )
 import Cardano.Ledger.Hashes (extractHash, hashAnnotated)
-import Lens.Micro ((^.))
+import Cardano.Ledger.Mary.Value (MaryValue (..), MultiAsset (..))
+import Cardano.Ledger.Plutus.Data (mkInlineDatum)
+import Lens.Micro ((&), (.~), (^.))
+import PlutusCore.Data qualified as PLC
 
+import Cardano.Tx.Blueprint (parseBlueprintJSON)
+import Cardano.Tx.Build (output, spend)
+import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit (
     BnodeName (..),
     BodySection (..),
@@ -52,7 +70,9 @@ import Cardano.Tx.Graph.Emit (
     serialize,
     serializeLatticeTurtle,
  )
+import Fixtures.TxGraph.Helpers (TxBuilder (..), mkTx, stubTxIn)
 import Fixtures.TxGraph.S02_AliceBobAda qualified as S02
+import Fixtures.TxGraph.S12BlueprintTyped (swapScriptHash)
 
 spec :: Spec
 spec =
@@ -92,6 +112,26 @@ spec =
             bytes
                 `shouldSatisfy` BS8.isInfixOf
                     (BS8.pack ("_:" <> Text.unpack txid <> "_input1 "))
+        it "keeps decoded datum fields of two transactions apart" $
+            checkCoverage $
+                forAll genFieldTitle $ \title ->
+                    cover 15 ("Addr" `Text.isSuffixOf` title) "ends in Addr"
+                        $ cover
+                            15
+                            ("CredPayment" `Text.isSuffixOf` title)
+                            "ends in CredPayment"
+                        $ cover
+                            15
+                            ("CredStake" `Text.isSuffixOf` title)
+                            "ends in CredStake"
+                        $ counterexample (Text.unpack title)
+                        $ let a = datumFieldLabels title 0x01
+                              b = datumFieldLabels title 0x02
+                           in ( Set.size a
+                              , Set.size b
+                              , Set.intersection a b
+                              )
+                                === (1, 1, Set.empty)
   where
     emitted tx = case emit tx mempty [] [] of
         Right g -> g
@@ -154,7 +194,7 @@ body =
             [ SubjectBlock
                 { subjectBlockSubject = SBnode (BnodeName name)
                 , subjectBlockPredicates =
-                    [ (PIri "rdf:first", OBnode (BnodeName target))
+                    [ (PIri "rdf:first", OBnode (SharedBnodeName target))
                     | target <- Set.toList contentAddressed
                     ]
                 }
@@ -184,12 +224,76 @@ labelsOf txid =
                 , graphBody = body
                 }
     subjectLabel = \case
-        SBnode (BnodeName n) -> [n]
+        SBnode n -> [unBnodeName n]
         SIri _ -> []
     objectLabel = \case
-        OBnode (BnodeName n) -> [n]
+        OBnode n -> [unBnodeName n]
         _ -> []
 
 positionalLabels :: Text -> Set Text
 positionalLabels txid =
     labelsOf txid `Set.difference` contentAddressed
+
+{- | A decoded field title, often ending like one of the address
+decomposition labels.
+-}
+genFieldTitle :: Gen Text
+genFieldTitle = do
+    stem <- listOf1 (elements ['a' .. 'z'])
+    suffix <- elements ["", "Addr", "CredPayment", "CredStake"]
+    pure (Text.pack stem <> suffix)
+
+{- | Labels of the nodes holding the bytes of one decoded datum field,
+for a transaction whose only output carries an inline datum with that
+byte in a field of that title.
+-}
+datumFieldLabels :: Text -> Word8 -> Set Text
+datumFieldLabels title byte =
+    Set.fromList
+        [ label
+        | section <- graphBody graph
+        , block <- sectionBlocks section
+        , (PIri "cardano:bytesHex", OStringLit hex) <-
+            subjectBlockPredicates block
+        , hex == byteHex
+        , SBnode (unBnodeName -> label) <- [subjectBlockSubject block]
+        ]
+  where
+    byteHex = TextEncoding.decodeLatin1 (Base16.encode (BS.singleton byte))
+    graph = case emit (datumTx byte) mempty [] [blueprint] of
+        Right g -> g
+        Left err -> error ("emit: " <> show err)
+    blueprint =
+        case parseBlueprintJSON (blueprintJson title) of
+            Right b -> (swapScriptHash, b, "one-field")
+            Left err -> error ("blueprint: " <> show err)
+
+-- | One output at the script address carrying the inline datum.
+datumTx :: Word8 -> ConwayTx
+datumTx byte = mkTx . TxBuilder $ do
+    _ <- spend (stubTxIn 1)
+    _ <-
+        output $
+            mkBasicTxOut
+                (Addr Testnet (ScriptHashObj swapScriptHash) StakeRefNull)
+                (MaryValue (Coin 2_000_000) (MultiAsset mempty))
+                & datumTxOutL
+                    .~ mkInlineDatum
+                        (PLC.Constr 0 [PLC.B (BS.singleton byte)])
+    pure ()
+
+{- | A blueprint whose datum is a record with one bytes field of the
+given title.
+-}
+blueprintJson :: Text -> BSL.ByteString
+blueprintJson title =
+    BSL.fromStrict . TextEncoding.encodeUtf8 . Text.concat $
+        [ "{\"preamble\":{\"title\":\"p\",\"version\":\"0\","
+        , "\"plutusVersion\":\"v3\"},"
+        , "\"validators\":[{\"title\":\"p.spend\",\"datum\":{\"title\":\"D\","
+        , "\"schema\":{\"$ref\":\"#/definitions/D\"}}}],"
+        , "\"definitions\":{\"D\":{\"title\":\"D\","
+        , "\"dataType\":\"constructor\",\"index\":0,\"fields\":[{\"title\":\""
+        , title
+        , "\",\"dataType\":\"bytes\"}]}}}"
+        ]

@@ -1385,5 +1385,5 @@ decodeErrorWarnings g =
 -- | Render a 'Subject' in its native Turtle surface form.
 renderSubject :: Subject -> String
 renderSubject = \case
-    SBnode (BnodeName name) -> "_:" <> Text.unpack name
+    SBnode name -> "_:" <> Text.unpack (unBnodeName name)
     SIri iri -> Text.unpack iri

@@ -142,8 +142,8 @@ tellSlot subj slot =
         )
 
 childNativeScriptBnode :: BnodeName -> Int -> BnodeName
-childNativeScriptBnode (BnodeName parent) childIx =
+childNativeScriptBnode parent childIx =
     BnodeName $
-        parent
+        unBnodeName parent
             <> "_c"
             <> Text.pack (show childIx)

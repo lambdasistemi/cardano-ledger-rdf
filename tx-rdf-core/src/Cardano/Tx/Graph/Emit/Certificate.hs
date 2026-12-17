@@ -549,5 +549,5 @@ renderRational r =
      in Text.pack (show (numerator q) <> "/" <> show (denominator q))
 
 childBnode :: BnodeName -> Text.Text -> BnodeName
-childBnode (BnodeName parent) suffix =
-    BnodeName (parent <> suffix)
+childBnode parent suffix =
+    BnodeName (unBnodeName parent <> suffix)
