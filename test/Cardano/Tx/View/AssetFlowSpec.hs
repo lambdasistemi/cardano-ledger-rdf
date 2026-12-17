@@ -27,6 +27,7 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
+import Data.Word (Word16)
 import System.Directory (findExecutable)
 import System.Environment (lookupEnv)
 import System.Exit (ExitCode (..))
@@ -54,7 +55,7 @@ import Test.Hspec (
 import Codec.Binary.Bech32 qualified as Bech32
 import Lens.Micro ((&), (.~), (^.))
 
-import Cardano.Crypto.Hash (hashFromStringAsHex, hashToBytes)
+import Cardano.Crypto.Hash (Hash, hashFromStringAsHex, hashToBytes)
 import Cardano.Ledger.Address (
     AccountAddress (..),
     AccountId (..),
@@ -72,14 +73,21 @@ import Cardano.Ledger.Api.Tx.Body (
     withdrawalsTxBodyL,
  )
 import Cardano.Ledger.Api.Tx.Out (TxOut, mkBasicTxOut)
-import Cardano.Ledger.BaseTypes (Network (..))
+import Cardano.Ledger.BaseTypes (
+    CertIx (..),
+    Network (..),
+    TxIx (..),
+ )
 import Cardano.Ledger.Coin (Coin (..))
 import Cardano.Ledger.Conway (ConwayEra)
 import Cardano.Ledger.Credential (
     Credential (..),
+    Ptr (..),
+    SlotNo32 (..),
     StakeReference (..),
  )
 import Cardano.Ledger.Hashes (
+    ADDRHASH,
     KeyHash (..),
     ScriptHash (..),
     extractHash,
@@ -121,6 +129,7 @@ spec = describe "Cardano.Tx.View — asset-flow projection" $ do
             rowsSpec exe
             selectionSpec exe
             labelSpec exe
+            destinationSpec exe
 
 ----------------------------------------------------------------------
 -- Rows
@@ -330,6 +339,103 @@ rowsB =
     , inputRow txB (stubTxIn 2) usdmId "usdm" 42
     , row txB ["output", "0", "ada", "-", "3333333", address bobAddr]
     ]
+
+----------------------------------------------------------------------
+-- Destinations
+----------------------------------------------------------------------
+
+{- | Addresses built from one 28-byte hash differ only in the network,
+the credential kinds and the stake reference. Each output must still
+show its own.
+-}
+destinationSpec :: FilePath -> Spec
+destinationSpec exe =
+    describe "each output shows its own address" $ do
+        it "tells a key from a script payment credential" $
+            showsItsAddresses
+                [ Addr Testnet (KeyHashObj sameKey) StakeRefNull
+                , Addr Testnet (ScriptHashObj sameScript) StakeRefNull
+                ]
+
+        it "tells a stake pointer from no stake reference" $
+            showsItsAddresses
+                [ Addr
+                    Testnet
+                    (KeyHashObj sameKey)
+                    (StakeRefPtr (pointer 1))
+                , Addr Testnet (KeyHashObj sameKey) StakeRefNull
+                ]
+
+        it "tells every address form of one hash apart" $
+            showsItsAddresses (formsOn Testnet)
+
+        it "tells the two networks apart in a merged graph" $ do
+            let test = txPaying (formsOn Testnet)
+                main' = txPaying (formsOn Mainnet)
+                graph =
+                    serializeLatticeTurtle
+                        "asset-flow"
+                        mempty
+                        [ (Text.pack (txIdOf tx), emitted [] Map.empty tx)
+                        | tx <- [test, main']
+                        ]
+            mapM_
+                ( \(tx, network) -> do
+                    parties <- destinations graph ["--tx", txIdOf tx]
+                    parties `shouldBe` map address (formsOn network)
+                )
+                [(test, Testnet), (main', Mainnet)]
+  where
+    showsItsAddresses addrs = do
+        let graph =
+                turtle mempty (emitted [] Map.empty (txPaying addrs))
+        parties <- destinations graph []
+        parties `shouldBe` map address addrs
+    destinations graph selection = do
+        (code, out, err) <- runView exe graph selection
+        (code, err) `shouldBe` (ExitSuccess, BS.empty)
+        pure
+            [ party
+            | line <- lines' out
+            , ["output", _, _, _, _, _, party, _] <-
+                [Text.splitOn "\t" line]
+            ]
+
+formsOn :: Network -> [Addr]
+formsOn network =
+    [ Addr network payment stake
+    | payment <- [KeyHashObj sameKey, ScriptHashObj sameScript]
+    , stake <-
+        [ StakeRefNull
+        , StakeRefBase (KeyHashObj (KeyHash sameHash))
+        , StakeRefBase (ScriptHashObj sameScript)
+        , StakeRefPtr (pointer 1)
+        , StakeRefPtr (pointer 2)
+        ]
+    ]
+
+sameKey :: KeyHash r
+sameKey = KeyHash sameHash
+
+sameScript :: ScriptHash
+sameScript = ScriptHash sameHash
+
+sameHash :: Hash ADDRHASH a
+sameHash =
+    case hashFromStringAsHex usdmPolicyHex of
+        Just h -> h
+        Nothing -> error "sameHash: bad hex"
+
+pointer :: Word16 -> Ptr
+pointer n = Ptr (SlotNo32 1) (TxIx 0) (CertIx n)
+
+-- | A transaction paying one output to each address, in order.
+txPaying :: [Addr] -> ConwayTx
+txPaying addrs =
+    mkBasicTx $
+        mkBasicTxBody
+            & outputsTxBodyL
+                .~ StrictSeq.fromList [txOut a 2_000_000 [] | a <- addrs]
 
 ----------------------------------------------------------------------
 -- Expected rows
