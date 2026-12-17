@@ -87,6 +87,11 @@ When you author the `shapes/` slot, you are writing in two registers:
   and they are self-justifying — they cannot drift, because there is
   nothing to drift from.
 
+`cq-rdf shacl` needs no Java. It accepts shapes with `sh:targetSubjectsOf`
+targets and `sh:sparql` constraints, and refuses anything else by name, so a
+rule it cannot check is never silently skipped; see
+[the supported subset](cq-rdf.md#supported-shapes).
+
 Scope a shape to the transaction class it governs (target by a metadata
 label or a structural signature); a rule that is true for one flow must
 not be asserted over all of them.

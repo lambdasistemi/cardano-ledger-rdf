@@ -18,12 +18,12 @@
 
 ## Slice S2 — `cq-rdf shacl` switch and Java removal
 
-- [ ] cq-rdf-shacl-uses-library `cq-rdf shacl` validates through `tx-rdf-rules` with its interface kept.
-- [ ] cq-rdf-shacl-refuses-empty-shapes Missing, empty or unreadable shapes directory exits non-zero.
-- [ ] cq-rdf-no-java-runtime Wrapper drops Jena/JRE; closure check wired into CI.
-- [ ] typed-namespace-pinned Typed-predicate namespace constant shared by emitter and corpus, tested.
-- [ ] cq-rdf-shacl-docs User docs and README describe the Haskell checker and the subset.
+- [X] cq-rdf-shacl-uses-library `cq-rdf shacl` validates through `tx-rdf-rules` with its interface kept.
+- [X] cq-rdf-shacl-refuses-empty-shapes Missing, empty or unreadable shapes directory exits non-zero.
+- [X] cq-rdf-no-java-runtime Wrapper drops Jena/JRE; closure check wired into CI.
+- [X] typed-namespace-pinned Typed-predicate namespace constant shared by emitter and corpus, tested.
+- [X] cq-rdf-shacl-docs User docs and README describe the Haskell checker and the subset.
 
 ## Finalization
 
-- [ ] haskell-shacl-finalize PR body, labels, CI green, finalization audit, ready for review.
+- [X] haskell-shacl-finalize PR body, labels, CI green, finalization audit, ready for review.

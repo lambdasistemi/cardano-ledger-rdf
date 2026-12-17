@@ -4,6 +4,7 @@ import Test.Hspec (hspec)
 
 import Cardano.Tx.Doc.ExamplesSpec qualified as DocExamplesSpec
 import Cardano.Tx.Graph.CqRdfExeSpec qualified as GraphCqRdfExeSpec
+import Cardano.Tx.Graph.CqRdfShaclSpec qualified as GraphCqRdfShaclSpec
 import Cardano.Tx.Graph.Emit.BlockfrostSampleSmokeSpec qualified as GraphEmitBlockfrostSampleSmokeSpec
 import Cardano.Tx.Graph.Emit.BlueprintPredicateTraceabilitySpec qualified as GraphEmitBlueprintPredicateTraceabilitySpec
 import Cardano.Tx.Graph.Emit.BlueprintSpec qualified as GraphEmitBlueprintSpec
@@ -64,6 +65,7 @@ main :: IO ()
 main = hspec $ do
     DocExamplesSpec.spec
     GraphCqRdfExeSpec.spec
+    GraphCqRdfShaclSpec.spec
     GraphEmitBlockfrostSampleSmokeSpec.spec
     GraphEmitBlueprintPredicateTraceabilitySpec.spec
     GraphEmitBlueprintSpec.spec

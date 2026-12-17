@@ -259,7 +259,7 @@ known to be the named SundaeSwap V3 order contract, and its on-chain data
 is carried losslessly as `cardano:hasRawBytes` for anyone to inspect or
 decode. Where a registered schema matches a datum, the
 [`cq-rdf blueprint`](cq-rdf.md#blueprint) typed-decode pass emits the
-fields as typed triples (e.g. `:SwapOrder_recipient …`) — exercised on a
+fields as typed triples (e.g. `tx:SwapOrder_recipient …`) — exercised on a
 matching shape by the [blueprint fixtures](cq-rdf.md).
 
 !!! note "Honest limit on the live order datum"

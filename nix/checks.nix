@@ -40,6 +40,9 @@ let
       inherit script;
     };
 
+  storePaths = roots:
+    "${pkgs.closureInfo { rootPaths = roots; }}/store-paths";
+
   lintInputs = [
     pkgs.diffutils
     lintPkgs.haskellPackages.cabal-fmt
@@ -70,9 +73,6 @@ let
       name = "unit";
       runtimeInputs = [
         components.tests.unit-tests
-        pkgs.apache-jena
-        pkgs.jre_headless
-        pkgs.which
       ];
       # Exe specs spawn cq-rdf and the deprecated tx-graph symlink
       # as subprocesses. The nix-check sandbox has no cabal on PATH,
@@ -81,6 +81,37 @@ let
         export CQ_RDF_EXE=${cqRdf}/bin/cq-rdf
         export TX_GRAPH_EXE=${txGraphCompat}/bin/tx-graph
         unit-tests
+      '';
+    };
+
+    # The installed packages bring no Java: neither a JRE nor Jena.
+    cq-rdf-closure = {
+      name = "cq-rdf-closure";
+      runtimeInputs = [ pkgs.gnugrep ];
+      text = ''
+        java='^/nix/store/[a-z0-9]{32}-(apache-jena|openjdk|jre|jdk|zulu|temurin|graalvm|corretto|semeru)'
+
+        # The pattern must find Jena and a JRE where they are known to be,
+        # or finding nothing below would prove nothing.
+        control="$(grep -E "$java" ${storePaths [ pkgs.apache-jena pkgs.jre_headless ]})"
+        case "$control" in
+          *-apache-jena-*) ;;
+          *) echo "the pattern no longer finds Jena" >&2; exit 1 ;;
+        esac
+        case "$control" in
+          *-openjdk-*) ;;
+          *) echo "the pattern no longer finds the JRE" >&2; exit 1 ;;
+        esac
+
+        closure=${storePaths [ cqRdf txGraphCompat ]}
+        grep -qxF ${cqRdf} "$closure"
+        grep -qxF ${txGraphCompat} "$closure"
+
+        if grep -E "$java" "$closure"; then
+          echo "Java in the runtime closure of cq-rdf or tx-graph" >&2
+          exit 1
+        fi
+        echo "no JRE and no Jena in the runtime closure"
       '';
     };
 

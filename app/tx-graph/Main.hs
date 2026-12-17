@@ -42,6 +42,10 @@ Exit codes:
   'Cardano.Tx.Graph.Emit.EmitError'.
 * >=2 — @optparse-applicative@ usage error or invalid flag
   combination (e.g. multiple positional inputs).
+
+@cq-rdf shacl@ is a gate and has its own: 0 when the graph conforms or
+every result is below the @--severity@ threshold, 1 when a result is at or
+above it, 2 when the graph could not be checked.
 -}
 module Main (main) where
 
@@ -57,6 +61,10 @@ import Cardano.Tx.Blueprint (
  )
 import Cardano.Tx.Graph.Emit
 import Cardano.Tx.Graph.Emit.Blueprint (decodeDatumForScriptHash)
+import Cardano.Tx.Graph.Emit.Vocab (
+    typedPredicateNamespace,
+    typedPredicateSlug,
+ )
 import Cardano.Tx.Graph.Rules.Load (
     EntityDecl,
     RulesLoadResult (..),
@@ -77,7 +85,6 @@ import Data.Aeson qualified as Aeson
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString qualified as BS
-import Data.ByteString.Char8 qualified as BS8
 import Data.ByteString.Lazy qualified as LBS
 import Data.Foldable (asum, toList)
 import Data.List qualified as List
@@ -98,6 +105,7 @@ import Options.Applicative (
     customExecParser,
     defaultPrefs,
     eitherReader,
+    footer,
     fullDesc,
     handleParseResult,
     header,
@@ -114,6 +122,7 @@ import Options.Applicative (
     progDesc,
     renderFailure,
     showDefault,
+    showDefaultWith,
     showHelpOnEmpty,
     showHelpOnError,
     strOption,
@@ -133,7 +142,6 @@ import System.Exit (ExitCode (..), exitSuccess, exitWith)
 import System.FilePath (takeFileName, (</>))
 import System.IO (hClose, hPutStrLn, openTempFile, stderr, stdin, stdout)
 import System.IO.Error (catchIOError)
-import System.Process (readProcessWithExitCode)
 
 import Cardano.Ledger.Api.Tx (bodyTxL)
 import Cardano.Ledger.Api.Tx.Body (
@@ -150,7 +158,7 @@ import Data.ByteString.Base16 qualified as Base16
 import Data.Set qualified as Set
 import Lens.Micro ((^.))
 
-import Data.Char (isHexDigit)
+import Data.Char (isHexDigit, toLower)
 import Network.HTTP.Client.TLS (newTlsManager)
 
 import Cardano.Tx.Decode (ConwayTx, decodeConwayTxInput)
@@ -162,6 +170,7 @@ import Cardano.Tx.Graph.Provider (
     renderProviderError,
  )
 import Cardano.Tx.Graph.Resolve (Resolver (..), resolveChain)
+import Cardano.Tx.Shacl qualified as Shacl
 
 {- | Command-line options. Issue #59 consolidation: @--rules@,
 optional single positional CBOR / stdin, @--out@, and @--format@.
@@ -211,15 +220,10 @@ newtype BlueprintOptions = BlueprintOptions
     { blueprintDir :: FilePath
     }
 
-data ShaclSeverity
-    = ShaclViolationOnly
-    | ShaclWarningAndViolation
-    deriving stock (Eq, Show)
-
 data ShaclOptions = ShaclOptions
     { shaclShapes :: !FilePath
     , shaclOut :: !(Maybe FilePath)
-    , shaclSeverity :: !ShaclSeverity
+    , shaclSeverity :: !Shacl.Severity
     }
 
 data BlueprintRegistry = BlueprintRegistry
@@ -265,6 +269,12 @@ commandParser =
                     (CmdShacl <$> shaclOptionsParser <**> helper)
                     ( progDesc
                         "Read Turtle on stdin and emit a SHACL validation report."
+                        <> footer
+                            ( "Exit status: 0 conforms, or every result is "
+                                <> "below the threshold; 1 a result at or "
+                                <> "above the threshold; 2 the graph could "
+                                <> "not be checked."
+                            )
                     )
                 )
         )
@@ -395,15 +405,15 @@ shaclOptionsParser =
             (eitherReader parseSeverity)
             ( long "severity"
                 <> metavar "SEVERITY"
-                <> value ShaclViolationOnly
-                <> showDefault
+                <> value Shacl.Violation
+                <> showDefaultWith (map toLower . show)
                 <> help "Failure threshold: violation or warning."
             )
 
-parseSeverity :: String -> Either String ShaclSeverity
+parseSeverity :: String -> Either String Shacl.Severity
 parseSeverity = \case
-    "violation" -> Right ShaclViolationOnly
-    "warning" -> Right ShaclWarningAndViolation
+    "violation" -> Right Shacl.Violation
+    "warning" -> Right Shacl.Warning
     other -> Left ("unknown severity: " <> other)
 
 optionsParser :: Parser Options
@@ -863,7 +873,7 @@ renderOne fmt entities blueprints overlay lattice (label, tx) = do
     mapM_ (hPutStrLn stderr) (decodeErrorWarnings g)
     let txid = Text.pack (txIdHex (txIdOf tx))
         joint = g{graphOverlayTurtle = overlay}
-    pure (serializeScoped fmt defaultSlug txid joint)
+    pure (serializeScoped fmt (Text.unpack typedPredicateSlug) txid joint)
 
 {- | Warn on stderr for every spending / reference / collateral
 input whose parent tx isn't in the lattice. Per the role-audit
@@ -892,9 +902,6 @@ warnOnMissingParents label tx lattice = do
                 )
         )
         missing
-
-defaultSlug :: FilePath
-defaultSlug = "tx"
 
 ----------------------------------------------------------------------
 -- cq-rdf blueprint
@@ -1086,9 +1093,11 @@ typedPredicates =
     mapMaybe
         ( \line ->
             case Text.words line of
-                (_subj : predName : _) | ":" `Text.isPrefixOf` predName -> Just predName
+                (_subj : predName : _) | typed `Text.isPrefixOf` predName -> Just predName
                 _ -> Nothing
         )
+  where
+    typed = "<" <> typedPredicateNamespace
 
 outputScriptHash :: TurtleGraph -> Text -> Maybe ScriptHash
 outputScriptHash graph addr = do
@@ -1201,8 +1210,12 @@ resolvedSchema blueprint blueprintArg =
         Right schema -> schema
         Left _ -> argumentSchema blueprintArg
 
+{- | A typed predicate, written as a full IRI so that no prefix of the
+input graph can move it out of the namespace rules name it in.
+-}
 blueprintPredicate :: Text -> Text -> Text
-blueprintPredicate ctor fieldName = ":" <> ctor <> "_" <> fieldName
+blueprintPredicate ctor fieldName =
+    "<" <> typedPredicateNamespace <> ctor <> "_" <> fieldName <> ">"
 
 bnodeBase :: Text -> Text
 bnodeBase subject =
@@ -1230,55 +1243,25 @@ ensureTrailingNewline bs
 
 shaclCommand :: ShaclOptions -> IO ()
 shaclCommand ShaclOptions{shaclShapes, shaclOut, shaclSeverity} = do
-    dataTtl <- BS.hGetContents stdin
-    shapeFiles <- shapeFilesIn shaclShapes
-    withTempFile "cq-rdf-data" ".ttl" $ \dataPath ->
-        withTempFile "cq-rdf-shapes" ".ttl" $ \shapesPath -> do
-            BS.writeFile dataPath dataTtl
-            shapeBytes <- fmap BS.concat (traverse BS.readFile shapeFiles)
-            BS.writeFile shapesPath shapeBytes
-            (code, report, err) <-
-                readProcessWithExitCode
-                    "shacl"
-                    ["validate", "--shapes", shapesPath, "--data", dataPath]
-                    ""
-            unless (null err) (hPutStrLn stderr err)
-            let failed = reportFails shaclSeverity report
-                reportBytes =
-                    if not failed && "sh:conforms  true" `List.isInfixOf` report
-                        then BS.empty
-                        else BS8.pack report
-            writeOutput shaclOut reportBytes
-            case code of
-                ExitFailure n -> exitWith (ExitFailure n)
-                ExitSuccess ->
-                    when failed $
-                        exitWith (ExitFailure 1)
-
-shapeFilesIn :: FilePath -> IO [FilePath]
-shapeFilesIn dir = do
-    exists <- doesDirectoryExist dir
-    unless exists $ do
-        hPutStrLn stderr ("SHACL shapes directory does not exist: " <> dir)
+    -- one byte past the limit is enough for the reader to refuse the graph
+    dataTtl <- BS.hGet stdin (Shacl.maxInputBytes limits + 1)
+    shapes <- checked =<< Shacl.loadShapesDirectory limits shaclShapes
+    report <-
+        checked $
+            Shacl.readTurtleGraph limits "stdin" dataTtl
+                >>= Shacl.validate limits shapes
+    writeOutput shaclOut (Shacl.renderReport report)
+    when (Shacl.reportFails shaclSeverity report) $
         exitWith (ExitFailure 1)
-    names <- listDirectory dir
-    pure
-        [ dir </> name
-        | name <- List.sort names
-        , ".shacl.ttl" `List.isSuffixOf` name
-        ]
-
-reportFails :: ShaclSeverity -> String -> Bool
-reportFails severity report =
-    case severity of
-        ShaclViolationOnly ->
-            "sh:Violation" `List.isInfixOf` report
-                || "http://www.w3.org/ns/shacl#Violation" `List.isInfixOf` report
-                || "Conforms: false" `List.isInfixOf` report
-        ShaclWarningAndViolation ->
-            reportFails ShaclViolationOnly report
-                || "sh:Warning" `List.isInfixOf` report
-                || "http://www.w3.org/ns/shacl#Warning" `List.isInfixOf` report
+  where
+    limits = Shacl.defaultLimits
+    -- a refusal writes no report, so it cannot read as a conforming graph
+    checked = \case
+        Right checkedValue -> pure checkedValue
+        Left refusal -> do
+            BS.hPut stderr . TextEncoding.encodeUtf8 $
+                Shacl.renderRefusal refusal <> "\n"
+            exitWith (ExitFailure 2)
 
 parseFormat :: String -> Either EmitError EmitFormat
 parseFormat = \case

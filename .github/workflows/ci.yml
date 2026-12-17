@@ -32,6 +32,7 @@ jobs:
           .#checks.x86_64-linux.haddock-coverage
           .#checks.x86_64-linux.rules-unit
           .#checks.x86_64-linux.shacl-differential
+          .#checks.x86_64-linux.cq-rdf-closure
       - name: Release version contract
         run: scripts/release/check-version-consistency
 

@@ -27,18 +27,18 @@ cat overlay.ttl bodies.ttl \
 cq-rdf shacl --shapes shapes/ < package.ttl
 ```
 
-On the real May 2026 lattice `cq-rdf shacl` exits 0 on the
-resulting `package.ttl`: every operator-issued Sundae order routes
-back to `network_compliance`, and every declared off-chain vendor
-is attested.
+The repository's tests run these shape files through `cq-rdf shacl`
+over small planted graphs: a conforming one exits 0 with no output,
+and each planted violation exits 1 naming its shape. They do not run
+the full May 2026 lattice, which is not stored in the repository.
 
 ## Notes
 
 - `cq-rdf shacl` autoscans the directory for `*.shacl.ttl` files;
   add a shape by dropping a new `*.shacl.ttl` file in here.
-- Shapes use `sh:sparql` constraints when the path through the
-  graph navigates blank nodes or predicates that aren't simple
-  property paths (the self-swap shape is the typical case).
+- Shapes use `sh:targetSubjectsOf` targets and `sh:sparql`
+  constraints; `cq-rdf shacl` refuses other constructs by name. See
+  [the supported subset](../../../cq-rdf.md#supported-shapes).
 - The `tx:` prefix used by `self-swap.shacl.ttl` resolves to
   `https://lambdasistemi.github.io/cardano-rdf/fixtures/tx#` —
   that is the namespace `cq-rdf` body and blueprint passes bind

@@ -3,8 +3,8 @@
 This case study runs twelve SPARQL queries over a real Amaru Treasury
 May 2026 on-chain lattice built end-to-end from the `cq-rdf` runtime
 pipe (`overlay` + `body` + `blueprint`), the closure fetched by
-transaction CBOR, and Apache Jena, and validates two invariants on
-that lattice via SHACL shapes.
+transaction CBOR, and Apache Jena, and ships two invariants on that
+lattice as SHACL shapes.
 
 The dataset is the 101-transaction lattice rooted in the May 2026
 operator batch: 30 seed transactions and 71 closure parents. The seed

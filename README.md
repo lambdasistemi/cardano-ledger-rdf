@@ -109,12 +109,13 @@ nix run github:lambdasistemi/cardano-ledger-rdf#cq-rdf  -- --help
 nix run github:lambdasistemi/cardano-ledger-rdf#tx-view -- --help
 ```
 
-The Linux artifacts and the Nix packages bundle Apache Jena, so
-`cq-rdf shacl` works out of the box. The Homebrew tarball ships only the
-binary and its native dylibs: `cq-rdf overlay`, `cq-rdf body`, and
-`cq-rdf blueprint` are pure Haskell and need nothing extra, but
-`cq-rdf shacl` and the `arq` SPARQL examples need Apache Jena on `PATH`
-(`brew install jena`).
+`cq-rdf` needs no Java: all four subcommands, `shacl` included, are pure
+Haskell, in the Linux artifacts, the Nix packages and the Homebrew tarball
+alike. `cq-rdf shacl` checks a [subset of
+SHACL](https://lambdasistemi.github.io/cardano-ledger-rdf/cq-rdf/#shacl)
+and refuses, by name, any shape outside it. The `arq` examples run ad-hoc
+SPARQL over the same Turtle and need a SPARQL engine of your own, such as
+Apache Jena (`brew install jena`).
 
 ## Quickstart
 

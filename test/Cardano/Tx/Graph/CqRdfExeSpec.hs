@@ -5,31 +5,24 @@ License     : Apache-2.0
 -}
 module Cardano.Tx.Graph.CqRdfExeSpec (spec) where
 
+import Control.Monad (forM_)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
 import Data.ByteString.Lazy qualified as BSL
+import Data.Containers.ListUtils (nubOrd)
 import Data.List (isInfixOf)
 import Data.List qualified as List
+import Data.Text (Text)
+import Data.Text qualified as Text
 import System.Directory (createDirectoryIfMissing)
-import System.Environment (lookupEnv)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
-import System.IO (hClose)
 import System.IO.Temp (withSystemTempDirectory)
-import System.Process (
-    CreateProcess (..),
-    StdStream (..),
-    proc,
-    waitForProcess,
-    withCreateProcess,
- )
 import Test.Hspec (
     Spec,
     describe,
     it,
-    pendingWith,
-    runIO,
     shouldBe,
     shouldSatisfy,
  )
@@ -38,88 +31,194 @@ import Cardano.Ledger.Binary (serialize)
 import Cardano.Ledger.Conway (ConwayEra)
 import Cardano.Ledger.Core (eraProtVerLow)
 
+import Cardano.Tx.Graph.Emit.Vocab (
+    cardanoPrefix,
+    typedPredicateNamespace,
+ )
+import Cardano.Tx.Graph.Exe (runExe, runExeWithStdin, withCqRdf)
+import Cardano.Tx.Shacl (
+    Graph,
+    Term (Iri),
+    Triple (..),
+    defaultLimits,
+    graphTriples,
+    readTurtleGraph,
+    renderRefusal,
+ )
 import Fixtures.TxGraph.S12BlueprintTyped qualified as S12
 
 spec :: Spec
-spec = describe "cq-rdf executable subcommands" $ do
-    mCqRdf <- runIO (lookupEnv "CQ_RDF_EXE")
-    case mCqRdf of
-        Nothing ->
-            it "skipped — CQ_RDF_EXE not set" $
-                pendingWith "CQ_RDF_EXE is required for exe-level cq-rdf tests."
-        Just "" ->
-            it "skipped — CQ_RDF_EXE empty" $
-                pendingWith "CQ_RDF_EXE is set but empty."
-        Just cqRdf -> do
-            it "all subcommands expose --help" $ do
-                mapM_
-                    ( \args -> do
-                        (code, _out, _err) <- runExe cqRdf args
-                        code `shouldBe` ExitSuccess
-                    )
-                    [ ["overlay", "--help"]
-                    , ["body", "--help"]
-                    , ["blueprint", "--help"]
-                    , ["shacl", "--help"]
-                    ]
-
-            it "overlay byte-equals the legacy overlay-only fixture" $ do
-                let rulesPath =
-                        "test/fixtures/tx-graph"
-                            </> "02-alice-bob-ada"
-                            </> "rules.yaml"
-                    expectedPath =
-                        "test/fixtures/tx-graph"
-                            </> "02-alice-bob-ada"
-                            </> "expected.entities.ttl"
-                expected <- BS.readFile expectedPath
-                (code, out, err) <- runExe cqRdf ["overlay", "--in", rulesPath]
-                code `shouldBe` ExitSuccess
-                err `shouldBe` BS.empty
-                out `shouldBe` expected
-
-            it "body emits body-only TTL and does not merge the overlay" $
-                withSystemTempDirectory "cq-rdf-body" $ \dir -> do
-                    let txPath = dir </> "tx.cbor"
-                    BS.writeFile txPath s12CborBytes
-                    (code, out, _err) <- runExe cqRdf ["body", txPath]
+spec = describe "cq-rdf executable subcommands" $
+    withCqRdf $ \cqRdf -> do
+        it "all subcommands expose --help" $ do
+            mapM_
+                ( \args -> do
+                    (code, _out, _err) <- runExe cqRdf args
                     code `shouldBe` ExitSuccess
-                    BS8.unpack out
-                        `shouldSatisfy` ("# Transaction body." `isInfixOf`)
-                    BS8.unpack out
-                        `shouldSatisfy` not . ("Operator-declared entities" `isInfixOf`)
+                )
+                [ ["overlay", "--help"]
+                , ["body", "--help"]
+                , ["blueprint", "--help"]
+                , ["shacl", "--help"]
+                ]
 
-            it "blueprint appends typed datum triples idempotently" $
-                withSystemTempDirectory "cq-rdf-blueprint" $ \dir -> do
-                    let txPath = dir </> "tx.cbor"
-                        bpDir = dir </> "blueprints"
-                        bpPath = bpDir </> "swap-v2-datum.cip57.json"
-                    BS.writeFile txPath s12CborBytes
-                    makeBlueprintWithHash bpDir bpPath
-                    (bodyCode, bodyTtl, _bodyErr) <- runExe cqRdf ["body", txPath]
-                    bodyCode `shouldBe` ExitSuccess
-                    (code1, typed1, _err1) <-
-                        runExeWithStdin cqRdf ["blueprint", "--blueprints", bpDir] bodyTtl
-                    code1 `shouldBe` ExitSuccess
-                    BS8.unpack typed1
-                        `shouldSatisfy` (":SwapOrder_recipient" `isInfixOf`)
-                    (code2, typed2, _err2) <-
-                        runExeWithStdin cqRdf ["blueprint", "--blueprints", bpDir] typed1
-                    code2 `shouldBe` ExitSuccess
-                    typed2 `shouldBe` typed1
+        it "overlay byte-equals the legacy overlay-only fixture" $ do
+            let rulesPath =
+                    "test/fixtures/tx-graph"
+                        </> "02-alice-bob-ada"
+                        </> "rules.yaml"
+                expectedPath =
+                    "test/fixtures/tx-graph"
+                        </> "02-alice-bob-ada"
+                        </> "expected.entities.ttl"
+            expected <- BS.readFile expectedPath
+            (code, out, err) <- runExe cqRdf ["overlay", "--in", rulesPath]
+            code `shouldBe` ExitSuccess
+            err `shouldBe` BS.empty
+            out `shouldBe` expected
 
-            it "shacl exits 0 on a pass and non-zero on a planted violation" $
-                withSystemTempDirectory "cq-rdf-shacl" $ \dir -> do
-                    let shapesDir = dir </> "shapes"
-                        shapePath = shapesDir </> "thing.shacl.ttl"
-                    createDirectoryIfMissing True shapesDir
-                    BS.writeFile shapePath shaclShape
-                    (passCode, _passOut, _passErr) <-
-                        runExeWithStdin cqRdf ["shacl", "--shapes", shapesDir] shaclPass
-                    passCode `shouldBe` ExitSuccess
-                    (failCode, _failOut, _failErr) <-
-                        runExeWithStdin cqRdf ["shacl", "--shapes", shapesDir] shaclFail
-                    failCode `shouldSatisfy` isFailure
+        it "body emits body-only TTL and does not merge the overlay" $
+            withSystemTempDirectory "cq-rdf-body" $ \dir -> do
+                let txPath = dir </> "tx.cbor"
+                BS.writeFile txPath s12CborBytes
+                (code, out, _err) <- runExe cqRdf ["body", txPath]
+                code `shouldBe` ExitSuccess
+                BS8.unpack out
+                    `shouldSatisfy` ("# Transaction body." `isInfixOf`)
+                BS8.unpack out
+                    `shouldSatisfy` not . ("Operator-declared entities" `isInfixOf`)
+
+        it "blueprint appends typed datum triples idempotently" $
+            withSystemTempDirectory "cq-rdf-blueprint" $ \dir -> do
+                let txPath = dir </> "tx.cbor"
+                    bpDir = dir </> "blueprints"
+                    bpPath = bpDir </> "swap-v2-datum.cip57.json"
+                BS.writeFile txPath s12CborBytes
+                makeBlueprintWithHash bpDir bpPath
+                (bodyCode, bodyTtl, _bodyErr) <- runExe cqRdf ["body", txPath]
+                bodyCode `shouldBe` ExitSuccess
+                (code1, typed1, _err1) <-
+                    runExeWithStdin cqRdf ["blueprint", "--blueprints", bpDir] bodyTtl
+                code1 `shouldBe` ExitSuccess
+                BS8.unpack typed1
+                    `shouldSatisfy` ("SwapOrder_recipient>" `isInfixOf`)
+                (code2, typed2, _err2) <-
+                    runExeWithStdin cqRdf ["blueprint", "--blueprints", bpDir] typed1
+                code2 `shouldBe` ExitSuccess
+                typed2 `shouldBe` typed1
+
+        it "types datums in the namespace the shipped shapes name" $
+            withSystemTempDirectory "cq-rdf-namespace" $ \dir -> do
+                (_, typed) <- typedSwap cqRdf dir ""
+                emitted <-
+                    namespacesOf "SwapOrder_recipient"
+                        . map triplePredicate
+                        . graphTriples
+                        <$> graphOf "typed" typed
+                shape <- BS.readFile selfSwapShape
+                declared <-
+                    namespacesOf "OrderDatum_destination"
+                        . map tripleObject
+                        . graphTriples
+                        <$> graphOf selfSwapShape shape
+                emitted `shouldBe` [typedPredicateNamespace]
+                declared `shouldBe` [typedPredicateNamespace]
+
+        forM_ prefixContexts $ \(context, after) -> do
+            it ("pins every typed predicate " <> context) $
+                withSystemTempDirectory "cq-rdf-pinned" $ \dir -> do
+                    (input, typed) <- typedSwap cqRdf dir after
+                    before <- predicatesOf "input" input
+                    added <-
+                        filter (`notElem` before)
+                            <$> predicatesOf "typed" typed
+                    let fields =
+                            [ iri
+                            | Iri iri <- added
+                            , not (cardanoPrefix `Text.isPrefixOf` iri)
+                            ]
+                    fields `shouldSatisfy` (not . null)
+                    filter
+                        (not . (typedPredicateNamespace `Text.isPrefixOf`))
+                        fields
+                        `shouldBe` []
+                    (code, again, _) <-
+                        runExeWithStdin
+                            cqRdf
+                            ["blueprint", "--blueprints", dir </> "blueprints"]
+                            typed
+                    code `shouldBe` ExitSuccess
+                    again `shouldBe` typed
+
+            it ("fires a rule on a typed predicate " <> context) $
+                withSystemTempDirectory "cq-rdf-typed-rule" $ \dir -> do
+                    (_, typed) <- typedSwap cqRdf dir after
+                    let rules = dir </> "shapes"
+                    createDirectoryIfMissing True rules
+                    BS.writeFile (rules </> "swap.shacl.ttl") recipientRule
+                    (code, _out, _err) <-
+                        runExeWithStdin cqRdf ["shacl", "--shapes", rules] typed
+                    code `shouldBe` ExitFailure 1
+
+{- | What may follow a body before @blueprint@ reads it: nothing, or a
+document that binds the default prefix to something else.
+-}
+prefixContexts :: [(String, ByteString)]
+prefixContexts =
+    [ ("after a body", "")
+    ,
+        ( "after a body and a rebound default prefix"
+        , "@prefix : <urn:overlay:> .\n"
+        )
+    ]
+
+-- | @body@ then @blueprint@ over the typed swap fixture.
+typedSwap ::
+    FilePath -> FilePath -> ByteString -> IO (ByteString, ByteString)
+typedSwap cqRdf dir after = do
+    let txPath = dir </> "tx.cbor"
+        bpDir = dir </> "blueprints"
+    BS.writeFile txPath s12CborBytes
+    makeBlueprintWithHash bpDir (bpDir </> "swap-v2-datum.cip57.json")
+    (bodyCode, bodyTtl, _) <- runExe cqRdf ["body", txPath]
+    bodyCode `shouldBe` ExitSuccess
+    let input = bodyTtl <> after
+    (code, typed, _) <-
+        runExeWithStdin cqRdf ["blueprint", "--blueprints", bpDir] input
+    code `shouldBe` ExitSuccess
+    pure (input, typed)
+
+predicatesOf :: FilePath -> ByteString -> IO [Term]
+predicatesOf path bytes =
+    nubOrd . map triplePredicate . graphTriples <$> graphOf path bytes
+
+graphOf :: FilePath -> ByteString -> IO Graph
+graphOf path bytes =
+    case readTurtleGraph defaultLimits path bytes of
+        Left refusal -> fail (show (renderRefusal refusal))
+        Right graph -> pure graph
+
+-- | The namespaces under which a local name occurs among some terms.
+namespacesOf :: Text -> [Term] -> [Text]
+namespacesOf local terms =
+    nubOrd
+        [ namespace
+        | Iri iri <- terms
+        , Just namespace <- [Text.stripSuffix local iri]
+        ]
+
+selfSwapShape :: FilePath
+selfSwapShape =
+    "docs/case-studies/2026-05-amaru-treasury/shapes/self-swap.shacl.ttl"
+
+recipientRule :: ByteString
+recipientRule =
+    "@prefix sh: <http://www.w3.org/ns/shacl#> .\n\
+    \@prefix tx: <https://lambdasistemi.github.io/cardano-rdf/fixtures/tx#> .\n\
+    \<https://example.test/swap> a sh:NodeShape ;\n\
+    \  sh:targetSubjectsOf tx:SwapOrder_recipient ;\n\
+    \  sh:sparql [ sh:message \"a swap recipient\" ;\n\
+    \    sh:select \"SELECT $this WHERE { $this <https://lambdasistemi.github.io/cardano-rdf/fixtures/tx#SwapOrder_recipient> ?r . }\" ] .\n"
 
 makeBlueprintWithHash :: FilePath -> FilePath -> IO ()
 makeBlueprintWithHash dir outPath = do
@@ -149,66 +248,3 @@ splitOnNeedle needle = go ""
 s12CborBytes :: ByteString
 s12CborBytes =
     BSL.toStrict (serialize (eraProtVerLow @ConwayEra) S12.tx)
-
-shaclPass :: ByteString
-shaclPass =
-    "@prefix ex: <https://example.test/> .\n\
-    \ex:thing a ex:Thing ; ex:name \"ok\" .\n"
-
-shaclFail :: ByteString
-shaclFail =
-    "@prefix ex: <https://example.test/> .\n\
-    \ex:thing a ex:Thing .\n"
-
-shaclShape :: ByteString
-shaclShape =
-    "@prefix ex: <https://example.test/> .\n\
-    \@prefix sh: <http://www.w3.org/ns/shacl#> .\n\
-    \ex:ThingShape a sh:NodeShape ;\n\
-    \  sh:targetClass ex:Thing ;\n\
-    \  sh:property [ sh:path ex:name ; sh:minCount 1 ; sh:severity sh:Violation ] .\n"
-
-runExe :: FilePath -> [String] -> IO (ExitCode, ByteString, ByteString)
-runExe prog args = do
-    let cp =
-            (proc prog args)
-                { std_in = NoStream
-                , std_out = CreatePipe
-                , std_err = CreatePipe
-                }
-    withCreateProcess cp $ \_mStdin mStdout mStderr ph ->
-        case (mStdout, mStderr) of
-            (Just hOut, Just hErr) -> do
-                out <- BS.hGetContents hOut
-                err <- BS.hGetContents hErr
-                hClose hOut
-                hClose hErr
-                code <- waitForProcess ph
-                pure (code, out, err)
-            _ -> fail ("runExe: stdout/stderr pipes not created for " <> prog)
-
-runExeWithStdin ::
-    FilePath -> [String] -> ByteString -> IO (ExitCode, ByteString, ByteString)
-runExeWithStdin prog args input = do
-    let cp =
-            (proc prog args)
-                { std_in = CreatePipe
-                , std_out = CreatePipe
-                , std_err = CreatePipe
-                }
-    withCreateProcess cp $ \mStdin mStdout mStderr ph ->
-        case (mStdin, mStdout, mStderr) of
-            (Just hIn, Just hOut, Just hErr) -> do
-                BS.hPut hIn input
-                hClose hIn
-                out <- BS.hGetContents hOut
-                err <- BS.hGetContents hErr
-                hClose hOut
-                hClose hErr
-                code <- waitForProcess ph
-                pure (code, out, err)
-            _ -> fail ("runExeWithStdin: pipes not created for " <> prog)
-
-isFailure :: ExitCode -> Bool
-isFailure ExitSuccess = False
-isFailure (ExitFailure _) = True
