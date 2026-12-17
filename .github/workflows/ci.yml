@@ -33,6 +33,7 @@ jobs:
           .#checks.x86_64-linux.rules-unit
           .#checks.x86_64-linux.shacl-differential
           .#checks.x86_64-linux.cq-rdf-closure
+          .#checks.x86_64-linux.consumer
       - name: Release version contract
         run: scripts/release/check-version-consistency
 

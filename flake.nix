@@ -131,6 +131,37 @@
             else if system == "aarch64-linux"
             then project.projectCross.aarch64-multiplatform-musl.hsPkgs.cardano-ledger-rdf.components
             else null;
+          # The consumer is a project of its own on the wallet's pins.
+          # Its source tree has no file of the main package, so it can
+          # link the two libraries and nothing else of this repository.
+          # haskell.nix needs the project file at the root of that tree,
+          # so it is moved there and its package paths follow.
+          consumerTree = pkgs.runCommand "tx-rdf-consumer-source" { } ''
+            mkdir "$out"
+            cp -r ${./consumer} "$out/consumer"
+            cp -r ${./tx-rdf-core} "$out/tx-rdf-core"
+            cp -r ${./tx-rdf-rules} "$out/tx-rdf-rules"
+            chmod -R u+w "$out"
+            sed 's|^  \.\./|  |; s|^  \.$|  consumer|' \
+              "$out/consumer/cabal.project" >"$out/cabal.project"
+            rm "$out/consumer/cabal.project"
+          '';
+          consumerProject = pkgs.haskell-nix.cabalProject' {
+            name = "tx-rdf-consumer";
+            src = consumerTree;
+            compiler-nix-name = "ghc9123";
+            modules = [ fix-libs ];
+            inputMap = { "https://chap.intersectmbo.org/" = CHaP; };
+          };
+          consumer = {
+            tree = consumerTree;
+            exe =
+              consumerProject.hsPkgs.tx-rdf-consumer.components.exes.tx-rdf-consumer;
+            conwayVersion =
+              consumerProject.hsPkgs.cardano-ledger-conway.identifier.version;
+            plutusVersion =
+              consumerProject.hsPkgs.plutus-core.identifier.version;
+          };
           cqRdfUnwrapped = components.exes.cq-rdf;
           cqRdf = pkgs.runCommand "cq-rdf-${packageVersion}"
             {
@@ -321,7 +352,8 @@
                 };
             });
           checkSuite = import ./nix/checks.nix {
-            inherit pkgs components lintPkgs pythonEnv eye cqRdf txGraphCompat;
+            inherit pkgs components lintPkgs pythonEnv eye cqRdf txGraphCompat
+              consumer;
             src = ./.;
             libraryDoc = components.library.doc;
             coreLibraryDoc = txRdfCoreComponents.library.doc;
