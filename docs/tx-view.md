@@ -37,7 +37,6 @@ by the current in-repo reader; for per-transaction presentation, run it
 against individual `.ttl` files emitted with `cq-rdf body --out FILE`.
 `asset-flow` renders the transaction named by `--tx`, and refuses a graph
 with several transactions when none is named.
-files emitted with `cq-rdf body --out FILE`.
 
 Use `--out FILE` to write the rendered bytes to a file instead of stdout:
 
