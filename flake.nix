@@ -115,6 +115,7 @@
               {
                 packages.cardano-ledger-rdf.flags.werror = true;
                 packages.tx-rdf-core.flags.werror = true;
+                packages.tx-rdf-rules.flags.werror = true;
               }
             ];
             inputMap = {
@@ -123,6 +124,7 @@
           };
           components = project.hsPkgs.cardano-ledger-rdf.components;
           txRdfCoreComponents = project.hsPkgs.tx-rdf-core.components;
+          txRdfRulesComponents = project.hsPkgs.tx-rdf-rules.components;
           muslComponents =
             if system == "x86_64-linux"
             then project.projectCross.musl64.hsPkgs.cardano-ledger-rdf.components
@@ -327,6 +329,7 @@
             src = ./.;
             libraryDoc = components.library.doc;
             coreLibraryDoc = txRdfCoreComponents.library.doc;
+            rulesComponents = txRdfRulesComponents;
           };
           checkApps = import ./nix/apps.nix {
             inherit pkgs;

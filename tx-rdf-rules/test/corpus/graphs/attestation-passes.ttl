@@ -1,0 +1,9 @@
+@prefix treasury: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/treasury#> .
+@prefix : <urn:test:overlay:> .
+
+:vendorA a treasury:OffChainEntity ;
+  treasury:paidVia :bridge .
+
+[] a treasury:Attestation ;
+  treasury:attests :vendorA ;
+  treasury:ipfs <ipfs://bafyfake1> .

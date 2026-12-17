@@ -1,0 +1,120 @@
+cabal-version:      3.4
+name:               tx-rdf-rules
+version:            0.4.0.0
+synopsis:
+  Check SHACL SPARQL rules over transaction RDF, in pure Haskell
+
+description:
+  A Turtle reader, an RDF graph, a SPARQL SELECT subset evaluator and a
+  SHACL driver for @sh:targetSubjectsOf@ shapes with @sh:sparql@
+  constraints. Every construct outside the supported subset is refused by
+  name, so a rule set is checked whole or not at all.
+
+license:            Apache-2.0
+license-file:       LICENSE
+author:             Paolo Veronelli
+maintainer:         paolo.veronelli@gmail.com
+copyright:          2026 Paolo Veronelli
+homepage:           https://lambdasistemi.github.io/cardano-ledger-rdf/
+bug-reports:        https://github.com/lambdasistemi/cardano-ledger-rdf/issues
+category:           Cardano
+build-type:         Simple
+tested-with:        GHC ==9.12.3
+extra-doc-files:
+  CHANGELOG.md
+  README.md
+
+extra-source-files:
+  checks/haddock-documented.py
+  differential/compare.py
+  test/corpus/graphs/*.ttl
+  test/corpus/manifest.tsv
+  test/corpus/refusals/*.shacl.ttl
+  test/corpus/shapes/*.shacl.ttl
+
+flag werror
+  description: Enable -Werror (compile-time enforcement of warnings).
+  default:     False
+  manual:      True
+
+common warnings
+  ghc-options:
+    -Wall -Wunused-imports -Wmissing-export-lists -Wname-shadowing
+    -Wredundant-constraints
+
+  if flag(werror)
+    ghc-options: -Werror
+
+  default-language:   GHC2021
+  default-extensions:
+    DerivingStrategies
+    ImportQualifiedPost
+    LambdaCase
+    OverloadedStrings
+    StrictData
+
+library
+  import:          warnings
+  hs-source-dirs:  src
+  exposed-modules:
+    Cardano.Tx.Shacl
+    Cardano.Tx.Shacl.Bounds
+    Cardano.Tx.Shacl.Rdf
+    Cardano.Tx.Shacl.Report
+    Cardano.Tx.Shacl.Shapes
+    Cardano.Tx.Shacl.Sparql
+    Cardano.Tx.Shacl.Turtle
+
+  other-modules:
+    Cardano.Tx.Shacl.Iri
+    Cardano.Tx.Shacl.Lexical
+    Cardano.Tx.Shacl.Refusal
+    Cardano.Tx.Shacl.Sparql.Compare
+    Cardano.Tx.Shacl.Sparql.Eval
+    Cardano.Tx.Shacl.Sparql.Parse
+    Cardano.Tx.Shacl.Sparql.Syntax
+    Cardano.Tx.Shacl.Validate
+
+  build-depends:
+    , base        >=4.20 && <5
+    , bytestring  >=0.12 && <0.13
+    , containers  >=0.7  && <0.8
+    , directory   >=1.3  && <1.4
+    , filepath    >=1.4  && <1.6
+    , megaparsec  >=9.5  && <10
+    , text        >=2.1  && <2.2
+
+test-suite rules-tests
+  import:         warnings
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  other-modules:
+    BoundsSpec
+    CorpusSpec
+    Helpers
+    RefusalSpec
+    ReportSpec
+    SemanticsSpec
+    TurtleSpec
+
+  build-depends:
+    , base
+    , bytestring
+    , containers
+    , directory
+    , filepath
+    , hspec
+    , temporary
+    , text
+    , tx-rdf-rules
+
+executable shacl-differential-rows
+  import:         warnings
+  hs-source-dirs: differential
+  main-is:        Rows.hs
+  build-depends:
+    , base
+    , bytestring
+    , text
+    , tx-rdf-rules

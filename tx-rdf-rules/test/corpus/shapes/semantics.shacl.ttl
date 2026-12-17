@@ -1,0 +1,93 @@
+# Subset semantics shared with Jena: term comparison, integer ordering,
+# filter errors, duplicate solutions, correlated NOT EXISTS, blank
+# nodes, unbound projected variables and unreplaced message placeholders.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sem: <https://example.test/rules/semantics#> .
+
+sem:prefixes sh:declare [
+    sh:prefix "sem" ;
+    sh:namespace "https://example.test/rules/semantics#"^^xsd:anyURI
+  ] .
+
+sem:differs
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sem:left ;
+    sh:sparql [
+        sh:message "{?l} differs from {?value}" ;
+        sh:prefixes sem:prefixes ;
+        sh:select "SELECT $this ?l ?value WHERE { $this sem:left ?l ; sem:right ?value . FILTER (?l != ?value) }" ;
+    ] .
+
+sem:equals
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sem:left ;
+    sh:sparql [
+        sh:message "{?l} equals {?value}" ;
+        sh:prefixes sem:prefixes ;
+        sh:select "SELECT $this ?l ?value WHERE { $this sem:left ?l ; sem:right ?value . FILTER (?l = ?value) }" ;
+    ] .
+
+sem:over-limit
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sem:amount ;
+    sh:sparql [
+        sh:message "{?value} exceeds {?limit}" ;
+        sh:select """
+            PREFIX sem: <https://example.test/rules/semantics#>
+            SELECT $this ?value ?limit WHERE {
+                $this sem:amount ?value ; sem:limit ?limit .
+                FILTER (?value > ?limit)
+            }
+        """ ;
+    ] .
+
+sem:within-limit
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sem:amount ;
+    sh:sparql [
+        sh:message "{?value} within {?limit}" ;
+        sh:select """
+            PREFIX sem: <https://example.test/rules/semantics#>
+            SELECT $this ?value ?limit WHERE {
+                $this sem:amount ?value ; sem:limit ?limit .
+                FILTER (?value <= ?limit)
+                FILTER (?value >= -1)
+            }
+        """ ;
+    ] .
+
+sem:pattern-term
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sem:amount ;
+    sh:sparql [
+        sh:message "amount is exactly the integer one" ;
+        sh:select "SELECT $this WHERE { $this <https://example.test/rules/semantics#amount> 1 . }" ;
+    ] .
+
+sem:duplicates
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sem:tag ;
+    sh:sparql [
+        sh:message "tagged {?this} {?tag} {$value} {?missing} { ?tag }" ;
+        sh:prefixes sem:prefixes ;
+        sh:select "SELECT $this ?value WHERE { $this sem:tag ?tag . FILTER (?tag != \"unflagged\") }" ;
+    ] .
+
+sem:unvouched
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sem:pays ;
+    sh:sparql [
+        sh:message "{?this} pays {?payee} without another voucher" ;
+        sh:prefixes sem:prefixes ;
+        sh:select """
+            SELECT $this ?payee WHERE {
+                $this sem:pays ?payee .
+                FILTER NOT EXISTS {
+                    ?voucher sem:vouches ?payee .
+                    FILTER (?voucher != $this)
+                    FILTER NOT EXISTS { ?voucher sem:revoked true }
+                }
+            }
+        """ ;
+    ] .

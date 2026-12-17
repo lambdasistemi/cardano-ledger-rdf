@@ -1,0 +1,48 @@
+# Severity placement: violation, warning and info on the shape, a
+# constraint value that agrees with its shape, and no severity at all.
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix sev:  <https://example.test/rules/severity#> .
+
+sev:violation
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sev:risk ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "violation: {?value}" ;
+        sh:select "SELECT $this ?value WHERE { $this <https://example.test/rules/severity#risk> ?value . FILTER (?value != \"none\") }" ;
+    ] .
+
+sev:warning
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sev:risk ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "warning: {?value}" ;
+        sh:select "SELECT $this ?value WHERE { $this <https://example.test/rules/severity#risk> ?value . FILTER (?value != \"none\") }" ;
+    ] .
+
+sev:info
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sev:risk ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        sh:message "info: {?value}" ;
+        sh:select "SELECT $this ?value WHERE { $this <https://example.test/rules/severity#risk> ?value . FILTER (?value != \"none\") }" ;
+    ] .
+
+sev:on-constraint
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sev:risk ;
+    sh:sparql [
+        sh:severity sh:Violation ;
+        sh:message "constraint-level violation: {?value}" ;
+        sh:select "SELECT $this ?value WHERE { $this <https://example.test/rules/severity#risk> ?value . FILTER (?value != \"none\") }" ;
+    ] .
+
+sev:defaulted
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sev:risk ;
+    sh:sparql [
+        sh:message "defaulted: {?value}" ;
+        sh:select "SELECT $this ?value WHERE { $this <https://example.test/rules/severity#risk> ?value . FILTER (?value != \"none\") }" ;
+    ] .

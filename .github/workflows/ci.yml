@@ -30,6 +30,8 @@ jobs:
           .#checks.x86_64-linux.vocab-validate
           .#checks.x86_64-linux.vocab-owl-smoke
           .#checks.x86_64-linux.haddock-coverage
+          .#checks.x86_64-linux.rules-unit
+          .#checks.x86_64-linux.shacl-differential
       - name: Release version contract
         run: scripts/release/check-version-consistency
 

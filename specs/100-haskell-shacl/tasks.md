@@ -8,13 +8,13 @@
 
 ## Slice S1 — rules library and differential check
 
-- [ ] rules-library-turtle-reader Turtle reader for the specified grammar, bounded, tested per production.
-- [ ] rules-library-sparql-subset SELECT-subset parser and evaluator with documented semantics and refusal by name.
-- [ ] rules-library-shacl-driver Shapes loader (targets, sparql constraints, severity, messages, prefixes), validation, report.
-- [ ] rules-corpus Case-study shapes, payment rule, severity-case shapes, each with firing and passing graphs.
-- [ ] rules-refusal-fixtures Fixture list of unsupported constructs, each refused naming construct and file.
-- [ ] rules-bounds Input size, nesting depth and result count limits; exhaustion refuses.
-- [ ] shacl-differential-check Flake check comparing Jena and the library over corpus × shapes, wired into CI.
+- [X] rules-library-turtle-reader Turtle reader for the specified grammar, bounded, tested per production.
+- [X] rules-library-sparql-subset SELECT-subset parser and evaluator with documented semantics and refusal by name.
+- [X] rules-library-shacl-driver Shapes loader (targets, sparql constraints, severity, messages, prefixes), validation, report.
+- [X] rules-corpus Case-study shapes, payment rule, severity-case shapes, each with firing and passing graphs.
+- [X] rules-refusal-fixtures Fixture list of unsupported constructs, each refused naming construct and file.
+- [X] rules-bounds Input size, nesting depth and result count limits; exhaustion refuses.
+- [X] shacl-differential-check Flake check comparing Jena and the library over corpus × shapes, wired into CI.
 
 ## Slice S2 — `cq-rdf shacl` switch and Java removal
 

@@ -1,0 +1,3 @@
+@prefix sev: <https://example.test/rules/severity#> .
+
+sev:entity sev:risk "none" .

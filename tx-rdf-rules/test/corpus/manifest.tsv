@@ -1,0 +1,17 @@
+# shape file	shape IRI	firing graph	passing graph
+case-self-swap.shacl.ttl	https://lambdasistemi.github.io/cardano-ledger-rdf/shapes/2026-05-amaru-treasury/self-swap	self-swap-fires.ttl	self-swap-passes.ttl
+case-attested-disbursement.shacl.ttl	https://lambdasistemi.github.io/cardano-ledger-rdf/shapes/2026-05-amaru-treasury/attested-disbursement	attestation-fires.ttl	attestation-passes.ttl
+payment-recipient.shacl.ttl	https://example.test/rules/payment#recipient	body-timelock.ttl	body-alice-bob.ttl
+payment-minimum.shacl.ttl	https://example.test/rules/payment#minimum	body-contingency.ttl	body-alice-bob.ttl
+severity.shacl.ttl	https://example.test/rules/severity#violation	severity-fires.ttl	severity-passes.ttl
+severity.shacl.ttl	https://example.test/rules/severity#warning	severity-fires.ttl	severity-passes.ttl
+severity.shacl.ttl	https://example.test/rules/severity#info	severity-fires.ttl	severity-passes.ttl
+severity.shacl.ttl	https://example.test/rules/severity#on-constraint	severity-fires.ttl	severity-passes.ttl
+severity.shacl.ttl	https://example.test/rules/severity#defaulted	severity-fires.ttl	severity-passes.ttl
+semantics.shacl.ttl	https://example.test/rules/semantics#differs	values-fires.ttl	values-passes.ttl
+semantics.shacl.ttl	https://example.test/rules/semantics#equals	values-fires.ttl	values-passes.ttl
+semantics.shacl.ttl	https://example.test/rules/semantics#over-limit	values-fires.ttl	values-passes.ttl
+semantics.shacl.ttl	https://example.test/rules/semantics#within-limit	values-fires.ttl	values-passes.ttl
+semantics.shacl.ttl	https://example.test/rules/semantics#pattern-term	values-fires.ttl	values-passes.ttl
+semantics.shacl.ttl	https://example.test/rules/semantics#duplicates	values-fires.ttl	values-passes.ttl
+semantics.shacl.ttl	https://example.test/rules/semantics#unvouched	values-fires.ttl	values-passes.ttl
