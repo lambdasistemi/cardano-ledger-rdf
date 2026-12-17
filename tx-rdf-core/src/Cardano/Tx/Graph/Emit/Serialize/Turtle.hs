@@ -115,7 +115,7 @@ renderTurtle slug _explicitPrefixes overlayBytes body =
 The merged form keeps one prefix block and one overlay block at the
 top, then emits each transaction body under a stable comment header.
 Before rendering a transaction, its body IR is scoped so positional
-blank nodes become @_:<txid-short>_<name>@ while content-addressed
+blank nodes become @_:<txid>_<name>@ while content-addressed
 identifier bnodes stay unchanged.
 -}
 renderLatticeTurtle ::
@@ -150,17 +150,17 @@ renderTxBody (txid, body) =
 
 {- | Scope positional bnodes in a transaction body by tx id.
 
-The tx id is the full lowercase hex id; the emitted bnode prefix uses
-its first eight characters. Content-addressed identifier families
-(@hash_@ and @cred_@) are left unchanged so separately-emitted files
+The tx id is the full lowercase hex id and prefixes every positional
+bnode. A shorter prefix could be shared by two transactions, whose
+positional labels would then name the same node in a merged graph.
+Content-addressed identifier families (@hash_@ and @cred_@) and the
+address decompositions are left unchanged so separately-emitted files
 can still join on them when loaded together.
 -}
 scopeBodyBnodes :: Text -> [BodySection] -> [BodySection]
 scopeBodyBnodes txid =
     map renameSection
   where
-    txTag = Text.take 8 txid
-
     renameSection section@BodySection{sectionBlocks} =
         section{sectionBlocks = map renameBlock sectionBlocks}
 
@@ -174,22 +174,22 @@ scopeBodyBnodes txid =
     renamePredicateObject (p, o) = (p, renameObject o)
 
     renameSubject = \case
-        SBnode name -> SBnode (renameBnode txTag name)
+        SBnode name -> SBnode (renameBnode txid name)
         SIri iri -> SIri iri
 
     renameObject = \case
-        OBnode name -> OBnode (renameBnode txTag name)
+        OBnode name -> OBnode (renameBnode txid name)
         OIri iri -> OIri iri
         OStringLit lit -> OStringLit lit
         OIntLit i -> OIntLit i
         OBoolLit b -> OBoolLit b
 
 renameBnode :: Text -> BnodeName -> BnodeName
-renameBnode txTag bn@(BnodeName name)
+renameBnode txid bn@(BnodeName name)
     | isContentAddressedBnodeName name = bn
     | isAddressDecompositionBnodeName name = bn
-    | (txTag <> "_") `Text.isPrefixOf` name = bn
-    | otherwise = BnodeName (txTag <> "_" <> name)
+    | (txid <> "_") `Text.isPrefixOf` name = bn
+    | otherwise = BnodeName (txid <> "_" <> name)
 
 {- TECH-DEBT(#26 follow-up): the current IR stores bnode family as
 @BnodeName Text@ rather than constructors such as @PositionalBnode@

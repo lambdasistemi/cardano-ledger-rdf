@@ -20,7 +20,7 @@
 <urn:cardano:tx:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasProposal _:ae53040f_proposal1 ;
+  cardano:hasProposal _:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_proposal1 ;
   cardano:hasFee 0 .
 
 <urn:cardano:id:TxId:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939> a cardano:Identifier ;
@@ -35,23 +35,23 @@
   cardano:leafType "StakeKey" ;
   cardano:bytesHex "0000000000000000000000000000000000000000000000000000001c" .
 
-_:ae53040f_proposal1 a cardano:Proposal ;
+_:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_proposal1 a cardano:Proposal ;
   cardano:network 0 ;
   cardano:hasDeposit 100000000000 ;
   cardano:hasReturnAddress <urn:cardano:id:StakeKey:0000000000000000000000000000000000000000000000000000001c> ;
-  cardano:hasAnchor _:ae53040f_proposalAnchor1 ;
-  cardano:hasGovAction _:ae53040f_govAction1 ;
-  cardano:hasDatum _:ae53040f_proposalDatum1 .
+  cardano:hasAnchor _:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_proposalAnchor1 ;
+  cardano:hasGovAction _:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_govAction1 ;
+  cardano:hasDatum _:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_proposalDatum1 .
 
-_:ae53040f_proposalAnchor1 a cardano:Anchor ;
+_:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_proposalAnchor1 a cardano:Anchor ;
   cardano:anchorUrl "https://example.invalid/update-committee" ;
   cardano:anchorHash "3333333333333333333333333333333333333333333333333333333333333333" .
 
-_:ae53040f_govAction1 a cardano:UpdateCommittee ;
+_:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_govAction1 a cardano:UpdateCommittee ;
   cardano:hasPriorAction <urn:cardano:id:GovActionId:2222222222222222222222222222222222222222222222222222222222222222:7> ;
   cardano:hasNewQuorum "2/3" ;
   cardano:removesMember <urn:cardano:id:CommitteeColdKey:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb> ;
-  cardano:addsMember _:ae53040f_govAction1CommitteeAddition1 .
+  cardano:addsMember _:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_govAction1CommitteeAddition1 .
 
 <urn:cardano:id:TxId:2222222222222222222222222222222222222222222222222222222222222222> a cardano:Identifier ;
   cardano:leafType "TxId" ;
@@ -72,10 +72,10 @@ _:ae53040f_govAction1 a cardano:UpdateCommittee ;
   cardano:leafType "CommitteeColdKey" ;
   cardano:bytesHex "cccccccccccccccccccccccccccccccccccccccccccccccccccccccc" .
 
-_:ae53040f_govAction1CommitteeAddition1 a cardano:CommitteeAddition ;
+_:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_govAction1CommitteeAddition1 a cardano:CommitteeAddition ;
   cardano:hasIdentifier <urn:cardano:id:CommitteeColdKey:cccccccccccccccccccccccccccccccccccccccccccccccccccccccc> ;
   cardano:termLimit 1234 .
 
-_:ae53040f_proposalDatum1 a cardano:Datum ;
+_:ae53040fc4bdb7a6d768812486a03f98ab88323f621018495b1d9e81c4e2c939_proposalDatum1 a cardano:Datum ;
   cardano:decodedAs "UpdateCommittee" ;
   cardano:hasRawBytes "841b000000174876e800581de00000000000000000000000000000000000000000000000000000001c8504825820222222222222222222222222222222222222222222222222222222222222222207d90102818200581cbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba18200581ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc1904d2d81e82020382782868747470733a2f2f6578616d706c652e696e76616c69642f7570646174652d636f6d6d697474656558203333333333333333333333333333333333333333333333333333333333333333" .

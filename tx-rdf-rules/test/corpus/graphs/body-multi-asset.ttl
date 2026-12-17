@@ -64,7 +64,7 @@
 <urn:cardano:tx:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:4c9306a3_input1 ;
+  cardano:hasInput _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_input1 ;
   cardano:hasOutput <urn:cardano:utxo:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824:0> ;
   cardano:hasOutput <urn:cardano:utxo:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824:1> ;
   cardano:hasFee 0 .
@@ -77,11 +77,11 @@
 # Input 1
 #
 
-_:4c9306a3_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:4c9306a3_inputTxOutRef1 ;
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000001#0" .
 
-_:4c9306a3_inputTxOutRef1 a cardano:TxOutRef ;
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000001> ;
   cardano:hasIndex 0 .
 
@@ -97,16 +97,16 @@ _:4c9306a3_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasIndex 0 ;
   cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 50000000 ;
-  cardano:hasAssetValue _:4c9306a3_outputMultiAsset1 .
+  cardano:hasAssetValue _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_outputMultiAsset1 .
 
 <urn:cardano:id:AssetClass:aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc4d454d45> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
   cardano:bytesHex "aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc4d454d45" .
 
-_:4c9306a3_outputMultiAsset1 rdf:first _:4c9306a3_assetEntry_output1_1 ;
-  rdf:rest _:4c9306a3_outputMultiAsset1_tail1 .
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_outputMultiAsset1 rdf:first _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_assetEntry_output1_1 ;
+  rdf:rest _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_outputMultiAsset1_tail1 .
 
-_:4c9306a3_assetEntry_output1_1 a cardano:Asset ;
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_assetEntry_output1_1 a cardano:Asset ;
   cardano:hasIdentifier <urn:cardano:id:AssetClass:aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc4d454d45> ;
   cardano:quantity 1000000 .
 
@@ -114,10 +114,10 @@ _:4c9306a3_assetEntry_output1_1 a cardano:Asset ;
   cardano:leafType "AssetClass" ;
   cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d" .
 
-_:4c9306a3_outputMultiAsset1_tail1 rdf:first _:4c9306a3_assetEntry_output1_2 ;
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_outputMultiAsset1_tail1 rdf:first _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_assetEntry_output1_2 ;
   rdf:rest rdf:nil .
 
-_:4c9306a3_assetEntry_output1_2 a cardano:Asset ;
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_assetEntry_output1_2 a cardano:Asset ;
   cardano:hasIdentifier <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> ;
   cardano:quantity 100 .
 
@@ -129,16 +129,16 @@ _:4c9306a3_assetEntry_output1_2 a cardano:Asset ;
   cardano:hasIndex 1 ;
   cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 149825000 ;
-  cardano:hasAssetValue _:4c9306a3_outputMultiAsset2 .
+  cardano:hasAssetValue _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_outputMultiAsset2 .
 
 <urn:cardano:id:AssetClass:aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc4d454d45> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
   cardano:bytesHex "aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc4d454d45" .
 
-_:4c9306a3_outputMultiAsset2 rdf:first _:4c9306a3_assetEntry_output2_1 ;
-  rdf:rest _:4c9306a3_outputMultiAsset2_tail1 .
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_outputMultiAsset2 rdf:first _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_assetEntry_output2_1 ;
+  rdf:rest _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_outputMultiAsset2_tail1 .
 
-_:4c9306a3_assetEntry_output2_1 a cardano:Asset ;
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_assetEntry_output2_1 a cardano:Asset ;
   cardano:hasIdentifier <urn:cardano:id:AssetClass:aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc4d454d45> ;
   cardano:quantity 4000000 .
 
@@ -146,10 +146,10 @@ _:4c9306a3_assetEntry_output2_1 a cardano:Asset ;
   cardano:leafType "AssetClass" ;
   cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d" .
 
-_:4c9306a3_outputMultiAsset2_tail1 rdf:first _:4c9306a3_assetEntry_output2_2 ;
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_outputMultiAsset2_tail1 rdf:first _:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_assetEntry_output2_2 ;
   rdf:rest rdf:nil .
 
-_:4c9306a3_assetEntry_output2_2 a cardano:Asset ;
+_:4c9306a30ccffc399fd6afd6a41439171083307c9add191e819f8e4ec30d8824_assetEntry_output2_2 a cardano:Asset ;
   cardano:hasIdentifier <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> ;
   cardano:quantity 400 .
 

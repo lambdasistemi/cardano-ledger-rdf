@@ -28,7 +28,7 @@
 <urn:cardano:tx:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:22e26c34_input1 ;
+  cardano:hasInput _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_input1 ;
   cardano:hasOutput <urn:cardano:utxo:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f:0> ;
   cardano:hasOutput <urn:cardano:utxo:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f:1> ;
   cardano:hasFee 0 .
@@ -41,11 +41,11 @@
 # Input 1
 #
 
-_:22e26c34_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:22e26c34_inputTxOutRef1 ;
+_:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000001#0" .
 
-_:22e26c34_inputTxOutRef1 a cardano:TxOutRef ;
+_:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000001> ;
   cardano:hasIndex 0 .
 
@@ -61,9 +61,9 @@ _:22e26c34_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasIndex 0 ;
   cardano:atAddress _:fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077Addr ;
   cardano:lovelace 5000000 ;
-  cardano:hasDatum _:22e26c34_outputDatum1 .
+  cardano:hasDatum _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1 .
 
-_:22e26c34_outputDatum1 a cardano:Datum ;
+_:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1 a cardano:Datum ;
   cardano:hasHash <urn:cardano:id:DatumHash:c9bc91a9f2f9d50ce4972df3f798f41b114375b22b1829cef28e3ef94ba0675f> ;
   cardano:hasRawBytes "d8799fd8799f581c64f35d26b237ad58e099041bc14c687ea7fdc58969d7d5b66e2540efffff" ;
   cardano:decodeError "BlueprintDataTypeMismatch \"bytes\"" .

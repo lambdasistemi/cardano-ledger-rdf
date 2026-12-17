@@ -42,9 +42,9 @@
 <urn:cardano:tx:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:0e93c238_input1 ;
+  cardano:hasInput _:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_input1 ;
   cardano:hasOutput <urn:cardano:utxo:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f:0> ;
-  cardano:hasCertificate _:0e93c238_cert1 ;
+  cardano:hasCertificate _:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_cert1 ;
   cardano:hasFee 0 .
 
 <urn:cardano:id:TxId:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f> a cardano:Identifier ;
@@ -55,11 +55,11 @@
 # Input 1
 #
 
-_:0e93c238_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:0e93c238_inputTxOutRef1 ;
+_:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000001#0" .
 
-_:0e93c238_inputTxOutRef1 a cardano:TxOutRef ;
+_:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000001> ;
   cardano:hasIndex 0 .
 
@@ -88,11 +88,11 @@ _:0e93c238_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:leafType "PoolId" ;
   cardano:bytesHex "00000000000000000000000000000000000000000000000000000001" .
 
-_:0e93c238_cert1 a cardano:StakeDelegation ;
+_:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_cert1 a cardano:StakeDelegation ;
   cardano:onCredential <urn:cardano:id:StakeKey:00000000000000000000000000000000000000000000000000000001> ;
-  cardano:toPool _:0e93c238_pool1 .
+  cardano:toPool _:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_pool1 .
 
-_:0e93c238_pool1 a cardano:Pool ;
+_:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_pool1 a cardano:Pool ;
   cardano:hasIdentifier <urn:cardano:id:PoolId:00000000000000000000000000000000000000000000000000000001> .
 
 #

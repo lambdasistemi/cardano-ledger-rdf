@@ -56,7 +56,7 @@
 <urn:cardano:tx:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:99c9ab59_input1 ;
+  cardano:hasInput _:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b_input1 ;
   cardano:hasOutput <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:0> ;
   cardano:hasOutput <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:1> ;
   cardano:hasOutput <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:2> ;
@@ -78,11 +78,11 @@
 # Input 1
 #
 
-_:99c9ab59_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:99c9ab59_inputTxOutRef1 ;
+_:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000001#0" .
 
-_:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
+_:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000001> ;
   cardano:hasIndex 0 .
 

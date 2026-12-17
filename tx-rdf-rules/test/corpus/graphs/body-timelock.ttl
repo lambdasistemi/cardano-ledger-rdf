@@ -35,23 +35,23 @@
   cardano:hasIndex 0 ;
   cardano:atAddress _:66666666666666666666666666666666666666666666666666666666Addr ;
   cardano:lovelace 3000000 ;
-  cardano:hasReferenceScript _:5499a9fc_outputRefScript1 .
+  cardano:hasReferenceScript _:5499a9fc868b83151cd4e1635ce17d58e8c3f836f374b35b2023124b61b1e001_outputRefScript1 .
 
 <urn:cardano:id:ScriptHash:e46a7967fcdd484ccf9f3f38b043376178c86fb0c09760d9cef4c6a6> a cardano:Identifier ;
   cardano:leafType "ScriptHash" ;
   cardano:bytesHex "e46a7967fcdd484ccf9f3f38b043376178c86fb0c09760d9cef4c6a6" .
 
-_:5499a9fc_outputRefScript1 a cardano:NativeScript ;
+_:5499a9fc868b83151cd4e1635ce17d58e8c3f836f374b35b2023124b61b1e001_outputRefScript1 a cardano:NativeScript ;
   a cardano:ScriptAll ;
-  cardano:hasChild _:5499a9fc_outputRefScript1_c1 ;
-  cardano:hasChild _:5499a9fc_outputRefScript1_c2 ;
+  cardano:hasChild _:5499a9fc868b83151cd4e1635ce17d58e8c3f836f374b35b2023124b61b1e001_outputRefScript1_c1 ;
+  cardano:hasChild _:5499a9fc868b83151cd4e1635ce17d58e8c3f836f374b35b2023124b61b1e001_outputRefScript1_c2 ;
   cardano:hasHash <urn:cardano:id:ScriptHash:e46a7967fcdd484ccf9f3f38b043376178c86fb0c09760d9cef4c6a6> .
 
-_:5499a9fc_outputRefScript1_c1 a cardano:NativeScript ;
+_:5499a9fc868b83151cd4e1635ce17d58e8c3f836f374b35b2023124b61b1e001_outputRefScript1_c1 a cardano:NativeScript ;
   a cardano:InvalidBefore ;
   cardano:hasSlot 145000000 .
 
-_:5499a9fc_outputRefScript1_c2 a cardano:NativeScript ;
+_:5499a9fc868b83151cd4e1635ce17d58e8c3f836f374b35b2023124b61b1e001_outputRefScript1_c2 a cardano:NativeScript ;
   a cardano:InvalidHereafter ;
   cardano:hasSlot 146000000 .
 

@@ -62,18 +62,18 @@
 <urn:cardano:tx:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:65a2cf99_input1 ;
-  cardano:hasInput _:65a2cf99_input2 ;
-  cardano:hasReferenceInput _:65a2cf99_refInput1 ;
-  cardano:hasReferenceInput _:65a2cf99_refInput2 ;
-  cardano:hasReferenceInput _:65a2cf99_refInput3 ;
-  cardano:hasReferenceInput _:65a2cf99_refInput4 ;
+  cardano:hasInput _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_input1 ;
+  cardano:hasInput _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_input2 ;
+  cardano:hasReferenceInput _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInput1 ;
+  cardano:hasReferenceInput _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInput2 ;
+  cardano:hasReferenceInput _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInput3 ;
+  cardano:hasReferenceInput _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInput4 ;
   cardano:hasOutput <urn:cardano:utxo:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a:0> ;
   cardano:hasOutput <urn:cardano:utxo:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a:1> ;
   cardano:hasOutput <urn:cardano:utxo:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a:2> ;
   cardano:hasOutput <urn:cardano:utxo:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a:3> ;
   cardano:hasOutput <urn:cardano:utxo:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a:4> ;
-  cardano:hasCollateralInput _:65a2cf99_collateral1 ;
+  cardano:hasCollateralInput _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_collateral1 ;
   cardano:hasFee 0 .
 
 <urn:cardano:id:TxId:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a> a cardano:Identifier ;
@@ -84,11 +84,11 @@
 # Input 1
 #
 
-_:65a2cf99_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:65a2cf99_inputTxOutRef1 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000001#0" .
 
-_:65a2cf99_inputTxOutRef1 a cardano:TxOutRef ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000001> ;
   cardano:hasIndex 0 .
 
@@ -100,12 +100,12 @@ _:65a2cf99_inputTxOutRef1 a cardano:TxOutRef ;
 # Input 2
 #
 
-_:65a2cf99_input2 a cardano:Input ;
-  cardano:fromTxOutRef _:65a2cf99_inputTxOutRef2 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_input2 a cardano:Input ;
+  cardano:fromTxOutRef _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_inputTxOutRef2 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000002#0" ;
-  cardano:resolvedTo _:65a2cf99_resolvedInput2 .
+  cardano:resolvedTo _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_resolvedInput2 .
 
-_:65a2cf99_inputTxOutRef2 a cardano:TxOutRef ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_inputTxOutRef2 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000002> ;
   cardano:hasIndex 0 .
 
@@ -113,19 +113,19 @@ _:65a2cf99_inputTxOutRef2 a cardano:TxOutRef ;
   cardano:leafType "TxId" ;
   cardano:bytesHex "0000000000000000000000000000000000000000000000000000000000000002" .
 
-_:65a2cf99_resolvedInput2 a cardano:Output ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_resolvedInput2 a cardano:Output ;
   cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1137000000000 ;
-  cardano:hasAssetValue _:65a2cf99_resolvedInputMultiAsset2 .
+  cardano:hasAssetValue _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_resolvedInputMultiAsset2 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
   cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d" .
 
-_:65a2cf99_resolvedInputMultiAsset2 rdf:first _:65a2cf99_assetEntry_resolvedInput2_1 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_resolvedInputMultiAsset2 rdf:first _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_assetEntry_resolvedInput2_1 ;
   rdf:rest rdf:nil .
 
-_:65a2cf99_assetEntry_resolvedInput2_1 a cardano:Asset ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_assetEntry_resolvedInput2_1 a cardano:Asset ;
   cardano:hasIdentifier <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> ;
   cardano:quantity 2500000000 .
 
@@ -133,11 +133,11 @@ _:65a2cf99_assetEntry_resolvedInput2_1 a cardano:Asset ;
 # Reference input 1
 #
 
-_:65a2cf99_refInput1 a cardano:Input ;
-  cardano:fromTxOutRef _:65a2cf99_refInputTxOutRef1 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInput1 a cardano:Input ;
+  cardano:fromTxOutRef _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInputTxOutRef1 ;
   cardano:txOutRef "00000000000000000000000000000000000000000000000000000000000000c8#0" .
 
-_:65a2cf99_refInputTxOutRef1 a cardano:TxOutRef ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:00000000000000000000000000000000000000000000000000000000000000c8> ;
   cardano:hasIndex 0 .
 
@@ -149,11 +149,11 @@ _:65a2cf99_refInputTxOutRef1 a cardano:TxOutRef ;
 # Reference input 2
 #
 
-_:65a2cf99_refInput2 a cardano:Input ;
-  cardano:fromTxOutRef _:65a2cf99_refInputTxOutRef2 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInput2 a cardano:Input ;
+  cardano:fromTxOutRef _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInputTxOutRef2 ;
   cardano:txOutRef "00000000000000000000000000000000000000000000000000000000000000c9#0" .
 
-_:65a2cf99_refInputTxOutRef2 a cardano:TxOutRef ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInputTxOutRef2 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:00000000000000000000000000000000000000000000000000000000000000c9> ;
   cardano:hasIndex 0 .
 
@@ -165,11 +165,11 @@ _:65a2cf99_refInputTxOutRef2 a cardano:TxOutRef ;
 # Reference input 3
 #
 
-_:65a2cf99_refInput3 a cardano:Input ;
-  cardano:fromTxOutRef _:65a2cf99_refInputTxOutRef3 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInput3 a cardano:Input ;
+  cardano:fromTxOutRef _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInputTxOutRef3 ;
   cardano:txOutRef "00000000000000000000000000000000000000000000000000000000000000ca#0" .
 
-_:65a2cf99_refInputTxOutRef3 a cardano:TxOutRef ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInputTxOutRef3 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:00000000000000000000000000000000000000000000000000000000000000ca> ;
   cardano:hasIndex 0 .
 
@@ -181,11 +181,11 @@ _:65a2cf99_refInputTxOutRef3 a cardano:TxOutRef ;
 # Reference input 4
 #
 
-_:65a2cf99_refInput4 a cardano:Input ;
-  cardano:fromTxOutRef _:65a2cf99_refInputTxOutRef4 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInput4 a cardano:Input ;
+  cardano:fromTxOutRef _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInputTxOutRef4 ;
   cardano:txOutRef "00000000000000000000000000000000000000000000000000000000000000cb#0" .
 
-_:65a2cf99_refInputTxOutRef4 a cardano:TxOutRef ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_refInputTxOutRef4 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:00000000000000000000000000000000000000000000000000000000000000cb> ;
   cardano:hasIndex 0 .
 
@@ -201,16 +201,16 @@ _:65a2cf99_refInputTxOutRef4 a cardano:TxOutRef ;
   cardano:hasIndex 0 ;
   cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 39306821250 ;
-  cardano:hasAssetValue _:65a2cf99_outputMultiAsset1 .
+  cardano:hasAssetValue _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_outputMultiAsset1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
   cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d" .
 
-_:65a2cf99_outputMultiAsset1 rdf:first _:65a2cf99_assetEntry_output1_1 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_outputMultiAsset1 rdf:first _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_assetEntry_output1_1 ;
   rdf:rest rdf:nil .
 
-_:65a2cf99_assetEntry_output1_1 a cardano:Asset ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_assetEntry_output1_1 a cardano:Asset ;
   cardano:hasIdentifier <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> ;
   cardano:quantity 1500000000 .
 
@@ -254,11 +254,11 @@ _:65a2cf99_assetEntry_output1_1 a cardano:Asset ;
 # Collateral 1
 #
 
-_:65a2cf99_collateral1 a cardano:Input ;
-  cardano:fromTxOutRef _:65a2cf99_collateralTxOutRef1 ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_collateral1 a cardano:Input ;
+  cardano:fromTxOutRef _:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_collateralTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000064#0" .
 
-_:65a2cf99_collateralTxOutRef1 a cardano:TxOutRef ;
+_:65a2cf99040bd4716a6e7b5ea63a553be913e94cb0330c2801726c525e25335a_collateralTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000064> ;
   cardano:hasIndex 0 .
 

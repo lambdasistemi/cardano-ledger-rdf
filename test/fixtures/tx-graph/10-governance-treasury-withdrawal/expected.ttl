@@ -48,9 +48,9 @@
 <urn:cardano:tx:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:16ce38ee_input1 ;
+  cardano:hasInput _:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_input1 ;
   cardano:hasOutput <urn:cardano:utxo:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e:0> ;
-  cardano:hasProposal _:16ce38ee_proposal1 ;
+  cardano:hasProposal _:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_proposal1 ;
   cardano:hasFee 0 .
 
 <urn:cardano:id:TxId:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e> a cardano:Identifier ;
@@ -61,11 +61,11 @@
 # Input 1
 #
 
-_:16ce38ee_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:16ce38ee_inputTxOutRef1 ;
+_:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000001#0" .
 
-_:16ce38ee_inputTxOutRef1 a cardano:TxOutRef ;
+_:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000001> ;
   cardano:hasIndex 0 .
 
@@ -90,31 +90,31 @@ _:16ce38ee_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:leafType "StakeKey" ;
   cardano:bytesHex "00000000000000000000000000000000000000000000000000000001" .
 
-_:16ce38ee_proposal1 a cardano:Proposal ;
+_:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_proposal1 a cardano:Proposal ;
   cardano:network 0 ;
   cardano:hasDeposit 100000000000 ;
   cardano:hasReturnAddress <urn:cardano:id:StakeKey:00000000000000000000000000000000000000000000000000000001> ;
-  cardano:hasAnchor _:16ce38ee_proposalAnchor1 ;
-  cardano:hasGovAction _:16ce38ee_govAction1 ;
-  cardano:hasDatum _:16ce38ee_proposalDatum1 .
+  cardano:hasAnchor _:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_proposalAnchor1 ;
+  cardano:hasGovAction _:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_govAction1 ;
+  cardano:hasDatum _:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_proposalDatum1 .
 
-_:16ce38ee_proposalAnchor1 a cardano:Anchor ;
+_:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_proposalAnchor1 a cardano:Anchor ;
   cardano:anchorUrl "https://example.invalid/stub-anchor" ;
   cardano:anchorHash "0000000000000000000000000000000000000000000000000000000000000000" .
 
-_:16ce38ee_govAction1 a cardano:TreasuryWithdrawals ;
-  cardano:hasWithdrawal _:16ce38ee_withdrawal1_1 .
+_:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_govAction1 a cardano:TreasuryWithdrawals ;
+  cardano:hasWithdrawal _:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_withdrawal1_1 .
 
 <urn:cardano:id:StakeKey:00000000000000000000000000000000000000000000000000000002> a cardano:Identifier ;
   cardano:leafType "StakeKey" ;
   cardano:bytesHex "00000000000000000000000000000000000000000000000000000002" .
 
-_:16ce38ee_withdrawal1_1 a cardano:Withdrawal ;
+_:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_withdrawal1_1 a cardano:Withdrawal ;
   cardano:network 0 ;
   cardano:toRewardAccount <urn:cardano:id:StakeKey:00000000000000000000000000000000000000000000000000000002> ;
   cardano:hasLovelace 50000000000 .
 
-_:16ce38ee_proposalDatum1 a cardano:Datum ;
+_:16ce38ee494758b744cd8803975180d2abc53ddaa4ff58a0e01cdfd7b03c937e_proposalDatum1 a cardano:Datum ;
   cardano:decodedAs "TreasuryWithdrawals" ;
   cardano:hasRawBytes "841b000000174876e800581de0000000000000000000000000000000000000000000000000000000018302a1581de0000000000000000000000000000000000000000000000000000000021b0000000ba43b7400f682782368747470733a2f2f6578616d706c652e696e76616c69642f737475622d616e63686f7258200000000000000000000000000000000000000000000000000000000000000000" .
 

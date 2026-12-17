@@ -20,8 +20,8 @@
 <urn:cardano:tx:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasCertificate _:29288f28_cert1 ;
-  cardano:hasCertificate _:29288f28_cert2 ;
+  cardano:hasCertificate _:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92_cert1 ;
+  cardano:hasCertificate _:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92_cert2 ;
   cardano:hasFee 0 .
 
 <urn:cardano:id:TxId:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92> a cardano:Identifier ;
@@ -32,7 +32,7 @@
 # Certificate 1
 #
 
-_:29288f28_cert1 a cardano:Certificate ;
+_:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92_cert1 a cardano:Certificate ;
   a cardano:AuthCommitteeHotKey ;
   cardano:hasCommitteeColdCredential <urn:cardano:id:CommitteeColdKey:99999999999999999999999999999999999999999999999999999999> ;
   cardano:hasCommitteeHotCredential <urn:cardano:id:CommitteeHotKey:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa> .
@@ -49,10 +49,10 @@ _:29288f28_cert1 a cardano:Certificate ;
 # Certificate 2
 #
 
-_:29288f28_cert2 a cardano:Certificate ;
+_:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92_cert2 a cardano:Certificate ;
   a cardano:ResignCommitteeColdKey ;
   cardano:hasCommitteeColdCredential <urn:cardano:id:CommitteeColdKey:99999999999999999999999999999999999999999999999999999999> ;
-  cardano:hasAnchor _:29288f28_cert2Anchor .
+  cardano:hasAnchor _:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92_cert2Anchor .
 
 <urn:cardano:id:CommitteeColdKey:99999999999999999999999999999999999999999999999999999999> a cardano:Identifier ;
   cardano:leafType "CommitteeColdKey" ;
@@ -62,6 +62,6 @@ _:29288f28_cert2 a cardano:Certificate ;
   cardano:leafType "AnchorDataHash" ;
   cardano:bytesHex "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" .
 
-_:29288f28_cert2Anchor a cardano:Anchor ;
+_:29288f282d05bb602f2a8c3b2896d6e119b12cdad68b23003a5915233b1f8c92_cert2Anchor a cardano:Anchor ;
   cardano:anchorUrl "https://example.invalid/committee-resign" ;
   cardano:anchorHash <urn:cardano:id:AnchorDataHash:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc> .

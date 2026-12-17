@@ -20,51 +20,51 @@
 <urn:cardano:tx:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:9dc0a588_input1 ;
+  cardano:hasInput _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_input1 ;
   cardano:hasOutput <urn:cardano:utxo:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab:0> ;
   cardano:hasFee 0 ;
-  cardano:hasAuxiliaryData _:9dc0a588_auxiliaryData1 ;
+  cardano:hasAuxiliaryData _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1 ;
   cardano:auxiliaryDataHash <urn:cardano:id:AuxiliaryDataHash:e423cab0d50ffe959720835a7423e05f1c619772acae2abfe20e7655277c8350> .
 
 <urn:cardano:id:TxId:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab> a cardano:Identifier ;
   cardano:leafType "TxId" ;
   cardano:bytesHex "9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab" .
 
-_:9dc0a588_auxiliaryData1 a cardano:AuxiliaryData ;
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1 a cardano:AuxiliaryData ;
   a cardano:OpaqueLeaf ;
   cardano:hasRawBytes "d90103a100a3018002a003a10080" ;
-  cardano:hasMetadatum _:9dc0a588_auxiliaryData1_md1 ;
-  cardano:hasMetadatum _:9dc0a588_auxiliaryData1_md2 ;
-  cardano:hasMetadatum _:9dc0a588_auxiliaryData1_md3 .
+  cardano:hasMetadatum _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md1 ;
+  cardano:hasMetadatum _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md2 ;
+  cardano:hasMetadatum _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3 .
 
-_:9dc0a588_auxiliaryData1_md1 cardano:metadataLabel 1 ;
-  cardano:metadatumValue _:9dc0a588_auxiliaryData1_md1_v .
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md1 cardano:metadataLabel 1 ;
+  cardano:metadatumValue _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md1_v .
 
-_:9dc0a588_auxiliaryData1_md1_v a cardano:MetadatumValue ;
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md1_v a cardano:MetadatumValue ;
   a cardano:MetaList .
 
-_:9dc0a588_auxiliaryData1_md2 cardano:metadataLabel 2 ;
-  cardano:metadatumValue _:9dc0a588_auxiliaryData1_md2_v .
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md2 cardano:metadataLabel 2 ;
+  cardano:metadatumValue _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md2_v .
 
-_:9dc0a588_auxiliaryData1_md2_v a cardano:MetadatumValue ;
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md2_v a cardano:MetadatumValue ;
   a cardano:MetaMap .
 
-_:9dc0a588_auxiliaryData1_md3 cardano:metadataLabel 3 ;
-  cardano:metadatumValue _:9dc0a588_auxiliaryData1_md3_v .
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3 cardano:metadataLabel 3 ;
+  cardano:metadatumValue _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3_v .
 
-_:9dc0a588_auxiliaryData1_md3_v a cardano:MetadatumValue ;
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3_v a cardano:MetadatumValue ;
   a cardano:MetaMap ;
-  cardano:hasEntry _:9dc0a588_auxiliaryData1_md3_v_e0 .
+  cardano:hasEntry _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3_v_e0 .
 
-_:9dc0a588_auxiliaryData1_md3_v_e0 cardano:entryIndex 0 ;
-  cardano:metaKey _:9dc0a588_auxiliaryData1_md3_v_e0k ;
-  cardano:metaValue _:9dc0a588_auxiliaryData1_md3_v_e0v .
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3_v_e0 cardano:entryIndex 0 ;
+  cardano:metaKey _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3_v_e0k ;
+  cardano:metaValue _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3_v_e0v .
 
-_:9dc0a588_auxiliaryData1_md3_v_e0k a cardano:MetadatumValue ;
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3_v_e0k a cardano:MetadatumValue ;
   a cardano:MetaInt ;
   cardano:intValue 0 .
 
-_:9dc0a588_auxiliaryData1_md3_v_e0v a cardano:MetadatumValue ;
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_auxiliaryData1_md3_v_e0v a cardano:MetadatumValue ;
   a cardano:MetaList .
 
 <urn:cardano:id:AuxiliaryDataHash:e423cab0d50ffe959720835a7423e05f1c619772acae2abfe20e7655277c8350> a cardano:Identifier ;
@@ -75,11 +75,11 @@ _:9dc0a588_auxiliaryData1_md3_v_e0v a cardano:MetadatumValue ;
 # Input 1
 #
 
-_:9dc0a588_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:9dc0a588_inputTxOutRef1 ;
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000024#0" .
 
-_:9dc0a588_inputTxOutRef1 a cardano:TxOutRef ;
+_:9dc0a5887dc9490b16a87fab02c3d6e5a9fdbf928da69f756a0677f182b7dbab_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000024> ;
   cardano:hasIndex 0 .
 

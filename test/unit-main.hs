@@ -25,6 +25,7 @@ import Cardano.Tx.Graph.Emit.NoStubViewSpec qualified as GraphEmitNoStubViewSpec
 import Cardano.Tx.Graph.Emit.OutputDatumSpec qualified as GraphEmitOutputDatumSpec
 import Cardano.Tx.Graph.Emit.OutputLovelaceSpec qualified as GraphEmitOutputLovelaceSpec
 import Cardano.Tx.Graph.Emit.OutputScriptRefSpec qualified as GraphEmitOutputScriptRefSpec
+import Cardano.Tx.Graph.Emit.PositionalBnodeScopeSpec qualified as GraphEmitPositionalBnodeScopeSpec
 import Cardano.Tx.Graph.Emit.ProposalSpec qualified as GraphEmitProposalSpec
 import Cardano.Tx.Graph.Emit.ProposalVariantsSpec qualified as GraphEmitProposalVariantsSpec
 import Cardano.Tx.Graph.Emit.ReproducibilitySpec qualified as GraphEmitReproducibilitySpec
@@ -86,6 +87,7 @@ main = hspec $ do
     GraphEmitOutputDatumSpec.spec
     GraphEmitOutputLovelaceSpec.spec
     GraphEmitOutputScriptRefSpec.spec
+    GraphEmitPositionalBnodeScopeSpec.spec
     GraphEmitProposalSpec.spec
     GraphEmitProposalVariantsSpec.spec
     GraphEmitReproducibilitySpec.spec

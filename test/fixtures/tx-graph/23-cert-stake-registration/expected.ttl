@@ -20,11 +20,11 @@
 <urn:cardano:tx:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasCertificate _:fa676b36_cert1 ;
-  cardano:hasCertificate _:fa676b36_cert2 ;
-  cardano:hasCertificate _:fa676b36_cert3 ;
-  cardano:hasCertificate _:fa676b36_cert4 ;
-  cardano:hasCertificate _:fa676b36_cert5 ;
+  cardano:hasCertificate _:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert1 ;
+  cardano:hasCertificate _:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert2 ;
+  cardano:hasCertificate _:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert3 ;
+  cardano:hasCertificate _:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert4 ;
+  cardano:hasCertificate _:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert5 ;
   cardano:hasFee 0 .
 
 <urn:cardano:id:TxId:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1> a cardano:Identifier ;
@@ -35,7 +35,7 @@
 # Certificate 1
 #
 
-_:fa676b36_cert1 a cardano:Certificate ;
+_:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert1 a cardano:Certificate ;
   a cardano:RegDeposit ;
   cardano:hasStakeCredential <urn:cardano:id:StakeKey:11111111111111111111111111111111111111111111111111111111> ;
   cardano:hasDeposit 2000000 .
@@ -48,7 +48,7 @@ _:fa676b36_cert1 a cardano:Certificate ;
 # Certificate 2
 #
 
-_:fa676b36_cert2 a cardano:Certificate ;
+_:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert2 a cardano:Certificate ;
   a cardano:UnRegDeposit ;
   cardano:hasStakeCredential <urn:cardano:id:StakeKey:11111111111111111111111111111111111111111111111111111111> ;
   cardano:hasDeposit 2000000 .
@@ -65,7 +65,7 @@ _:fa676b36_cert2 a cardano:Certificate ;
   cardano:leafType "StakeKey" ;
   cardano:bytesHex "11111111111111111111111111111111111111111111111111111111" .
 
-_:fa676b36_cert3 a cardano:Certificate ;
+_:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert3 a cardano:Certificate ;
   a cardano:StakeRegDeleg ;
   cardano:hasStakeCredential <urn:cardano:id:StakeKey:11111111111111111111111111111111111111111111111111111111> ;
   cardano:delegatesToPool <urn:cardano:id:PoolId:22222222222222222222222222222222222222222222222222222222> ;
@@ -83,7 +83,7 @@ _:fa676b36_cert3 a cardano:Certificate ;
   cardano:leafType "StakeKey" ;
   cardano:bytesHex "11111111111111111111111111111111111111111111111111111111" .
 
-_:fa676b36_cert4 a cardano:Certificate ;
+_:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert4 a cardano:Certificate ;
   a cardano:VoteRegDeleg ;
   cardano:hasStakeCredential <urn:cardano:id:StakeKey:11111111111111111111111111111111111111111111111111111111> ;
   cardano:delegatesToDRep <urn:cardano:id:DRepKey:33333333333333333333333333333333333333333333333333333333> ;
@@ -101,7 +101,7 @@ _:fa676b36_cert4 a cardano:Certificate ;
   cardano:leafType "StakeKey" ;
   cardano:bytesHex "11111111111111111111111111111111111111111111111111111111" .
 
-_:fa676b36_cert5 a cardano:Certificate ;
+_:fa676b368158661753b3b5dbc4fbecf5b6a9489fe0ca043136ce99ff4874a7f1_cert5 a cardano:Certificate ;
   a cardano:StakeVoteRegDeleg ;
   cardano:hasStakeCredential <urn:cardano:id:StakeKey:11111111111111111111111111111111111111111111111111111111> ;
   cardano:delegatesToPool <urn:cardano:id:PoolId:22222222222222222222222222222222222222222222222222222222> ;

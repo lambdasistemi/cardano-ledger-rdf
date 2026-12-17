@@ -21,7 +21,7 @@
   cardano:hasTxId <urn:cardano:id:TxId:042d835402abceaa58c7a27efa60a436eb5feb4564af0e6338b4275f384a347c> ;
   cardano:isValid "true"^^xsd:boolean ;
   cardano:hasFee 0 ;
-  cardano:hasVote _:042d8354_vote1 .
+  cardano:hasVote _:042d835402abceaa58c7a27efa60a436eb5feb4564af0e6338b4275f384a347c_vote1 .
 
 <urn:cardano:id:TxId:042d835402abceaa58c7a27efa60a436eb5feb4564af0e6338b4275f384a347c> a cardano:Identifier ;
   cardano:leafType "TxId" ;
@@ -42,8 +42,8 @@
   cardano:hasTxId <urn:cardano:id:TxId:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb> ;
   cardano:hasIndex 0 .
 
-_:042d8354_vote1 a cardano:Vote ;
-  cardano:hasVoter _:042d8354_voter1 ;
+_:042d835402abceaa58c7a27efa60a436eb5feb4564af0e6338b4275f384a347c_vote1 a cardano:Vote ;
+  cardano:hasVoter _:042d835402abceaa58c7a27efa60a436eb5feb4564af0e6338b4275f384a347c_voter1 ;
   cardano:hasVotingAction <urn:cardano:id:GovActionId:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:0> ;
   cardano:hasVerdict "Yes" .
 
@@ -51,5 +51,5 @@ _:042d8354_vote1 a cardano:Vote ;
   cardano:leafType "DRepKey" ;
   cardano:bytesHex "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" .
 
-_:042d8354_voter1 a cardano:VoterDRep ;
+_:042d835402abceaa58c7a27efa60a436eb5feb4564af0e6338b4275f384a347c_voter1 a cardano:VoterDRep ;
   cardano:hasIdentifier <urn:cardano:id:DRepKey:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa> .

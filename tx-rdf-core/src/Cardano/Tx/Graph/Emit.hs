@@ -388,7 +388,7 @@ serializeScoped fmt slug txid =
     serialize fmt slug . scopeEmittedGraphBnodes txid
 
 {- | Apply the lattice bnode policy to an emitted graph: positional
-bnodes are prefixed with the tx-id short tag, and content-addressed
+bnodes are prefixed with the full tx id, and content-addressed
 @hash_@ / @cred_@ bnodes are preserved.
 -}
 scopeEmittedGraphBnodes :: Text -> EmittedGraph -> EmittedGraph
@@ -399,8 +399,8 @@ scopeEmittedGraphBnodes txid g@EmittedGraph{graphBody} =
 Turtle lattice document.
 
 Each input pair carries the full tx id text and its emitted graph.
-The Turtle serializer uses the first eight tx-id hex characters to
-scope positional blank nodes while preserving content-addressed
+The Turtle serializer prefixes positional blank nodes with the full
+tx id, so two transactions never share one, and preserves content-addressed
 identifier bnodes for cross-transaction joins.
 -}
 serializeLatticeTurtle ::
