@@ -115,6 +115,7 @@
               {
                 packages.cardano-ledger-rdf.flags.werror = true;
                 packages.tx-rdf-core.flags.werror = true;
+                packages.tx-rdf-rules.flags.werror = true;
               }
             ];
             inputMap = {
@@ -123,6 +124,7 @@
           };
           components = project.hsPkgs.cardano-ledger-rdf.components;
           txRdfCoreComponents = project.hsPkgs.tx-rdf-core.components;
+          txRdfRulesComponents = project.hsPkgs.tx-rdf-rules.components;
           muslComponents =
             if system == "x86_64-linux"
             then project.projectCross.musl64.hsPkgs.cardano-ledger-rdf.components
@@ -137,7 +139,6 @@
             } ''
             mkdir -p "$out/bin"
             makeWrapper ${cqRdfUnwrapped}/bin/cq-rdf "$out/bin/cq-rdf" \
-              --prefix PATH : ${lib.makeBinPath [ pkgs.apache-jena pkgs.jre_headless ]} \
               --set-default SSL_CERT_FILE ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
           '';
           txGraphCompat = pkgs.runCommand "tx-graph-compat-${packageVersion}"
@@ -145,7 +146,6 @@
             mkdir -p "$out/bin"
             cat > "$out/bin/tx-graph" <<'EOF'
             #!${pkgs.bash}/bin/bash
-            export PATH="${lib.makeBinPath [ pkgs.apache-jena pkgs.jre_headless ]}:$PATH"
             export SSL_CERT_FILE="''${SSL_CERT_FILE:-${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt}"
             exec -a tx-graph ${cqRdfUnwrapped}/bin/cq-rdf "$@"
             EOF
@@ -193,9 +193,7 @@
               # Darwin release tarball must NOT contain the `makeWrapper`
               # shell script — its embedded /nix/store/.../bin/cq-rdf path
               # is dangling once the tarball is extracted on a fresh
-              # machine. Ship the raw Haskell binary instead; runtime
-              # dependencies (apache-jena for `cq-rdf shacl`) are the
-              # operator's responsibility on Homebrew installs (see README).
+              # machine. Ship the raw Haskell binary instead.
               darwinPackage = cqRdfUnwrapped;
               desc = "Cardano RDF pipeline primitives";
               formulaClass = "CqRdf";
@@ -327,6 +325,7 @@
             src = ./.;
             libraryDoc = components.library.doc;
             coreLibraryDoc = txRdfCoreComponents.library.doc;
+            rulesComponents = txRdfRulesComponents;
           };
           checkApps = import ./nix/apps.nix {
             inherit pkgs;

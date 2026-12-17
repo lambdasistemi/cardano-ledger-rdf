@@ -10,12 +10,8 @@ without relying on parser-specific blank-node label behavior.
 module Cardano.Tx.Graph.Emit.CatMergeCompositionSpec (spec) where
 
 import Data.ByteString qualified as BS
+import Data.ByteString.Char8 qualified as BS8
 import Data.Map.Strict qualified as Map
-import Data.Text qualified as Text
-import System.Exit (ExitCode (..))
-import System.FilePath ((</>))
-import System.IO.Temp (withSystemTempDirectory)
-import System.Process (readProcessWithExitCode)
 
 import Cardano.Ledger.Api.Tx (bodyTxL)
 import Cardano.Ledger.BaseTypes (TxIx (..))
@@ -30,6 +26,17 @@ import Cardano.Tx.Graph.Emit (
     emit,
     serialize,
  )
+import Cardano.Tx.Shacl (
+    Literal (..),
+    Refusal,
+    Report (..),
+    Result (..),
+    Term (Lit),
+    defaultLimits,
+    loadShapes,
+    readTurtleGraph,
+    validate,
+ )
 import Fixtures.TxGraph.Helpers (
     TxBuilder (..),
     mkTx,
@@ -40,7 +47,6 @@ import Fixtures.TxGraph.S02_AliceBobAda qualified as S02
 import Test.Hspec (
     Spec,
     describe,
-    expectationFailure,
     it,
     shouldBe,
  )
@@ -48,35 +54,21 @@ import Test.Hspec (
 spec :: Spec
 spec =
     describe "Cardano.Tx.Graph.Emit cat-merge composition (#56)" $
-        it "joins a spending input to the producing output across concatenated Turtle" $
-            withSystemTempDirectory "tx-cat-merge" $ \dir -> do
-                let mergedPath = dir </> "merged.ttl"
-                    queryPath = dir </> "spent-output.rq"
-                    merged = renderTx "cat-a" txA <> renderTx "cat-b" txB
-                BS.writeFile mergedPath merged
-                writeFile queryPath spentOutputQuery
-                (ec, out, err) <-
-                    readProcessWithExitCode
-                        "arq"
-                        [ "--data"
-                        , mergedPath
-                        , "--query"
-                        , queryPath
-                        , "--results=CSV"
-                        ]
-                        ""
-                case ec of
-                    ExitSuccess -> pure ()
-                    ExitFailure n ->
-                        expectationFailure $
-                            "arq exited "
-                                <> show n
-                                <> "\nstdout:\n"
-                                <> out
-                                <> "\nstderr:\n"
-                                <> err
-                map (Text.dropWhileEnd (== '\r')) (Text.lines (Text.pack out))
-                    `shouldBe` ["spentLovelace", "10000000"]
+        it "joins a spending input to the producing output across concatenated Turtle" $ do
+            let merged = renderTx "cat-a" txA <> renderTx "cat-b" txB
+            fmap (map spoken . reportResults) (spentOutputs merged)
+                `shouldBe` Right [Just "10000000"]
+  where
+    spoken result = case resultValue result of
+        Just (Lit literal) -> Just (literalLexical literal)
+        _ -> Nothing
+
+-- | The lovelace of every output an input of the graph spends.
+spentOutputs :: BS.ByteString -> Either Refusal Report
+spentOutputs ttl = do
+    shapes <- loadShapes defaultLimits [("spent.shacl.ttl", spentOutputRule)]
+    graph <- readTurtleGraph defaultLimits "merged.ttl" ttl
+    validate defaultLimits shapes graph
 
 txA :: ConwayTx
 txA = S02.tx
@@ -97,14 +89,20 @@ renderTx slug tx =
 txIdOf :: ConwayTx -> TxId
 txIdOf tx = TxId (hashAnnotated (tx ^. bodyTxL))
 
-spentOutputQuery :: String
-spentOutputQuery =
-    unlines
-        [ "PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>"
-        , "SELECT ?spentLovelace WHERE {"
-        , "  ?bInput cardano:fromTxOutRef ?ref ."
-        , "  ?ref cardano:hasTxId ?aTxId ; cardano:hasIndex ?i ."
-        , "  ?aTxSubj cardano:hasTxId ?aTxId ; cardano:hasOutput ?aOutput ."
-        , "  ?aOutput cardano:hasIndex ?i ; cardano:lovelace ?spentLovelace ."
-        , "}"
+spentOutputRule :: BS.ByteString
+spentOutputRule =
+    BS8.pack . unlines $
+        [ "@prefix sh: <http://www.w3.org/ns/shacl#> ."
+        , "@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> ."
+        , "<https://example.test/spent-output> a sh:NodeShape ;"
+        , "  sh:targetSubjectsOf cardano:fromTxOutRef ;"
+        , "  sh:sparql [ sh:message \"spent\" ; sh:select \"\"\""
+        , "    PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>"
+        , "    SELECT $this ?value WHERE {"
+        , "      $this cardano:fromTxOutRef ?ref ."
+        , "      ?ref cardano:hasTxId ?aTxId ; cardano:hasIndex ?i ."
+        , "      ?aTxSubj cardano:hasTxId ?aTxId ; cardano:hasOutput ?aOutput ."
+        , "      ?aOutput cardano:hasIndex ?i ; cardano:lovelace ?value ."
+        , "    }"
+        , "  \"\"\" ] ."
         ]

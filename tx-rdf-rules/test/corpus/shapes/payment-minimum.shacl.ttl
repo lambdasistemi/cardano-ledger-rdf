@@ -1,0 +1,23 @@
+# Payment rule over a `cq-rdf body` graph: an output paying the
+# recipient must carry at least 10 ada. Each smaller output fires.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix pay: <https://example.test/rules/payment#> .
+
+pay:minimum
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasOutput> ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:message "Output {?value} of {$this} pays {?lovelace} lovelace, under 10 ada." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this ?value ?lovelace WHERE {
+                $this cardano:hasOutput ?value .
+                ?value cardano:atAddress ?address ;
+                       cardano:lovelace ?lovelace .
+                ?address cardano:bech32
+                    "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" .
+                FILTER (?lovelace < 10000000)
+            }
+        """ ;
+    ] .

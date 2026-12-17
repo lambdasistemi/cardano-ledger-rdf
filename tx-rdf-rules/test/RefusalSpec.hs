@@ -1,0 +1,275 @@
+module RefusalSpec (spec) where
+
+import Cardano.Tx.Shacl
+import Control.Monad (forM_, void)
+import Data.ByteString qualified as BS
+import Data.List (sort)
+import Data.Text (Text)
+import Data.Text qualified as Text
+import Helpers
+import System.Directory (createDirectory, listDirectory)
+import System.FilePath ((</>))
+import System.IO.Temp (withSystemTempDirectory)
+import Test.Hspec
+
+-- | The construct each file of @test/corpus/refusals@ must be refused for.
+fixtures :: [(FilePath, Text)]
+fixtures =
+    [ ("optional.shacl.ttl", "OPTIONAL")
+    , ("positive-exists.shacl.ttl", "EXISTS")
+    , ("property-path.shacl.ttl", "property path")
+    , ("sh-property.shacl.ttl", "sh:property")
+    , ("sh-target-class.shacl.ttl", "sh:targetClass")
+    , ("union.shacl.ttl", "UNION")
+    ]
+
+fixtureDir :: FilePath
+fixtureDir = "test/corpus/refusals"
+
+refusedShape :: [Text] -> IO Refusal
+refusedShape body = refusalOf (void $ loadOne (shapeFile body))
+
+-- | A shape that is complete apart from what the caller adds.
+with :: Text -> Text -> [Text]
+with onShape onConstraint =
+    [ "ex:S sh:targetSubjectsOf ex:p ; " <> onShape
+    , "  sh:sparql [ " <> onConstraint
+    , "    sh:message \"m\" ; sh:select \"SELECT $this WHERE { }\" ] ."
+    ]
+
+query :: Text -> [Text]
+query select =
+    [ "ex:S sh:targetSubjectsOf ex:p ; sh:sparql [ sh:message \"m\" ;"
+    , "  sh:select \"\"\""
+    , "    PREFIX ex: <http://example.org/>"
+    , "    " <> select
+    , "  \"\"\" ] ."
+    ]
+
+group :: Text -> Text
+group body = "SELECT $this WHERE { " <> body <> " }"
+
+mentions :: Text -> Refusal -> Expectation
+mentions name refusal =
+    case refusalReason refusal of
+        Unsupported got -> got `shouldBe` name
+        Invalid why -> why `shouldSatisfy` (name `Text.isInfixOf`)
+        other ->
+            expectationFailure (show other <> " does not name " <> Text.unpack name)
+
+spec :: Spec
+spec = describe "refusals" $ do
+    describe "the fixture list" $ do
+        it "lists every fixture file" $ do
+            names <- listDirectory fixtureDir
+            sort names `shouldBe` sort (map fst fixtures)
+
+        forM_ fixtures $ \(name, construct) ->
+            it (name <> " names " <> Text.unpack construct <> " and itself") $ do
+                let path = fixtureDir </> name
+                bytes <- BS.readFile path
+                refusal <-
+                    refusalOf (void $ loadShapes defaultLimits [(path, bytes)])
+                refusalReason refusal `shouldBe` Unsupported construct
+                refusalFile refusal `shouldBe` Just path
+                refusalLine refusal `shouldSatisfy` (/= Nothing)
+                renderRefusal refusal
+                    `shouldSatisfy` (construct `Text.isInfixOf`)
+
+    describe "shape sets" $ do
+        it "refuses an empty source list" $ do
+            refusal <- refusalOf (void $ loadShapes defaultLimits [])
+            refusalReason refusal `shouldSatisfy` \case
+                Invalid _ -> True
+                _ -> False
+        it "refuses a directory without *.shacl.ttl files" $
+            withSystemTempDirectory "rules" $ \dir -> do
+                writeFile (dir </> "shape.ttl") ""
+                refusal <-
+                    loadShapesDirectory defaultLimits dir >>= refusalOf . (() <$)
+                refusalFile refusal `shouldBe` Just dir
+        it "refuses a directory that is not there" $
+            withSystemTempDirectory "rules" $ \dir -> do
+                let gone = dir </> "gone"
+                refusal <-
+                    loadShapesDirectory defaultLimits gone >>= refusalOf . (() <$)
+                refusalFile refusal `shouldBe` Just gone
+                refusalReason refusal `shouldSatisfy` \case
+                    Unreadable _ -> True
+                    _ -> False
+        it "refuses a shape file it cannot read" $
+            withSystemTempDirectory "rules" $ \dir -> do
+                createDirectory (dir </> "x.shacl.ttl")
+                refusal <-
+                    loadShapesDirectory defaultLimits dir >>= refusalOf . (() <$)
+                refusalFile refusal `shouldBe` Just (dir </> "x.shacl.ttl")
+        it "loads the files of a directory together, in name order" $
+            withSystemTempDirectory "rules" $ \dir -> do
+                BS.writeFile
+                    (dir </> "b.shacl.ttl")
+                    (snd (shapeFile (with "" "")))
+                BS.writeFile (dir </> "a.shacl.ttl") "<urn:x:s> <urn:x:p> ."
+                refusal <-
+                    loadShapesDirectory defaultLimits dir >>= refusalOf . (() <$)
+                refusalFile refusal `shouldBe` Just (dir </> "a.shacl.ttl")
+        it "refuses a file holding no statement" $ do
+            refusal <-
+                refusalOf
+                    ( void $
+                        loadShapes
+                            defaultLimits
+                            [shapeFile (with "" ""), ("empty.shacl.ttl", "# nothing\n")]
+                    )
+            refusalFile refusal `shouldBe` Just "empty.shacl.ttl"
+        it "refuses malformed Turtle with its line" $ do
+            refusal <- refusedShape ["ex:S sh:targetSubjectsOf ."]
+            refusalFile refusal `shouldBe` Just "shapes.ttl"
+            refusalLine refusal `shouldBe` Just 4
+        it "refuses the same shape in two files" $ do
+            let source = snd (shapeFile (with "" ""))
+            refusal <-
+                refusalOf
+                    ( void $
+                        loadShapes
+                            defaultLimits
+                            [("a.shacl.ttl", source), ("b.shacl.ttl", source)]
+                    )
+            refusalFile refusal `shouldBe` Just "b.shacl.ttl"
+
+    describe "shape constructs, by name"
+        $ forM_
+            [ ("a shape without a target", ["ex:S a sh:NodeShape ; sh:sparql [ sh:message \"m\" ; sh:select \"SELECT $this WHERE { }\" ] ."], "without a target")
+            , ("a shape without a constraint", ["ex:S a sh:NodeShape ; sh:targetSubjectsOf ex:p ."], "without a constraint")
+            , ("a constraint without a query", ["ex:S sh:targetSubjectsOf ex:p ; sh:sparql [ sh:message \"m\" ] ."], "sh:select")
+            , ("a constraint without a message", ["ex:S sh:targetSubjectsOf ex:p ; sh:sparql [ sh:select \"SELECT $this WHERE { }\" ] ."], "sh:message")
+            , ("two messages", with "" "sh:message \"other\" ;", "sh:message")
+            , ("a language-tagged message", ["ex:S sh:targetSubjectsOf ex:p ; sh:sparql [ sh:message \"m\"@en ; sh:select \"SELECT $this WHERE { }\" ] ."], "sh:message")
+            , ("a message on the shape", with "sh:message \"m\" ;" "", "sh:message")
+            , ("a deactivated shape", with "sh:deactivated true ;" "", "sh:deactivated")
+            , ("sh:targetNode", with "sh:targetNode ex:x ;" "", "sh:targetNode")
+            , ("sh:node", with "sh:node ex:Other ;" "", "sh:node")
+            , ("an implicit class target", with "a <http://www.w3.org/2000/01/rdf-schema#Class> ;" "", "rdf:type")
+            , ("another predicate on a shape", with "ex:note \"n\" ;" "", "http://example.org/note")
+            , ("sh:ask", with "" "sh:ask \"ASK { }\" ;", "sh:ask")
+            , ("a custom severity", with "sh:severity ex:Fatal ;" "", "sh:severity")
+            , ("a constraint severity that disagrees", with "" "sh:severity sh:Warning ;", "sh:severity on the constraint")
+            , ("a constraint severity unlike its shape's", with "sh:severity sh:Info ;" "sh:severity sh:Violation ;", "sh:severity on the constraint")
+            , ("an imported prefix set", ["ex:D <http://www.w3.org/2002/07/owl#imports> ex:other ."] <> with "" "sh:prefixes ex:D ;", "owl:imports")
+            , ("a statement outside the shapes", with "" "" <> ["ex:a ex:b ex:c ."], "http://example.org/b")
+            ]
+        $ \(what, body, name) ->
+            it ("refuses " <> what) $ do
+                refusal <- refusedShape body
+                refusalFile refusal `shouldBe` Just "shapes.ttl"
+                mentions name refusal
+
+    it "refuses shapes written under another namespace" $ do
+        refusal <-
+            refusalOf
+                ( void $
+                    loadShapes
+                        defaultLimits
+                        [
+                            ( "typo.shacl.ttl"
+                            , "<urn:x:s> <http://www.w3.org/ns/shacltargetSubjectsOf> <urn:x:p> ."
+                            )
+                        ]
+                )
+        refusalFile refusal `shouldBe` Just "typo.shacl.ttl"
+
+    describe "query constructs, by name"
+        $ forM_
+            [ (group "OPTIONAL { $this ex:p ?o }", "OPTIONAL")
+            , (group "{ $this ex:p ?o } UNION { $this ex:q ?o }", "UNION")
+            , (group "{ $this ex:p ?o }", "nested group")
+            , (group "{ SELECT ?o WHERE { } }", "subquery")
+            , (group "MINUS { $this ex:p ?o }", "MINUS")
+            , (group "BIND (1 AS ?x)", "BIND")
+            , (group "VALUES ?x { 1 }", "VALUES")
+            , (group "SERVICE <urn:x> { }", "SERVICE")
+            , (group "GRAPH ?g { }", "GRAPH")
+            , (group "FILTER EXISTS { $this ex:p ?o }", "EXISTS")
+            , (group "$this ex:p ?o FILTER regex(?o, \"a\")", "regex")
+            , (group "$this ex:p ?o FILTER (bound(?o))", "bound")
+            , (group "$this ex:p ?o FILTER (?o = 1 && ?o = 2)", "&&")
+            , (group "$this ex:p ?o FILTER (!(?o = 1))", "!")
+            , (group "$this ex:p ?o FILTER (?o + 1 = 2)", "arithmetic")
+            , (group "$this ex:p ?o FILTER (?o IN (1))", "IN")
+            , (group "$this ex:p/ex:q ?o", "property path")
+            , (group "$this ^ex:p ?o", "property path")
+            , (group "$this ex:p* ?o", "property path")
+            , (group "$this ex:p? ?o", "property path")
+            , (group "$this ex:p|ex:q ?o", "property path")
+            , (group "$this ex:p [ ex:q 1 ]", "blank node")
+            , (group "$this ex:p _:x", "blank node")
+            , (group "$this ex:p (1 2)", "collection")
+            , (group "$shapesGraph ex:p ?o", "$shapesGraph")
+            , ("SELECT DISTINCT $this WHERE { }", "DISTINCT")
+            , ("SELECT * WHERE { }", "SELECT *")
+            , ("SELECT (1 AS ?x) $this WHERE { }", "expression")
+            , ("SELECT ?x WHERE { }", "$this")
+            , ("SELECT $this ?message WHERE { }", "?message")
+            , ("SELECT $this ?path WHERE { }", "?path")
+            , ("SELECT $this WHERE { } ORDER BY $this", "ORDER BY")
+            , ("SELECT $this WHERE { } LIMIT 1", "LIMIT")
+            , ("SELECT $this WHERE { } GROUP BY $this", "GROUP BY")
+            , ("SELECT $this FROM <urn:x> WHERE { }", "FROM")
+            , ("BASE <urn:x> SELECT $this WHERE { }", "BASE")
+            , ("ASK { }", "ASK")
+            ]
+        $ \(select, name) ->
+            it (Text.unpack name <> " in " <> Text.unpack select) $ do
+                refusal <- refusedShape (query select)
+                refusalFile refusal `shouldBe` Just "shapes.ttl"
+                refusalLine refusal `shouldBe` Just 7
+                mentions name refusal
+
+    describe "prefix declarations" $ do
+        let inline declaration =
+                query (declaration <> " SELECT $this WHERE { }")
+            declare prefix namespace =
+                [ "ex:D sh:declare [ sh:prefix " <> prefix <> " ;"
+                , "  sh:namespace " <> namespace <> " ] ."
+                ]
+            used body = body <> with "" "sh:prefixes ex:D ;"
+            good = "\"http://example.org/\""
+        forM_
+            [ ("an inline PREFIX with a local part", inline "PREFIX ex:typo <urn:wrong:>", "prefix")
+            , ("an inline PREFIX with a relative namespace", inline "PREFIX e: <relative/>", "relative")
+            , ("a relative sh:namespace", used (declare "\"e\"" "\"relative/\""), "prefix")
+            , ("a sh:namespace with a space", used (declare "\"e\"" "\"urn:a b\""), "prefix")
+            , ("a sh:namespace that is not a literal", used (declare "\"e\"" "ex:ns"), "prefix")
+            , ("a sh:prefix that is no prefix name", used (declare "\"e:x\"" good), "prefix")
+            , ("a sh:prefix ending in a dot", used (declare "\"e.\"" good), "prefix")
+            , ("a language-tagged sh:prefix", used (declare "\"e\"@en" good), "prefix")
+            , ("a declaration no constraint uses", declare "\"e\"" "\"relative/\"" <> with "" "", "prefix")
+            , ("a @prefix with a local part", with "" "" <> ["@prefix e:x <urn:x:> ."], "prefix")
+            ]
+            $ \(what, body, name) ->
+                it ("refuses " <> what) $ do
+                    refusal <- refusedShape body
+                    refusalFile refusal `shouldBe` Just "shapes.ttl"
+                    mentions name refusal
+
+        forM_
+            [ ("@prefix", "@prefix e: <relative/> .")
+            , ("@base", "@base <relative/> .")
+            ]
+            $ \(what, directive) ->
+                it ("refuses a relative " <> what <> " with its line") $ do
+                    refusal <- refusedShape [directive]
+                    refusalFile refusal `shouldBe` Just "shapes.ttl"
+                    refusalLine refusal `shouldBe` Just 4
+
+    it "never returns part of a rule set" $ do
+        let good = snd (shapeFile (with "" ""))
+        loaded <-
+            refusalOf
+                ( void $
+                    loadShapes
+                        defaultLimits
+                        [ ("good.shacl.ttl", good)
+                        , ("bad.shacl.ttl", snd (shapeFile (query (group "OPTIONAL { }"))))
+                        ]
+                )
+        refusalFile loaded `shouldBe` Just "bad.shacl.ttl"

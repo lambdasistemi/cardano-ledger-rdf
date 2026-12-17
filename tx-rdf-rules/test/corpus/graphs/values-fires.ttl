@@ -1,0 +1,32 @@
+@prefix sem: <https://example.test/rules/semantics#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix unit: <https://example.test/unit#> .
+
+sem:sameValue      sem:left 1 ;              sem:right "01"^^xsd:integer .
+sem:derivedInteger sem:left "5"^^xsd:long ;  sem:right 5 .
+sem:integerString  sem:left 1 ;              sem:right "1" .
+sem:plainTyped     sem:left "a" ;            sem:right "a"^^xsd:string .
+sem:languages      sem:left "a"@en ;         sem:right "a"@fr .
+sem:languagePlain  sem:left "a"@en ;         sem:right "a" .
+sem:languageCase   sem:left "a"@en ;         sem:right "a"@EN .
+sem:iris           sem:left sem:x ;          sem:right sem:y .
+sem:iriString      sem:left sem:x ;          sem:right "x" .
+sem:booleans       sem:left true ;           sem:right "1"^^xsd:boolean .
+sem:booleanInteger sem:left true ;           sem:right 1 .
+sem:unknownSame    sem:left "a"^^unit:t ;    sem:right "a"^^unit:t .
+sem:unknownOther   sem:left "a"^^unit:t ;    sem:right "b"^^unit:t .
+sem:illFormed      sem:left "x"^^xsd:integer ; sem:right 1 .
+sem:blank          sem:left _:one ;          sem:right _:two .
+sem:escaped        sem:left "a \"q\"\nline"@en ; sem:right """long "quoted" text""" .
+
+sem:big    sem:amount 100000000000000000000 ; sem:limit 99999999999999999999 .
+sem:small  sem:amount 1 ; sem:limit 2 .
+sem:odd    sem:amount "01"^^xsd:integer ; sem:limit "1"^^xsd:nonNegativeInteger .
+sem:iri    sem:amount sem:x ; sem:limit 1 .
+sem:other  sem:amount "abc" ; sem:limit 1 .
+
+_:order sem:tag "red" , "blue" ; sem:pays sem:carol .
+sem:order sem:tag "green" ; sem:pays sem:dave , sem:erin .
+sem:dave-voucher sem:vouches sem:dave .
+sem:old-voucher sem:vouches sem:erin ; sem:revoked true .
+_:order sem:vouches sem:carol .

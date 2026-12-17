@@ -1,0 +1,28 @@
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix tx: <https://lambdasistemi.github.io/cardano-rdf/fixtures/tx#> .
+
+<urn:test:tx:op1> a cardano:Transaction ;
+  cardano:hasInput _:op1in1 ;
+  cardano:hasOutput _:op1out1 .
+
+_:op1in1 cardano:fromTxOutRef _:op1in1Ref .
+_:op1in1Ref cardano:hasTxId <urn:test:id:parentTx> ;
+            cardano:hasIndex 0 .
+
+<urn:test:parent> a cardano:Transaction ;
+  cardano:hasTxId <urn:test:id:parentTx> ;
+  cardano:hasOutput _:parentOut0 .
+
+_:parentOut0 cardano:hasIndex 0 ;
+             cardano:atAddress _:ncAddr .
+
+_:ncAddr cardano:hasPaymentCredential _:ncPC .
+_:ncPC cardano:hasIdentifier <urn:test:id:ncScript> .
+<urn:test:id:ncScript> cardano:bytesHex "32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d" .
+
+_:op1out1 cardano:hasDatum _:op1datum1 .
+_:op1datum1 tx:OrderDatum_destination _:op1dest .
+_:op1dest tx:_0_address _:op1destAddr .
+_:op1destAddr tx:_0_payment_credential _:op1destPC .
+_:op1destPC tx:_0_field0 _:op1destIdent .
+_:op1destIdent cardano:bytesHex "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef" .

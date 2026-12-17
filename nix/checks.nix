@@ -3,6 +3,7 @@
 , components
 , libraryDoc
 , coreLibraryDoc
+, rulesComponents
 , lintPkgs ? pkgs
 , pythonEnv
 , eye
@@ -39,7 +40,11 @@ let
       inherit script;
     };
 
+  storePaths = roots:
+    "${pkgs.closureInfo { rootPaths = roots; }}/store-paths";
+
   lintInputs = [
+    pkgs.diffutils
     lintPkgs.haskellPackages.cabal-fmt
     lintPkgs.haskellPackages.fourmolu
     lintPkgs.haskellPackages.hlint
@@ -58,6 +63,8 @@ let
         test -e ${txGraphCompat}
         test -e ${components.exes.tx-view}
         test -e ${components.tests."unit-tests"}
+        test -e ${rulesComponents.library}
+        test -e ${rulesComponents.tests.rules-tests}
         echo "build outputs realized"
       '';
     };
@@ -66,9 +73,6 @@ let
       name = "unit";
       runtimeInputs = [
         components.tests.unit-tests
-        pkgs.apache-jena
-        pkgs.jre_headless
-        pkgs.which
       ];
       # Exe specs spawn cq-rdf and the deprecated tx-graph symlink
       # as subprocesses. The nix-check sandbox has no cabal on PATH,
@@ -80,12 +84,74 @@ let
       '';
     };
 
+    # The installed packages bring no Java: neither a JRE nor Jena.
+    cq-rdf-closure = {
+      name = "cq-rdf-closure";
+      runtimeInputs = [ pkgs.gnugrep ];
+      text = ''
+        java='^/nix/store/[a-z0-9]{32}-(apache-jena|openjdk|jre|jdk|zulu|temurin|graalvm|corretto|semeru)'
+
+        # The pattern must find Jena and a JRE where they are known to be,
+        # or finding nothing below would prove nothing.
+        control="$(grep -E "$java" ${storePaths [ pkgs.apache-jena pkgs.jre_headless ]})"
+        case "$control" in
+          *-apache-jena-*) ;;
+          *) echo "the pattern no longer finds Jena" >&2; exit 1 ;;
+        esac
+        case "$control" in
+          *-openjdk-*) ;;
+          *) echo "the pattern no longer finds the JRE" >&2; exit 1 ;;
+        esac
+
+        closure=${storePaths [ cqRdf txGraphCompat ]}
+        grep -qxF ${cqRdf} "$closure"
+        grep -qxF ${txGraphCompat} "$closure"
+
+        if grep -E "$java" "$closure"; then
+          echo "Java in the runtime closure of cq-rdf or tx-graph" >&2
+          exit 1
+        fi
+        echo "no JRE and no Jena in the runtime closure"
+      '';
+    };
+
+    # The suite reads the corpus beside it, the case-study shapes under
+    # docs/ and the emitter's golden graphs, so it runs in the source.
+    rules-unit = {
+      name = "rules-unit";
+      runtimeInputs = [ rulesComponents.tests.rules-tests ];
+      text = ''
+        cd ${src}/tx-rdf-rules
+        rules-tests
+      '';
+    };
+
+    # Jena is the oracle: it must report what tx-rdf-rules reports for
+    # every shape file of the corpus over every graph of the corpus.
+    shacl-differential = {
+      name = "shacl-differential";
+      runtimeInputs = [
+        pythonEnv
+        pkgs.apache-jena
+        pkgs.jre_headless
+        pkgs.which
+      ];
+      text = ''
+        cd ${src}
+        python3 tx-rdf-rules/differential/compare.py \
+          --rows ${rulesComponents.exes.shacl-differential-rows}/bin/shacl-differential-rows
+      '';
+    };
+
     lint = {
       name = "lint";
       runtimeInputs = lintInputs;
       text = ''
         cd ${src}
-        cabal-fmt -c cardano-ledger-rdf.cabal
+        # cabal-fmt -c can exit 0 on a drifted file; diff cannot.
+        while IFS= read -r cabal_file; do
+          diff -u "$cabal_file" <(cabal-fmt "$cabal_file")
+        done < <(find . -type f -name '*.cabal' -not -path '*/dist-newstyle/*')
         find . -type f -name '*.hs' \
           -not -path '*/dist-newstyle/*' \
           -exec fourmolu -m check {} +
@@ -124,7 +190,8 @@ let
 
     haddock-coverage = {
       name = "haddock-coverage";
-      runtimeInputs = [ pkgs.gnugrep pkgs.findutils pkgs.coreutils ];
+      runtimeInputs =
+        [ pkgs.gnugrep pkgs.findutils pkgs.coreutils pythonEnv ];
       # The library.doc derivation only realises when haskell.nix's
       # haddock build for `cardano-ledger-rdf` succeeds — which in turn
       # only happens when every locally-defined export has a parseable
@@ -142,7 +209,8 @@ let
 
         FAT_DOC_HTML="${libraryDoc}/share/doc/cardano-ledger-rdf/html"
         CORE_DOC_HTML="${coreLibraryDoc}/share/doc/tx-rdf-core/html"
-        for doc_html in "$FAT_DOC_HTML" "$CORE_DOC_HTML"; do
+        RULES_DOC_HTML="${rulesComponents.library.doc}/share/doc/tx-rdf-rules/html"
+        for doc_html in "$FAT_DOC_HTML" "$CORE_DOC_HTML" "$RULES_DOC_HTML"; do
           if [ ! -d "$doc_html" ]; then
             echo "✗ haddock html tree missing at $doc_html" >&2
             exit 1
@@ -192,6 +260,22 @@ let
           check_page "$FAT_DOC_HTML" "$m"
         done
 
+        rules_expected_modules=(
+          Cardano-Tx-Shacl
+          Cardano-Tx-Shacl-Bounds
+          Cardano-Tx-Shacl-Rdf
+          Cardano-Tx-Shacl-Report
+          Cardano-Tx-Shacl-Shapes
+          Cardano-Tx-Shacl-Sparql
+          Cardano-Tx-Shacl-Turtle
+        )
+        for m in "''${rules_expected_modules[@]}"; do
+          check_page "$RULES_DOC_HTML" "$m"
+        done
+
+        # Every export of every tx-rdf-rules page carries documentation.
+        python3 ${src}/tx-rdf-rules/checks/haddock-documented.py "$RULES_DOC_HTML"
+
         # Doc-string regression guard: the strings below were written
         # by issue #76's slices 1-4 and ANCHOR the documentation
         # surface a Hackage reader sees. A silent deletion of any of
@@ -218,6 +302,7 @@ let
 
         expected_count=$((
           ''${#core_expected_modules[@]} + ''${#fat_expected_modules[@]}
+          + ''${#rules_expected_modules[@]}
         ))
         guard_count=$((
           ''${#core_guards[@]} + ''${#fat_guards[@]}

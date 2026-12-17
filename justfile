@@ -31,6 +31,16 @@ unit match="":
             --test-option="{{ match }}"
     fi
 
+rules-unit:
+    cabal test tx-rdf-rules:rules-tests -O0 --test-show-details=direct
+
+shacl-differential:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cabal build tx-rdf-rules:exe:shacl-differential-rows -O0 >/dev/null
+    python3 tx-rdf-rules/differential/compare.py \
+        --rows "$(cabal list-bin tx-rdf-rules:exe:shacl-differential-rows -O0)"
+
 smoke-graph:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -56,12 +66,15 @@ vocab-accessibility:
 ci:
     just build
     just unit
+    just rules-unit
+    just shacl-differential
     just smoke-graph
     just smoke-view
     just vocab-validate
     just vocab-owl-smoke
     just vocab-accessibility
     cabal-fmt -c cardano-ledger-rdf.cabal
+    diff -u tx-rdf-rules/tx-rdf-rules.cabal <(cabal-fmt tx-rdf-rules/tx-rdf-rules.cabal)
     find . -type f -name '*.hs' -not -path '*/dist-newstyle/*' -exec fourmolu -m check {} +
     find . -type f -name '*.hs' -not -path '*/dist-newstyle/*' -exec hlint {} +
 

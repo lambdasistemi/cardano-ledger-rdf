@@ -116,24 +116,77 @@ Usage: cq-rdf blueprint --blueprints DIR
 
 Decode failures keep the raw bytes and add `cardano:decodeError`.
 
+Each typed predicate, `<Constructor>_<field>`, is written as a full IRI
+under `https://lambdasistemi.github.io/cardano-rdf/fixtures/tx#`, whatever
+prefixes the input declares.
+
 ## `shacl`
 
-Reads a Turtle lattice on stdin, loads every `*.shacl.ttl` in
-`--shapes DIR`, runs SHACL validation, and exits non-zero on
-violations. An empty conformance report is a pass.
+Check a transaction, or a lattice of them, against your application's rules
+before signing or after the fact. `cq-rdf shacl` reads a Turtle graph on
+stdin, loads every `*.shacl.ttl` in `--shapes DIR` and validates the graph
+itself: no Java, no other program.
 
 ```text
 Usage: cq-rdf shacl --shapes DIR [--out FILE] [--severity SEVERITY]
 
+  Read Turtle on stdin and emit a SHACL validation report.
+
+Available options:
   --shapes DIR             Directory containing *.shacl.ttl shape files.
-  --out FILE               Write the SHACL report to FILE.
+  --out FILE               Write the SHACL report to FILE instead of stdout.
   --severity SEVERITY      Failure threshold: violation or warning.
-                           (default: ShaclViolationOnly)
+                           (default: violation)
+  -h,--help                Show this help text
+
+Exit status: 0 conforms, or every result is below the threshold; 1 a result at
+or above the threshold; 2 the graph could not be checked.
 ```
 
-This is how a case study expresses invariants such as *every swap that
-involves the treasury returns to the treasury* or *every disbursement
-has an off-chain attestation* — see the
+A graph that conforms prints nothing (with `--out`, the file is empty).
+Otherwise the output is a SHACL validation report in Turtle that names the
+shape of every result.
+
+| You get | When |
+|---|---|
+| exit `0`, no output | the graph conforms |
+| exit `0`, a report | only results below the threshold: information, or warnings at the default `violation` |
+| exit `1`, a report | a result at or above the threshold |
+| exit `2`, a reason on stderr, no report | the graph was not checked |
+
+The graph is not checked, and nothing is reported as conforming, when the
+shapes directory is missing, unreadable or holds no `*.shacl.ttl` file; when
+any shape file uses something outside the supported subset (the message names
+the file and the construct); when the data graph is not readable Turtle; or
+when a limit is passed: 16 MiB of input, a nesting depth of 64, 10 000
+results, 10 000 000 evaluation steps.
+
+### Supported shapes
+
+A shape has `sh:targetSubjectsOf` targets and `sh:sparql` constraints whose
+query is a `SELECT` over triple patterns with comparison filters and
+`FILTER NOT EXISTS`. Property shapes (`sh:property`), `sh:targetClass`,
+`OPTIONAL`, `UNION` and property paths are among what is refused. The
+[library documentation](https://github.com/lambdasistemi/cardano-ledger-rdf/blob/main/tx-rdf-rules/README.md)
+gives the whole subset and its semantics, which agree with Apache Jena on the
+repository's test corpus.
+
+### Writing rules on typed datums
+
+Name the predicates `cq-rdf blueprint` adds with
+
+```turtle
+@prefix tx: <https://lambdasistemi.github.io/cardano-rdf/fixtures/tx#> .
+```
+
+[`blueprint`](#blueprint) always writes them in that namespace, so a rule
+matches them however the lattice was concatenated. An empty input is an
+empty graph and conforms, so run a pipeline that feeds `shacl` with
+`set -o pipefail`.
+
+A case study expresses invariants such as *every swap that involves the
+treasury returns to the treasury* or *every disbursement has an off-chain
+attestation* this way — see the
 [May 2026 Amaru Treasury shapes](case-studies/2026-05-amaru-treasury/shapes/README.md).
 
 ## Output

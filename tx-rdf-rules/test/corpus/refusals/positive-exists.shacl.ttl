@@ -1,0 +1,15 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix ex: <https://example.test/rules/refused#> .
+
+ex:shape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf ex:p ;
+    sh:sparql [
+        sh:message "refused" ;
+        sh:select """
+            PREFIX ex: <https://example.test/rules/refused#>
+            SELECT $this WHERE {
+                $this ex:p ?o . FILTER EXISTS { $this ex:q ?q }
+            }
+        """ ;
+    ] .

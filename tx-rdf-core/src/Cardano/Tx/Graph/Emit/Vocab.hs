@@ -22,6 +22,8 @@ module Cardano.Tx.Graph.Emit.Vocab (
     xsdPrefix,
     owlPrefix,
     fixturePrefixBase,
+    typedPredicateSlug,
+    typedPredicateNamespace,
 
     -- * Vocab term registry
     VocabTerm (..),
@@ -66,6 +68,20 @@ owlPrefix = "http://www.w3.org/2002/07/owl#"
 fixturePrefixBase :: Text
 fixturePrefixBase =
     "https://lambdasistemi.github.io/cardano-rdf/fixtures/"
+
+{- | The slug of the graphs @cq-rdf body@ writes. Their default
+prefix is what @cq-rdf blueprint@ writes typed predicates under.
+-}
+typedPredicateSlug :: Text
+typedPredicateSlug = "tx"
+
+{- | The namespace of the typed (blueprint) predicates in the graphs
+@cq-rdf@ writes, and so the one a shape names them in:
+@\@prefix tx: \<typedPredicateNamespace\> .@
+-}
+typedPredicateNamespace :: Text
+typedPredicateNamespace =
+    fixturePrefixBase <> typedPredicateSlug <> "#"
 
 {- | Every @cardano:@-namespaced term the body emitter writes.
 

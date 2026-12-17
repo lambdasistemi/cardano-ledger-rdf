@@ -1,0 +1,7 @@
+@prefix sem: <https://example.test/rules/semantics#> .
+
+sem:one sem:left 3 .
+sem:two sem:amount 7 .
+sem:three sem:tag "unflagged" .
+sem:four sem:pays sem:dave .
+sem:voucher sem:vouches sem:dave .

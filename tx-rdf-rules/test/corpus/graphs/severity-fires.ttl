@@ -1,0 +1,4 @@
+@prefix sev: <https://example.test/rules/severity#> .
+
+sev:entity sev:risk "high" .
+_:anonymous sev:risk "low" , "medium" .

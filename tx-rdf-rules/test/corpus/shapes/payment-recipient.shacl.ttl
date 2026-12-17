@@ -1,0 +1,32 @@
+# Payment rule over a `cq-rdf body` graph: every transaction must pay
+# the recipient address.
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix pay:     <https://example.test/rules/payment#> .
+
+pay:prefixes sh:declare [
+    sh:prefix "cardano" ;
+    sh:namespace "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#"^^xsd:anyURI
+  ] .
+
+pay:recipient
+    a sh:NodeShape ;
+    sh:targetSubjectsOf cardano:hasOutput ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Transaction {?this} does not pay the recipient." ;
+        sh:prefixes pay:prefixes ;
+        sh:select """
+            SELECT $this
+            WHERE {
+                $this cardano:hasFee ?fee .
+                FILTER NOT EXISTS {
+                    $this cardano:hasOutput ?out .
+                    ?out cardano:atAddress ?address .
+                    ?address cardano:bech32
+                        "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" .
+                }
+            }
+        """ ;
+    ] .
