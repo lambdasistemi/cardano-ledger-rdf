@@ -96,6 +96,23 @@ commit "chore: tidy" tx-rdf-core/notes
 output="$(RELEASE_PLAN_DRY_RUN=1 scripts/release/plan)"
 grep -q '^no releasable commits' <<<"$output" || fail "planned: $output"
 
+# A conventional merge classifies by what it changes against its first
+# parent, its own conflict resolution included. A throwaway branch keeps
+# main as it was.
+git switch -q -c side
+commit "chore: on the side" side-notes
+git switch -q -c merge-case main
+commit "chore: meanwhile" other-notes
+git merge -q --no-ff --no-commit side >/dev/null
+echo resolved >tx-rdf-core/resolution
+git add -A
+git commit -q -m "feat!: a breaking merge"
+output="$(RELEASE_PLAN_DRY_RUN=1 scripts/release/plan)"
+expect_line "$output" "* cardano-ledger-rdf 0.5.0.0"
+expect_line "$output" "* tx-rdf-core 0.5.0.0"
+expect_line "$output" "* tx-rdf-rules 0.9.0.0"
+git switch -q main
+
 # A feature outside the libraries releases the main package only.
 commit "feat: a feature of the application" src/feature
 output="$(RELEASE_PLAN_DRY_RUN=1 scripts/release/plan)"

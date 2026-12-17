@@ -89,7 +89,13 @@ done
 # others, and every package whose directory it changes.
 raise_levels() {
   local sha="$1" level="$2" files i directory
-  files="$(git diff-tree --no-commit-id --name-only -r "$sha")"
+  # Against the first parent, so a merge counts all that it brought in.
+  # diff-tree, unlike diff, does not fold a move into its new path.
+  if git rev-parse -q --verify "$sha^1" >/dev/null; then
+    files="$(git diff-tree -r --name-only "$sha^1" "$sha")"
+  else
+    files="$(git diff-tree -r --root --no-commit-id --name-only "$sha")"
+  fi
   for i in "${!release_packages[@]}"; do
     directory="$(package_directory "${release_packages[$i]}")"
     if [[ "$directory" != "." ]] \
