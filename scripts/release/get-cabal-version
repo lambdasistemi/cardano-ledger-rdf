@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
+# Print the Cabal version of a released package, by name.
 set -euo pipefail
 
-cabal_file="${1:-cardano-ledger-rdf.cabal}"
+# shellcheck source=scripts/release/packages.sh
+source "$(dirname "${BASH_SOURCE[0]}")/packages.sh"
+
+package="${1:-cardano-ledger-rdf}"
+cabal_file="$(package_cabal_file "$package")"
 
 while read -r field version _; do
   if [[ "$field" == "version:" ]]; then
@@ -10,4 +15,5 @@ while read -r field version _; do
   fi
 done <"$cabal_file"
 
+echo "no version field in $cabal_file" >&2
 exit 1

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Print the commit of a tag (or any commit) and the
+# source-repository-package stanza that pins the libraries to it.
+set -euo pipefail
+
+ref="${1:?usage: pin-stanza <tag>}"
+owner_repo="${GITHUB_REPOSITORY:-lambdasistemi/cardano-ledger-rdf}"
+
+commit="$(git rev-parse --verify --quiet "$ref^{commit}")" || {
+  echo "pin-stanza: no such commit or tag: $ref" >&2
+  exit 1
+}
+
+# Cabal and haskell.nix hash the checkout without .git, which is what
+# git archive writes out.
+tree="$(mktemp -d)"
+trap 'rm -rf "$tree"' EXIT
+git archive "$commit" | tar -xf - -C "$tree"
+sha256="$(nix-hash --type sha256 --base32 "$tree")"
+
+cat <<STANZA
+-- $ref is commit $commit
+source-repository-package
+  type: git
+  location: https://github.com/$owner_repo
+  tag: $commit
+  --sha256: $sha256
+  subdir: tx-rdf-core tx-rdf-rules
+STANZA

@@ -182,6 +182,27 @@ let
       '';
     };
 
+    # The release scripts over a scratch git history: per-package
+    # versions and bounds, the release branch, the tag and its pin.
+    release-plan = {
+      name = "release-plan";
+      runtimeInputs = [ lintPkgs.haskellPackages.cabal-fmt pkgs.nix ]
+        ++ (with pkgs; [
+          bash
+          coreutils
+          diffutils
+          gawk
+          git
+          gnugrep
+          gnused
+          gnutar
+        ]);
+      text = ''
+        cd ${src}
+        bash test/release/plan-check.sh
+      '';
+    };
+
     lint = {
       name = "lint";
       runtimeInputs = lintInputs;
