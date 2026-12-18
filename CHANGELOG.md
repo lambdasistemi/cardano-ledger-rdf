@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## [0.5.0.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.4.0.0...v0.5.0.0) (2026-12-18)
+
+### Packages
+
+* cardano-ledger-rdf 0.5.0.0
+* tx-rdf-core 0.5.0.0
+* tx-rdf-rules 0.4.1.0
+
+### Breaking Changes
+
+* asset-flow renders one named transaction with input rows ([9cd0481](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/9cd0481914cf491be3a90e05a2774e9ede581f99))
+* decide blank-node scoping by name family, not spelling ([5e4b12d](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/5e4b12df3bc7f695b9485905744969b66f2a8f31))
+
+### Features
+
+* split tx-rdf-core package ([c283f1f](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/c283f1f3dee583330558cfbdc34d458f5956eaa9))
+* emit flat txoutref join keys ([1ef103a](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/1ef103a923dc64fae7ef94cafd6e18665fefbb91))
+* emit per-entity network literals ([1c2e893](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/1c2e893d114fe335548b9cd9ec3e8538254c3573))
+* type voting-procedure voter identifiers ([6a8d60d](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/6a8d60d41ce3af69f3ce2f4aa8a69ce7032fda73))
+* check SHACL SPARQL rules in Haskell with a Jena differential ([943af19](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/943af19ac9c6cb0c0b3d15c035e2dce60f23c69d))
+* run cq-rdf shacl on the Haskell checker and drop Java ([2c08cfb](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/2c08cfbf916af8879fba2dc8141c2b73788b7558))
+* add a library consumer of tx-rdf-core and tx-rdf-rules as a flake check ([20ffe9f](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/20ffe9fdda9b62b538e740ae82ce77778d25532e))
+* **release:** version each package and record how to pin a release ([ee9ed26](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/ee9ed26f7fd7d3ccea83e6d78aadbd5077a4ed9c))
+
+### Bug Fixes
+
+* **tx-rdf-core:** scope positional blank nodes by the full transaction id ([789ff98](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/789ff98ca5489fc8e0851af1594b4cc8e233b19d))
+* **tx-rdf-core:** name address nodes from the full serialised address ([e329b5a](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/e329b5a5c35b123acb63d0b13151fc5d77d441f8))
+* **release:** classify a merge commit by what it changes ([ed63bad](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/ed63bada141134845364ad1b2b3e01652c38a0e7))
+
 ## [0.4.0.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.3.0.0...v0.4.0.0) (2026-06-10)
 
 This release completes the builder-ownership inversion ([#86](https://github.com/lambdasistemi/cardano-ledger-rdf/issues/86)): the transaction-builder DSL now has a single home in `cardano-tx-tools:tx-build`, and this library's public API is purely RDF.
