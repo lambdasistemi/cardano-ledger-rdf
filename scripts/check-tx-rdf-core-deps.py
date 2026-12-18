@@ -23,11 +23,13 @@ DIRECT_FORBIDDEN = {
     "directory",
     "filepath",
     "process",
+    "unix",
 }
 SOURCE_FORBIDDEN = (
     "System.Directory",
     "System.FilePath",
     "System.IO",
+    "System.Posix",
     "System.Process",
 )
 
@@ -163,8 +165,8 @@ def main() -> int:
         return 1
 
     print("tx-rdf-core closure excludes HTTP/YAML/optparse fat packages")
-    print("tx-rdf-core has no direct directory/filepath/process dependencies")
-    print("tx-rdf-core source has no System.Directory/FilePath/IO/Process references")
+    print("tx-rdf-core has no direct directory/filepath/process/unix dependencies")
+    print("tx-rdf-core source has no System.Directory/FilePath/IO/Posix/Process references")
     print_transitive_note(units, roots, closure)
     return 0
 

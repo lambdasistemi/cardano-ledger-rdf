@@ -54,6 +54,13 @@ import Cardano.Tx.Graph.Rules.LoadValidationSpec qualified as GraphRulesLoadVali
 import Cardano.Tx.Graph.Rules.LoadYamlSpec qualified as GraphRulesLoadYamlSpec
 import Cardano.Tx.Graph.ShapesAmaruMay2026Spec qualified as GraphShapesAmaruMay2026Spec
 import Cardano.Tx.Graph.TxGraphExeSpec qualified as GraphTxGraphExeSpec
+import Cardano.Tx.RuleSetDocsSpec qualified as RuleSetDocsSpec
+import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
+import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
+import Cardano.Tx.RuleSetIdentitySpec qualified as RuleSetIdentitySpec
+import Cardano.Tx.RuleSetRefusalSpec qualified as RuleSetRefusalSpec
+import Cardano.Tx.RuleSetVocabularySpec qualified as RuleSetVocabularySpec
+import Cardano.Tx.RuleSetWalletSpec qualified as RuleSetWalletSpec
 import Cardano.Tx.View.AssetFlowSpec qualified as ViewAssetFlowSpec
 import Cardano.Tx.View.CliTreeEntitySpec qualified as ViewCliTreeEntitySpec
 import Cardano.Tx.View.CliTreeGoldenSpec qualified as ViewCliTreeGoldenSpec
@@ -115,6 +122,13 @@ main = hspec $ do
     GraphResolveSpec.spec
     GraphResolveWeb2Spec.spec
     GraphShapesAmaruMay2026Spec.spec
+    RuleSetDocsSpec.spec
+    RuleSetExamplesSpec.spec
+    RuleSetFixturesSpec.spec
+    RuleSetIdentitySpec.spec
+    RuleSetRefusalSpec.spec
+    RuleSetVocabularySpec.spec
+    RuleSetWalletSpec.spec
     GraphTxGraphExeSpec.spec
     ViewAssetFlowSpec.spec
     ViewCliTreeGoldenSpec.spec

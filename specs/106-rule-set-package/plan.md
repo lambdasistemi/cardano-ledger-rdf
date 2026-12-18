@@ -6,7 +6,9 @@
 
 The format, its loader and its specification live here (epic invariant 1).
 The loader is placed in `tx-rdf-core`, which gains a library dependency on
-`tx-rdf-rules`:
+`tx-rdf-rules`; the directory reader it composes is a ledger-free module of
+`tx-rdf-rules`, so `tx-rdf-core` keeps no filesystem IO (amended during
+implementation):
 
 - compiling rules needs `tx-rdf-rules`;
 - compiling the overlay and blueprints, decoding example transactions and
@@ -28,9 +30,12 @@ reproduces it with standard tools, and the docs page shows that pipeline.
 
 ## Constraints
 
-- No Java, no network, no new runtime dependency outside the two packages'
-  existing dependency sets plus `tx-rdf-rules` and `directory`/`filepath`
-  (already in the build plan).
+- No Java, no network. `tx-rdf-core` stays pure (the boundary of
+  `specs/090-tx-rdf-core`, FR-002): its only new dependency is `tx-rdf-rules`,
+  and it imports no `System.Directory`, `System.FilePath`, `System.IO` or
+  `System.Posix` module. The filesystem reader lives in `tx-rdf-rules`, which
+  gains `unix` (already in every build plan through `directory`).
+- `scripts/check-tx-rdf-core-deps.py` enforces that boundary in a hosted CI job.
 - Limits: every file read within `tx-rdf-rules`' input-byte limit; validation
   of examples within its default limits.
 - The consumer project (`consumer/`, flake check `consumer`) keeps passing.

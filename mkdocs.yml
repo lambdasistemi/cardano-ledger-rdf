@@ -69,6 +69,7 @@ nav:
       - "treasury: namespace": vocab/treasury/index.md
   - Tools:
       - cq-rdf: cq-rdf.md
+      - Rule set package: rule-set-package.md
       - tx-view: tx-view.md
       - overlay.yaml: overlay-yaml.md
       - tx-graph (deprecated): tx-graph.md

@@ -1,0 +1,228 @@
+# Rule set package
+
+A **rule set package** is a directory that carries an application's
+transaction rules together with everything needed to trust them: the SHACL
+rules, the overlay naming what the signer watches, the blueprints that type
+datums, and for every rule the transactions on which it must fire and the
+ones on which it must stay silent. It is published with its **identity**, a
+digest of its content, so that a consumer can pin exactly the rules it
+reviewed.
+
+This page is the reference for **version 1** of the format. The loader is
+`Cardano.Tx.RuleSet` in the `tx-rdf-core` library: a pure compile of the files
+of a package, and `loadRuleSetPackage`, which reads a directory and compiles it.
+
+## Who uses it
+
+| You are | You do | You get |
+|---|---|---|
+| a publisher | lay the directory out, run the examples check, publish the directory (or an archive of it) with its identity | rules a consumer can pin |
+| a consumer | call the loader with the directory and the identity you pin | a compiled package, or one refusal naming the file and the reason |
+| an independent implementer | follow [Reproducing an identity](#reproducing-an-identity) | the same identity, with standard tools only |
+
+## Layout
+
+```text
+my-rules/
+├── rule-set.json            the manifest, at the root
+├── overlay/operator.ttl     optional: what the signer watches
+├── blueprints/order.json    optional: CIP-57 blueprints
+├── rules/payment.shacl.ttl  one file per rule
+└── examples/
+    ├── small.hex            transactions the rules are checked on
+    └── large.hex
+```
+
+Only the manifest has a fixed name. Every other path is chosen by the
+manifest, and is relative to the package root.
+
+## The manifest
+
+`rule-set.json` is one UTF-8 JSON object. The smallest package:
+
+```json
+--8<-- "test/fixtures/rule-set-packages/packages/minimal/rule-set.json"
+```
+
+| key | value |
+|---|---|
+| `format` | the number `1` |
+| `name` | lowercase letters, digits and `-`; not empty |
+| `version` | a non-empty string |
+| `vocabulary` | `{"iri": …, "version": …}`: the ontology IRI and its `owl:versionInfo` |
+| `evidence` | a list, possibly empty, of distinct names among `resolved-inputs`, `overlay`, `typed-datums` |
+| `overlay` | optional: one Turtle file |
+| `blueprints` | optional: a list of `{"script": …, "file": …}` |
+| `rules` | a non-empty list of `{"file": …, "examples": {"violating": […], "satisfying": […]}}` |
+
+An example is `{"transaction": …}` with an optional `"producers": […]`: the
+transaction files whose outputs the example's inputs spend, so that rules can
+judge the value and the address of what is spent. A transaction file is a
+Conway transaction as raw CBOR, CBOR hex, or a text envelope.
+
+Supported vocabulary: the ontology
+`https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions`
+at version `0.1.0-phaseA`. The library declares the supported pairs in one
+value, `supportedVocabularies`, and a test pins it to the ontology file.
+
+## Requirements
+
+Every row is a rule of the format, with the specification that checks it.
+
+| name | rule | covered by |
+|---|---|---|
+| `manifest-at-root` | A package is a directory whose root holds `rule-set.json`. A directory without it is refused, naming the missing path. | `RuleSetRefusalSpec` |
+| `manifest-json` | The manifest is one UTF-8 JSON object. Unknown keys, repeated keys, missing keys and values of the wrong form are refused, naming `rule-set.json` and the key. | `RuleSetRefusalSpec` |
+| `format-version` | `format` is the number `1`. Any other value is refused as an unknown format version. | `RuleSetRefusalSpec` |
+| `package-name-version` | `name` and `version` are non-empty strings; `name` is lowercase letters, digits and `-`. | `RuleSetRefusalSpec` |
+| `vocabulary-binding` | `vocabulary` names the ontology IRI and its version. A pair the emitter does not support is refused, naming both values. | `RuleSetRefusalSpec`, `RuleSetVocabularySpec` |
+| `supported-vocabularies-one-place` | The supported vocabularies are declared in exactly one exported value, pinned by a test to the ontology file. | `RuleSetVocabularySpec` |
+| `evidence-profile` | `evidence` is a list of distinct names among `resolved-inputs`, `overlay`, `typed-datums`. `overlay` without an `overlay` key is refused. | `RuleSetRefusalSpec` |
+| `overlay-file` | `overlay` names one Turtle file the overlay loader accepts, with no `owl:imports`. | `RuleSetRefusalSpec` |
+| `blueprints-by-script` | `blueprints` is a list of `{script, file}`: `script` is 56 lowercase hex digits, distinct across the list; `file` is a CIP-57 blueprint. | `RuleSetRefusalSpec` |
+| `rules-listed` | `rules` is a non-empty list; each `file` ends in `.shacl.ttl`, is distinct, and compiles under the supported SHACL subset. A construct outside it is refused by its own name. | `RuleSetRefusalSpec` |
+| `examples-both-kinds` | Each rule has `violating` and `satisfying` examples, each a non-empty list of `{transaction, producers}`. | `RuleSetRefusalSpec` |
+| `relative-paths` | Every file reference is a relative path with `/` separators, no empty, `.` or `..` segment, no leading `/`, no backslash, naming a regular file inside the package. Anything else is refused as escaping the package. A symbolic link anywhere in the package is refused. | `RuleSetRefusalSpec` |
+| `missing-file` | A referenced file that does not exist is refused, naming it. | `RuleSetRefusalSpec` |
+| `identity-listing` | The identity is `sha256:` and the hex SHA-256 of the file listing described [below](#identity). Every regular file counts, referenced or not. A path with a newline or a byte outside printable UTF-8 is refused. | `RuleSetIdentitySpec` |
+| `identity-stable` | The identity does not depend on file order on disk, timestamps, permissions or listing order, and changes with any byte or any path. | `RuleSetIdentitySpec` |
+| `identity-pin` | A loader given an expected identity refuses a package whose identity differs, naming both. | `RuleSetRefusalSpec`, `RuleSetIdentitySpec` |
+| `examples-discipline` | For every rule and every example, the library reports whether the rule fires on it; violating examples must fire, satisfying ones must be silent. | `RuleSetExamplesSpec` |
+| `refusal-names-file` | Every refusal names a file (or the package root) and a reason; nothing is skipped or partially loaded. | `RuleSetRefusalSpec` |
+| `publication` | A package is published as its directory, or an archive that unpacks to it, with its identity; consumers pin the identity. Network fetching is not part of the format. Rules never travel inside a transaction bundle. | `RuleSetIdentitySpec` |
+| `wallet-migration` | The wallet's rule set file is expressible as a version 1 package; the table [below](#migrating-the-wallets-rule-set-file) maps each old key. | `RuleSetWalletSpec` |
+
+## Identity
+
+The identity is `sha256:` followed by the lowercase hex SHA-256 of a
+**listing**: one line per regular file of the package,
+
+```text
+<lowercase hex sha256 of the file's bytes>  <path relative to the root>\n
+```
+
+(two spaces), sorted by the **bytes** of the whole path in UTF-8. Sorting is
+by whole path, not directory by directory: `notes.txt` comes before
+`notes/readme.txt`, because `.` sorts before `/`. Every regular file counts,
+referenced by the manifest or not. A path containing a newline or a
+character outside printable UTF-8 has no line in a listing, so such a
+package is refused.
+
+### Reproducing an identity
+
+Run in the package directory (GNU or BSD `find`, `sort`, `xargs`):
+
+```sh
+digest=$(
+  find . -type f -print0 | LC_ALL=C sort -z |
+    xargs -0 -n1 sh -c 'h=$(sha256sum < "$1" | cut -d" " -f1);
+      printf "%s  %s\n" "$h" "${1#./}"' sh |
+    sha256sum | cut -d' ' -f1
+)
+echo "sha256:$digest"
+```
+
+No file name is ever handed to `sha256sum`: each file is read through standard
+input and the listing line is written from the raw relative path, so a name
+that starts with `-`, holds a backslash or a space, or is not ASCII needs no
+escaping. The library gives the same value:
+
+```haskell
+packageIdentity "my-rules"   -- Right (PackageIdentity …)
+```
+
+### Pinning
+
+`loadRuleSetPackage (Just identity) directory` reads the directory once,
+computes the identity of what it read, and refuses a different one before
+anything else is compiled; the package it returns is made from the bytes
+that were hashed. The identity travels with the published package, as text
+(`renderPackageIdentity`, `parsePackageIdentity`).
+
+## Loading
+
+```mermaid
+flowchart LR
+    D[directory] --> T[read once<br/>symbolic links, limits, names]
+    T --> P{pin?}
+    P -->|differs| X[refusal at the package root]
+    P -->|same or none| M[manifest]
+    M --> V[vocabulary]
+    V --> O[overlay, blueprints]
+    O --> R[rules and example transactions]
+    R --> K[compiled package]
+```
+
+The first problem refuses the whole package. A refusal carries the file
+(relative to the package root, or the root itself) and one reason.
+
+| Reason | When | One-line text starts |
+|---|---|---|
+| malformed manifest | the manifest is not the object above; names the key | `malformed manifest` |
+| unknown format version | `format` is not `1` | `unknown format version` |
+| unsupported vocabulary | the IRI and version are not a supported pair | `unsupported vocabulary` |
+| unsupported construct | a rule uses SHACL outside the supported subset; names it | `unsupported construct` |
+| invalid content | a file is not valid for its role: Turtle, blueprint, overlay | `invalid content` |
+| missing file | a referenced file, or the manifest, is not there | `missing file` |
+| path escaping the package | a manifest path leaves the package, is not relative, or names a directory | `path escaping the package` |
+| symbolic link | a symbolic link is in the package, or is the package root | `symbolic link` |
+| special file | a named pipe, socket, device or other entry that is neither a regular file nor a directory, wherever it is in the package; never opened | `special file` |
+| identity mismatch | the package differs from the pinned identity; names both | `identity mismatch` |
+| undecodable example transaction | an example transaction does not decode | `undecodable example transaction` |
+| unreadable file | a file or directory cannot be read | `unreadable file` |
+| limit exceeded | a file is over the input limit (16 MiB) | `limit exceeded` |
+| unrepresentable path | a path has a newline or a non-printable character | `path with a newline` |
+
+`renderPackageRefusal` prints one line: the file, then the reason. A file name,
+key or value is written between double quotes, with `"` and `\` escaped by a
+backslash and every non-printable character written as `\x{hex}`, so a name
+with repeated spaces reads back exactly and nothing can break the line.
+
+## Examples
+
+`checkPackageExamples` answers, for every rule and every example of the
+package, whether the rule fires. The graph of an example is the one the
+emitter writes for the example transaction, with the package's blueprints
+and with the outputs of the example's producers as resolved inputs, joined
+with the statements of the package's overlay. Each rule's shapes are checked
+**alone**: a rule fires when its own shapes give at least one result. The
+examples hold, `examplesHold`, when every violating example makes its rule
+fire and every satisfying example leaves it silent. An example the graph
+cannot hold is reported with its reason, never skipped.
+
+## Migrating the wallet's rule set file
+
+The wallet's rule set file is a JSON object next to its files. In version 1
+it moves to the package manifest; the wallet's own rule, overlay and
+blueprint keep their bytes.
+
+| old key | version 1 |
+|---|---|
+| `version` | `format`, still the number `1`; the new `version` is the version of the package itself |
+| `shapes` | `rules`: a list of rule files, each with its examples, in place of a directory scanned for `*.shacl.ttl` |
+| `overlay` | `overlay`: unchanged, a path relative to the package root |
+| `blueprints` | `blueprints`: unchanged, `{script, file}` entries |
+| `evidence` | `evidence`: unchanged names, with `resolved-inputs` added for rules over spent outputs |
+
+New in version 1: `name`, `vocabulary` and the examples of every rule. The
+old file, read as a version 1 manifest, is refused as a malformed manifest
+naming a key that version 1 does not have (`shapes`).
+
+## Limits
+
+- Each file is read whole and may be at most 16 MiB; a larger file is refused as
+  a limit exceeded.
+- The directory is read by `Cardano.Tx.Package.Tree` in `tx-rdf-rules`, which
+  knows nothing of rule sets; `tx-rdf-core` compiles what it returns
+  (`compileRuleSetPackage`) and depends on no filesystem package. The reader
+  assumes a POSIX filesystem. Every entry of the package directory is
+  classified by its file status without following links and without opening it:
+  a regular file is read, a directory is walked, and a symbolic link is
+  refused, the package root included. Named pipes, sockets, devices and any other special file are refused
+  as well, wherever they are in the package, referenced or not, and are never
+  opened.
+
+## Out of scope
+
+Fetching a package over a network, signing, extending the SHACL subset and
+reading an archive in the loader (the loader reads a directory).

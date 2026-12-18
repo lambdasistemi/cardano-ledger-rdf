@@ -79,6 +79,7 @@ library
     Cardano.Tx.Graph.Rules.Load.Naming
     Cardano.Tx.Graph.Rules.Load.Parse.Turtle
     Cardano.Tx.Graph.Rules.Load.Types
+    Cardano.Tx.RuleSet
     Cardano.Tx.View
     Cardano.Tx.View.AssetFlow
     Cardano.Tx.View.CliTree
@@ -86,7 +87,16 @@ library
     Cardano.Tx.View.JsonLd
     Cardano.Tx.View.Turtle
 
-  other-modules:    Cardano.Tx.Bech32
+  other-modules:
+    Cardano.Tx.Bech32
+    Cardano.Tx.RuleSet.Compile
+    Cardano.Tx.RuleSet.Examples
+    Cardano.Tx.RuleSet.Identity
+    Cardano.Tx.RuleSet.Load
+    Cardano.Tx.RuleSet.Manifest
+    Cardano.Tx.RuleSet.Overlay
+    Cardano.Tx.RuleSet.Types
+
   build-depends:
     , aeson                   >=2.2  && <2.3
     , base                    <5
@@ -109,3 +119,4 @@ library
     , plutus-core             >=1.60 && <3
     , text                    >=2.1  && <2.2
     , transformers            >=0.6  && <0.7
+    , tx-rdf-rules            >=0.4  && <0.5

@@ -321,6 +321,7 @@ let
         done
 
         rules_expected_modules=(
+          Cardano-Tx-Package-Tree
           Cardano-Tx-Shacl
           Cardano-Tx-Shacl-Bounds
           Cardano-Tx-Shacl-Rdf
