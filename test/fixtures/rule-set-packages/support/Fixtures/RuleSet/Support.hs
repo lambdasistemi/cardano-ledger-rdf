@@ -35,7 +35,18 @@ import Data.ByteString.Lazy qualified as LBS
 import Data.Foldable (toList)
 import Data.Text (Text)
 import Data.Text qualified as Text
-import System.Directory (copyFile, createDirectoryIfMissing, doesDirectoryExist, listDirectory)
+import System.Directory (
+    Permissions,
+    copyFile,
+    createDirectoryIfMissing,
+    doesDirectoryExist,
+    getPermissions,
+    listDirectory,
+    setOwnerReadable,
+    setOwnerSearchable,
+    setOwnerWritable,
+    setPermissions,
+ )
 import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -66,10 +77,18 @@ withPackageCopy name action =
         copyTree (packagesRoot </> name) root
         action root
 
--- | Copies a directory tree of regular files.
+{- | Copies a directory tree of regular files.
+
+Every copied file and directory is left readable and writable by its owner,
+whatever the mode of the source. In the build sandbox the sources are
+read-only store files and @copyFile@ keeps their mode, so without this a
+spec that rewrites a copy is refused. A spec that wants a file unreadable
+sets that itself, after the copy.
+-}
 copyTree :: FilePath -> FilePath -> IO ()
 copyTree from to = do
     createDirectoryIfMissing True to
+    ownerAccess (setOwnerSearchable True) to
     entries <- listDirectory from
     forM_ entries $ \entry -> do
         let source = from </> entry
@@ -79,6 +98,17 @@ copyTree from to = do
             else do
                 createDirectoryIfMissing True (takeDirectory (to </> entry))
                 copyFile source (to </> entry)
+                ownerAccess id (to </> entry)
+
+-- | Gives the owner read and write access, keeping every other bit.
+ownerAccess :: (Permissions -> Permissions) -> FilePath -> IO ()
+ownerAccess extra path = do
+    permissions <- getPermissions path
+    setPermissions path
+        . extra
+        . setOwnerReadable True
+        . setOwnerWritable True
+        $ permissions
 
 -- | Reads a JSON file.
 readJson :: FilePath -> IO Value
