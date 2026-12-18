@@ -190,6 +190,62 @@ examples hold, `examplesHold`, when every violating example makes its rule
 fire and every satisfying example leaves it silent. An example the graph
 cannot hold is reported with its reason, never skipped.
 
+`validateWithPackage limits package graph` is the other half: it judges a
+transaction graph, joined with the statements of the package's overlay,
+with the shapes of every rule, under one set of limits. The examples
+discipline and the validation share the join, so a rule fires on an example
+exactly when the validation reports it.
+
+## Publishing, pinning and checking
+
+A publisher hands a package to the people who sign with it; a signer runs
+the rules on a transaction and wants to know that the rules are the ones
+the publisher meant. The identity is what travels. The commands are the
+ones of [`cq-rdf`](cq-rdf.md#rules), shown here on the
+[Amaru Treasury case study package](case-studies/2026-05-amaru-treasury/README.md#the-rule-set-package).
+
+```mermaid
+sequenceDiagram
+    participant P as publisher
+    participant S as signer
+    P->>P: cq-rdf rules check rule-set
+    Note over P: every example behaves as the manifest says
+    P->>P: cq-rdf rules id rule-set
+    P-->>S: the package and its identity
+    S->>S: cq-rdf shacl --rules rule-set --identity IDENTITY
+    Note over S: a different package is refused before any rule runs
+```
+
+The publisher checks the package, then prints its identity:
+
+```sh
+cq-rdf rules check docs/case-studies/2026-05-amaru-treasury/rule-set
+cq-rdf rules id docs/case-studies/2026-05-amaru-treasury/rule-set
+```
+
+`rules check` exits `0` when every violating example makes its rule fire and
+every satisfying example leaves it silent; it exits `1` and prints a `FAIL`
+line for each example that does not, and `2` when the package cannot be used.
+`rules id` prints one line, and agrees with the shell recipe in
+[Reproducing an identity](#reproducing-an-identity):
+
+```text
+sha256:3d4dbdfd8bdfd2e66855596ad14448946c8f728b39cd790b6e3ebb09baf48c6c
+```
+
+The signer pins that identity and judges a transaction graph on stdin:
+
+```sh
+cq-rdf shacl --rules rule-set \
+  --identity sha256:3d4dbdfd8bdfd2e66855596ad14448946c8f728b39cd790b6e3ebb09baf48c6c \
+  < package.ttl
+```
+
+A package that differs by one byte is refused, exit `2`, with a message that
+names the pinned and the found identity, and nothing is judged. The older
+`--shapes DIR` option, a directory of shape files with no manifest, no
+overlay and no pin, is deprecated and stays for one release.
+
 ## Migrating the wallet's rule set file
 
 The wallet's rule set file is a JSON object next to its files. In version 1

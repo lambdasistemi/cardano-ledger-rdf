@@ -45,7 +45,11 @@ Exit codes:
 
 @cq-rdf shacl@ is a gate and has its own: 0 when the graph conforms or
 every result is below the @--severity@ threshold, 1 when a result is at or
-above it, 2 when the graph could not be checked.
+above it, 2 when the graph or the rules could not be used. @cq-rdf rules
+check@ exits 0 when every example of a rule set package behaves as its
+manifest says, 1 when one does not, 2 when the package cannot be used;
+@cq-rdf rules id@ exits 0, or 2 when the package cannot be used. A usage
+error of any subcommand exits 2.
 -}
 module Main (main) where
 
@@ -80,6 +84,7 @@ import Data.Text (Text)
 import Cardano.Crypto.Hash (hashFromBytes, hashToBytes)
 import Cardano.Ledger.Api.Scripts.Data (Data)
 import Cardano.Ledger.Binary (decCBOR, decodeFullDecoder, natVersion)
+import Control.Applicative ((<|>))
 import Control.Monad (forM, unless, when)
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Key qualified as Key
@@ -95,6 +100,7 @@ import Data.Set (Set)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 import Data.Text.Encoding.Error (lenientDecode)
+import Data.Text.IO qualified as TextIO
 import Options.Applicative (
     Parser,
     ParserInfo,
@@ -105,6 +111,7 @@ import Options.Applicative (
     customExecParser,
     defaultPrefs,
     eitherReader,
+    failureCode,
     footer,
     fullDesc,
     handleParseResult,
@@ -125,6 +132,7 @@ import Options.Applicative (
     showDefaultWith,
     showHelpOnEmpty,
     showHelpOnError,
+    str,
     strOption,
     subparser,
     value,
@@ -158,6 +166,7 @@ import Data.ByteString.Base16 qualified as Base16
 import Data.Set qualified as Set
 import Lens.Micro ((^.))
 
+import Data.Bifunctor (first)
 import Data.Char (isHexDigit, toLower)
 import Network.HTTP.Client.TLS (newTlsManager)
 
@@ -170,6 +179,18 @@ import Cardano.Tx.Graph.Provider (
     renderProviderError,
  )
 import Cardano.Tx.Graph.Resolve (Resolver (..), resolveChain)
+import Cardano.Tx.RuleSet (
+    PackageIdentity,
+    RuleSetPackage (..),
+    checkPackageExamples,
+    examplesHold,
+    loadRuleSetPackage,
+    parsePackageIdentity,
+    renderExamplesReport,
+    renderPackageIdentity,
+    renderPackageRefusal,
+    validateWithPackage,
+ )
 import Cardano.Tx.Shacl qualified as Shacl
 
 {- | Command-line options. Issue #59 consolidation: @--rules@,
@@ -200,6 +221,7 @@ data Command
     | CmdBody !BodyOptions
     | CmdBlueprint !BlueprintOptions
     | CmdShacl !ShaclOptions
+    | CmdRules !RulesCommand
 
 data OverlayOptions = OverlayOptions
     { overlayIn :: !(Maybe FilePath)
@@ -220,8 +242,21 @@ newtype BlueprintOptions = BlueprintOptions
     { blueprintDir :: FilePath
     }
 
+-- | Where the rules of a @shacl@ run come from.
+data ShaclSource
+    = -- | a rule set package, optionally pinned to an identity
+      PackageDirectory !FilePath !(Maybe PackageIdentity)
+    | -- | a directory of shape files; deprecated
+      ShapesDirectory !FilePath
+
+data RulesCommand
+    = -- | check a package: its identity and its examples
+      RulesCheck !FilePath !(Maybe PackageIdentity)
+    | -- | print the identity of a package
+      RulesId !FilePath
+
 data ShaclOptions = ShaclOptions
-    { shaclShapes :: !FilePath
+    { shaclSource :: !ShaclSource
     , shaclOut :: !(Maybe FilePath)
     , shaclSeverity :: !Shacl.Severity
     }
@@ -272,9 +307,17 @@ commandParser =
                         <> footer
                             ( "Exit status: 0 conforms, or every result is "
                                 <> "below the threshold; 1 a result at or "
-                                <> "above the threshold; 2 the graph could "
-                                <> "not be checked."
+                                <> "above the threshold; 2 the graph or the "
+                                <> "rules could not be used, or a usage error."
                             )
+                    )
+                )
+            <> command
+                "rules"
+                ( info
+                    (CmdRules <$> rulesCommandParser <**> helper)
+                    ( progDesc
+                        "Check and identify rule set packages."
                     )
                 )
         )
@@ -288,8 +331,10 @@ commandInfo =
             <> progDesc
                 ( "Pure subcommands: overlay (YAML/Turtle to overlay TTL), "
                     <> "body (txid/CBOR to body TTL), blueprint (TTL to typed "
-                    <> "TTL), and shacl (TTL to validation report)."
+                    <> "TTL), shacl (TTL to validation report), and rules "
+                    <> "(check and identify rule set packages)."
                 )
+            <> failureCode 2
         )
 
 overlayOptionsParser :: Parser OverlayOptions
@@ -389,11 +434,7 @@ blueprintOptionsParser =
 shaclOptionsParser :: Parser ShaclOptions
 shaclOptionsParser =
     ShaclOptions
-        <$> strOption
-            ( long "shapes"
-                <> metavar "DIR"
-                <> help "Directory containing *.shacl.ttl shape files."
-            )
+        <$> shaclSourceParser
         <*> optional
             ( strOption
                 ( long "out"
@@ -409,6 +450,85 @@ shaclOptionsParser =
                 <> showDefaultWith (map toLower . show)
                 <> help "Failure threshold: violation or warning."
             )
+
+-- | The rules of a run: a package (normal), or a shapes directory (deprecated).
+shaclSourceParser :: Parser ShaclSource
+shaclSourceParser =
+    ( PackageDirectory
+        <$> strOption
+            ( long "rules"
+                <> metavar "PACKAGE"
+                <> help
+                    ( "Rule set package directory: its rules judge the graph "
+                        <> "joined with the package overlay."
+                    )
+            )
+        <*> optional identityOption
+    )
+        <|> ShapesDirectory
+            <$> strOption
+                ( long "shapes"
+                    <> metavar "DIR"
+                    <> help
+                        ( "Directory of *.shacl.ttl shape files "
+                            <> "(deprecated, use --rules with a package)."
+                        )
+                )
+
+-- | The identity a package is pinned to.
+identityOption :: Parser PackageIdentity
+identityOption =
+    option
+        (eitherReader (first Text.unpack . parsePackageIdentity . Text.pack))
+        ( long "identity"
+            <> metavar "IDENTITY"
+            <> help
+                ( "Refuse the package unless its identity is IDENTITY "
+                    <> "(sha256: and 64 lowercase hex digits)."
+                )
+        )
+
+-- | The @rules@ commands.
+rulesCommandParser :: Parser RulesCommand
+rulesCommandParser =
+    subparser
+        ( command
+            "check"
+            ( info
+                ( ( RulesCheck
+                        <$> argument str (metavar "PACKAGE" <> help "Rule set package directory.")
+                        <*> optional identityOption
+                  )
+                    <**> helper
+                )
+                ( progDesc
+                    ( "Load a rule set package, print its identity, name, "
+                        <> "version and vocabulary, and run every rule on its "
+                        <> "examples."
+                    )
+                    <> footer
+                        ( "Exit status: 0 every example behaves as the manifest "
+                            <> "says; 1 an example does not (each is printed); 2 the "
+                            <> "package cannot be used, or a usage error."
+                        )
+                )
+            )
+            <> command
+                "id"
+                ( info
+                    ( RulesId
+                        <$> argument str (metavar "PACKAGE" <> help "Rule set package directory.")
+                            <**> helper
+                    )
+                    ( progDesc
+                        "Print the identity of a rule set package, and nothing else."
+                        <> footer
+                            ( "Exit status: 0 the identity was printed; 2 the "
+                                <> "package cannot be used, or a usage error."
+                            )
+                    )
+                )
+        )
 
 parseSeverity :: String -> Either String Shacl.Severity
 parseSeverity = \case
@@ -571,6 +691,7 @@ dispatchCommand = \case
     CmdBody opts -> bodyCommand opts
     CmdBlueprint opts -> blueprintCommand opts
     CmdShacl opts -> shaclCommand opts
+    CmdRules opts -> rulesCommand opts
 
 {- | Dispatch on input presence. Overlay-only when @--rules@ is the
 sole input flag; joint emit when at least one CBOR source is
@@ -1242,14 +1363,20 @@ ensureTrailingNewline bs
 ----------------------------------------------------------------------
 
 shaclCommand :: ShaclOptions -> IO ()
-shaclCommand ShaclOptions{shaclShapes, shaclOut, shaclSeverity} = do
+shaclCommand ShaclOptions{shaclSource, shaclOut, shaclSeverity} = do
     -- one byte past the limit is enough for the reader to refuse the graph
     dataTtl <- BS.hGet stdin (Shacl.maxInputBytes limits + 1)
-    shapes <- checked =<< Shacl.loadShapesDirectory limits shaclShapes
-    report <-
-        checked $
-            Shacl.readTurtleGraph limits "stdin" dataTtl
-                >>= Shacl.validate limits shapes
+    report <- case shaclSource of
+        ShapesDirectory directory -> do
+            shapes <- checked =<< Shacl.loadShapesDirectory limits directory
+            checked $
+                Shacl.readTurtleGraph limits "stdin" dataTtl
+                    >>= Shacl.validate limits shapes
+        PackageDirectory directory pin -> do
+            package <- loadPackage pin directory
+            checked $
+                Shacl.readTurtleGraph limits "stdin" dataTtl
+                    >>= validateWithPackage limits package
     writeOutput shaclOut (Shacl.renderReport report)
     when (Shacl.reportFails shaclSeverity report) $
         exitWith (ExitFailure 1)
@@ -1262,6 +1389,31 @@ shaclCommand ShaclOptions{shaclShapes, shaclOut, shaclSeverity} = do
             BS.hPut stderr . TextEncoding.encodeUtf8 $
                 Shacl.renderRefusal refusal <> "\n"
             exitWith (ExitFailure 2)
+
+-- | The package at a directory, or its refusal on stderr and exit 2.
+loadPackage :: Maybe PackageIdentity -> FilePath -> IO RuleSetPackage
+loadPackage pin directory =
+    loadRuleSetPackage pin directory >>= \case
+        Right package -> pure package
+        Left refusal -> do
+            BS.hPut stderr . TextEncoding.encodeUtf8 $
+                renderPackageRefusal refusal <> "\n"
+            exitWith (ExitFailure 2)
+
+----------------------------------------------------------------------
+-- cq-rdf rules
+----------------------------------------------------------------------
+
+rulesCommand :: RulesCommand -> IO ()
+rulesCommand = \case
+    RulesId directory -> do
+        package <- loadPackage Nothing directory
+        TextIO.putStrLn (renderPackageIdentity (packageId package))
+    RulesCheck directory pin -> do
+        package <- loadPackage pin directory
+        let outcomes = checkPackageExamples package
+        mapM_ TextIO.putStrLn (renderExamplesReport package outcomes)
+        unless (examplesHold outcomes) $ exitWith (ExitFailure 1)
 
 parseFormat :: String -> Either EmitError EmitFormat
 parseFormat = \case

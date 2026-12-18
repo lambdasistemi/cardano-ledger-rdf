@@ -38,21 +38,18 @@ import Cardano.Tx.RuleSet.Types (
     Expectation (..),
     Observation (..),
     PackageExample (..),
-    PackageOverlay (..),
     PackageRule (..),
     RuleSetPackage (..),
  )
+import Cardano.Tx.RuleSet.Validate (withOverlay)
 import Cardano.Tx.Shacl (
     ShapeSet,
-    Triple,
     defaultLimits,
-    graphTriples,
     readTurtleGraph,
     renderRefusal,
     reportResults,
     validate,
  )
-import Cardano.Tx.Shacl.Rdf (graphFromList)
 import Control.Monad (forM_, when)
 import Data.Foldable (toList)
 import Data.Map.Strict qualified as Map
@@ -101,10 +98,11 @@ observe package shapes example =
                     "transaction.ttl"
                     (serialize Turtle "tx" emitted)
                 )
-        let joined =
-                graphFromList
-                    (graphTriples graph <> overlayStatements package)
-        report <- either (Left . renderRefusal) Right (validate defaultLimits shapes joined)
+        report <-
+            either
+                (Left . renderRefusal)
+                Right
+                (validate defaultLimits shapes (withOverlay package graph))
         Right $
             if null (reportResults report)
                 then ObservedSilent
@@ -126,9 +124,6 @@ spentWithByron tx resolved =
     ]
   where
     body = tx ^. bodyTxL
-
-overlayStatements :: RuleSetPackage -> [Triple]
-overlayStatements = maybe [] overlayTriples . packageOverlay
 
 isByronOutput :: TxOut ConwayEra -> Bool
 isByronOutput out = case out ^. addrTxOutL of

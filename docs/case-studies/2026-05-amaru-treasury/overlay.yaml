@@ -5,7 +5,7 @@
 # vocab owns the `paid-via`, `role`, `attests`, and `ipfs` keys.
 #
 # Typed-decode of on-chain datums/redeemers is delivered by the
-# separate `cq-rdf blueprint --blueprints blueprints/` pass shipped
+# separate `cq-rdf blueprint --blueprints rule-set/blueprints/` pass shipped
 # in this directory; it is not declared here.
 imports:
   - treasury

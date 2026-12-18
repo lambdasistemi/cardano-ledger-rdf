@@ -96,6 +96,7 @@ library
     Cardano.Tx.RuleSet.Manifest
     Cardano.Tx.RuleSet.Overlay
     Cardano.Tx.RuleSet.Types
+    Cardano.Tx.RuleSet.Validate
 
   build-depends:
     , aeson                   >=2.2  && <2.3

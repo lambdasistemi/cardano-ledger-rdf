@@ -1,0 +1,128 @@
+# The operator's overlay of the May 2026 Amaru Treasury case study:
+# the entities the signer watches, the vendors they pay and the
+# off-chain attestations of those payments. It is the Turtle form of
+# ../overlay.yaml: the same statements, with identifiers as blank
+# nodes (the form a package overlay is read in) and without the
+# ontology header, whose imports a package does not follow.
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix treasury: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/treasury#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix :        <https://lambdasistemi.github.io/cardano-rdf/fixtures/2026-05-amaru-treasury#> .
+
+#
+# Operator-declared entities (from rules.yaml).
+#
+
+:amaru_treasury_contingency a cardano:Entity ;
+  rdfs:label "amaru-treasury.contingency" ;
+  cardano:bech32 "addr1x8ndhlcfy30t38z0tql64fpg8ply93r37xrgvdagfpsz5nhxm0lsjfz7hzwy7kpl42jzswr7gtz8ruvxscm6sjrq9f8qruq0ae" ;
+  cardano:hasIdentifier _:id_PaymentScript_e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4e ;
+  cardano:hasIdentifier _:id_StakeScript_e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4e .
+
+_:id_PaymentScript_e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4e a cardano:Identifier ;
+  cardano:leafType "PaymentScript" ;
+  cardano:bytesHex "e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4e" .
+
+_:id_StakeScript_e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4e a cardano:Identifier ;
+  cardano:leafType "StakeScript" ;
+  cardano:bytesHex "e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4e" .
+
+:amaru_treasury_network_compliance a cardano:Entity ;
+  rdfs:label "amaru-treasury.network_compliance" ;
+  cardano:bech32 "addr1xyezq8wpaqnssdjvd3p220uf7e6nzjae44w6yu625y965rfjyqwur6p8pqmycmzz55lcnan4x99mnt2a5fe54ggt4gxs8thzgk" ;
+  cardano:hasIdentifier _:id_PaymentScript_32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d ;
+  cardano:hasIdentifier _:id_StakeScript_32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d .
+
+_:id_PaymentScript_32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d a cardano:Identifier ;
+  cardano:leafType "PaymentScript" ;
+  cardano:bytesHex "32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d" .
+
+_:id_StakeScript_32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d a cardano:Identifier ;
+  cardano:leafType "StakeScript" ;
+  cardano:bytesHex "32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d" .
+
+:amaru_swap_order a cardano:Entity ;
+  rdfs:label "amaru.swap-order" ;
+  cardano:bech32 "addr1x8ax5k9mutg07p2ngscu3chsauktmstq92z9de938j8nqaejyqwur6p8pqmycmzz55lcnan4x99mnt2a5fe54ggt4gxst7gy3n" ;
+  cardano:hasIdentifier _:id_PaymentScript_fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077 ;
+  cardano:hasIdentifier _:id_StakeScript_32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d .
+
+_:id_PaymentScript_fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077 a cardano:Identifier ;
+  cardano:leafType "PaymentScript" ;
+  cardano:bytesHex "fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077" .
+
+:sundae_swap_v3_order a cardano:Entity ;
+  rdfs:label "sundae.swap.v3.order" ;
+  cardano:hasIdentifier _:id_PaymentScript_fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077 .
+
+:amaru_network_wallet a cardano:Entity ;
+  rdfs:label "amaru.network-wallet" ;
+  cardano:bech32 "addr1qx9aqvsf6gne2640jec828s25gzhk5wp2day8u24kf8mrs2v0zyuvk80fay35dx008p45ts0u6cdrv9g2maetq8jm8psznjcrz" ;
+  cardano:hasIdentifier _:id_PaymentKey_8bd03209d227956aaf9670751e0aa2057b51c1537a43f155b24fb1c1 ;
+  cardano:hasIdentifier _:id_StakeKey_4c7889c658ef4f491a34cf79c35a2e0fe6b0d1b0a856fb9580f2d9c3 .
+
+_:id_PaymentKey_8bd03209d227956aaf9670751e0aa2057b51c1537a43f155b24fb1c1 a cardano:Identifier ;
+  cardano:leafType "PaymentKey" ;
+  cardano:bytesHex "8bd03209d227956aaf9670751e0aa2057b51c1537a43f155b24fb1c1" .
+
+_:id_StakeKey_4c7889c658ef4f491a34cf79c35a2e0fe6b0d1b0a856fb9580f2d9c3 a cardano:Identifier ;
+  cardano:leafType "StakeKey" ;
+  cardano:bytesHex "4c7889c658ef4f491a34cf79c35a2e0fe6b0d1b0a856fb9580f2d9c3" .
+
+:amaru_cag_payee a cardano:Entity ;
+  rdfs:label "amaru.cag-payee" ;
+  cardano:bech32 "addr1q8qrds2nnx7clx3kcpp2l0eu45twmdcahsfu9m0xcwy59j6xz3vs0hnfaz9nhje8z34kfnds4jyk7hs6dnrag6e2lfgqtyf4rl" ;
+  cardano:hasIdentifier _:id_PaymentKey_c036c15399bd8f9a36c042afbf3cad16edb71dbc13c2ede6c38942cb ;
+  cardano:hasIdentifier _:id_StakeKey_46145907de69e88b3bcb27146b64cdb0ac896f5e1a6cc7d46b2afa50 .
+
+_:id_PaymentKey_c036c15399bd8f9a36c042afbf3cad16edb71dbc13c2ede6c38942cb a cardano:Identifier ;
+  cardano:leafType "PaymentKey" ;
+  cardano:bytesHex "c036c15399bd8f9a36c042afbf3cad16edb71dbc13c2ede6c38942cb" .
+
+_:id_StakeKey_46145907de69e88b3bcb27146b64cdb0ac896f5e1a6cc7d46b2afa50 a cardano:Identifier ;
+  cardano:leafType "StakeKey" ;
+  cardano:bytesHex "46145907de69e88b3bcb27146b64cdb0ac896f5e1a6cc7d46b2afa50" .
+
+:usdm a cardano:Entity ;
+  rdfs:label "usdm" ;
+  cardano:hasIdentifier _:id_AssetClass_c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d .
+
+_:id_AssetClass_c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d a cardano:Identifier ;
+  cardano:leafType "AssetClass" ;
+  cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d" .
+
+:amaru_antithesis a treasury:OffChainEntity ;
+  rdfs:label "amaru.antithesis" ;
+  treasury:role "fuzz-testing vendor" ;
+  treasury:paidVia :amaru_cag_payee .
+
+:amaru_castellum a treasury:OffChainEntity ;
+  rdfs:label "amaru.castellum" ;
+  treasury:role "engineering vendor" ;
+  treasury:paidVia :amaru_cag_payee .
+
+#
+# Off-chain attestations (from rules.yaml).
+#
+
+_:attestation1 a treasury:Attestation ;
+  rdfs:label "Invoice INV-635" ;
+  treasury:attests :amaru_antithesis ;
+  treasury:ipfs <ipfs://bafkreicnoadlgnc6cqxggxboho7yt532lkonxcusj3ndsxdnv5szyswyam> .
+
+_:attestation2 a treasury:Attestation ;
+  rdfs:label "Contract" ;
+  treasury:attests :amaru_castellum ;
+  treasury:ipfs <ipfs://bafybeib3jef34ndw6oe24mkmifdvxe5jrv7ulh63rdllovyth27mqfj2da> .
+
+_:attestation3 a treasury:Attestation ;
+  rdfs:label "Invoice #3508" ;
+  treasury:attests :amaru_castellum ;
+  treasury:ipfs <ipfs://bafybeigy37ui2ikn7bim2vw6cojcbxkcndpjwh7cj5fv3vzs4cszezipxu> .
+
+_:attestation4 a treasury:Attestation ;
+  rdfs:label "May2026 cycle review" ;
+  treasury:attests :amaru_castellum ;
+  treasury:ipfs <ipfs://bafybeihdmnitrbu2oir3r2fefnpqy3bk7zdz42olzmltmxyt5xag4i2t5a> .
+

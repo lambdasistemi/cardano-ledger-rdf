@@ -3,8 +3,11 @@ Module      : Cardano.Tx.Graph.ShapesAmaruMay2026Spec
 Description : The May 2026 case-study shapes, run by @cq-rdf shacl@.
 License     : Apache-2.0
 
-Runs the shape files shipped in the May 2026 Amaru Treasury case study
-folder, read where they are, over small hand-written graphs:
+Runs the rules shipped in the May 2026 Amaru Treasury case study
+folder, read where they are, over small hand-written graphs: the
+self-swap rule from the case study's rule set package
+(@cq-rdf shacl --rules@), the attested-disbursement shape from the shapes
+directory that still holds it (@--shapes@):
 
 * one operator-issued order routing to network_compliance plus one
   off-chain entity backed by an attestation conforms;
@@ -16,6 +19,7 @@ The graphs carry only the predicates the two shapes read.
 -}
 module Cardano.Tx.Graph.ShapesAmaruMay2026Spec (spec) where
 
+import Control.Monad (forM_)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
@@ -38,24 +42,29 @@ spec :: Spec
 spec =
     describe "Amaru Treasury May 2026 SHACL shapes" $ withCqRdf $ \cqRdf -> do
         let validate =
+                runExeWithStdin cqRdf ["shacl", "--rules", shippedPackage]
+            validateShapes =
                 runExeWithStdin cqRdf ["shacl", "--shapes", shippedShapes]
-            violates graph shape = do
-                (code, out, _err) <- validate graph
+            violates check graph shape = do
+                (code, out, _err) <- check graph
                 code `shouldBe` ExitFailure 1
                 sourceShapes out >>= (`shouldBe` [caseShape shape])
 
-        it "passes on a planted-pass operator-issued lattice" $ do
-            (code, out, _err) <- validate plantedPass
-            code `shouldBe` ExitSuccess
-            out `shouldBe` BS.empty
+        it "passes on a planted-pass operator-issued lattice" $
+            forM_ [validate, validateShapes] $ \check -> do
+                (code, out, _err) <- check plantedPass
+                code `shouldBe` ExitSuccess
+                out `shouldBe` BS.empty
 
         it "fails on a planted self-swap violation" $
-            plantedSelfSwapViolation `violates` "self-swap"
+            violates validate plantedSelfSwapViolation "self-swap"
 
         it "fails on a missing-attestation violation" $
-            plantedMissingAttestation `violates` "attested-disbursement"
+            violates validateShapes plantedMissingAttestation "attested-disbursement"
 
-shippedShapes :: FilePath
+shippedPackage, shippedShapes :: FilePath
+shippedPackage =
+    "docs/case-studies/2026-05-amaru-treasury" </> "rule-set"
 shippedShapes =
     "docs/case-studies/2026-05-amaru-treasury" </> "shapes"
 

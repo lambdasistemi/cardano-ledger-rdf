@@ -67,6 +67,16 @@ resultsFor row graphName = do
         either (fail . show) pure (validate defaultLimits shapes graph)
     pure [r | r <- reportResults report, resultShape r == rowShape row]
 
+{- | The corpus copy is the whole shipped file, or the beginning of it: a
+shipped rule may grow after the shape the corpus pins, never change it.
+-}
+beginningOf :: FilePath -> FilePath -> Spec
+beginningOf copy original =
+    it (copy <> " is the beginning of " <> original) $ do
+        a <- BS.readFile (corpus </> copy)
+        b <- BS.readFile original
+        BS.take (BS.length a) b `shouldBe` a
+
 identical :: FilePath -> FilePath -> Spec
 identical copy original =
     it (copy <> " is byte-identical to " <> original) $ do
@@ -113,8 +123,12 @@ spec = describe "corpus" $ do
         [() | Result{resultFocus = Blank _} <- fired]
             `shouldSatisfy` (not . null)
 
-    let docs = "../docs/case-studies/2026-05-amaru-treasury/shapes"
-    identical "shapes/case-self-swap.shacl.ttl" (docs </> "self-swap.shacl.ttl")
+    let study = "../docs/case-studies/2026-05-amaru-treasury"
+        docs = study </> "shapes"
+        package = study </> "rule-set"
+    beginningOf
+        "shapes/case-self-swap.shacl.ttl"
+        (package </> "rules" </> "self-swap.shacl.ttl")
     identical
         "shapes/case-attested-disbursement.shacl.ttl"
         (docs </> "attested-disbursement.shacl.ttl")

@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "name": "amaru-treasury-may-2026",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": ["resolved-inputs", "overlay", "typed-datums"],
+  "overlay": "overlay/operator.ttl",
+  "blueprints": [
+    {
+      "script": "fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077",
+      "file": "blueprints/sundae-order-typed.cip57.json"
+    }
+  ],
+  "rules": [
+    {
+      "file": "rules/self-swap.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/self-swap/treasury-order-to-key.hex",
+            "producers": ["examples/self-swap/producer-treasury.hex"]
+          },
+          {
+            "transaction": "examples/self-swap/treasury-order-to-other-script.hex",
+            "producers": ["examples/self-swap/producer-treasury.hex"]
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/self-swap/treasury-order-to-treasury.hex",
+            "producers": ["examples/self-swap/producer-treasury.hex"]
+          },
+          {
+            "transaction": "examples/self-swap/third-party-order-to-key.hex",
+            "producers": ["examples/self-swap/producer-wallet.hex"]
+          }
+        ]
+      }
+    }
+  ]
+}

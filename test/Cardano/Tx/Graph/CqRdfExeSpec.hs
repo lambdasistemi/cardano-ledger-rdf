@@ -209,7 +209,7 @@ namespacesOf local terms =
 
 selfSwapShape :: FilePath
 selfSwapShape =
-    "docs/case-studies/2026-05-amaru-treasury/shapes/self-swap.shacl.ttl"
+    "docs/case-studies/2026-05-amaru-treasury/rule-set/rules/self-swap.shacl.ttl"
 
 recipientRule :: ByteString
 recipientRule =
