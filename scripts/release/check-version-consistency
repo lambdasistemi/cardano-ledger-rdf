@@ -4,29 +4,22 @@ set -euo pipefail
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
+# shellcheck source=scripts/release/packages.sh
+source scripts/release/packages.sh
+
 version="$(scripts/release/get-cabal-version)"
 
-changelog_has_release() {
-  local release_version="$1"
-  local line
-
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" == "## [$release_version]"* ]] \
-      || [[ "$line" == "## $release_version" ]] \
-      || [[ "$line" == "## $release_version "* ]]; then
-      return 0
-    fi
-  done <CHANGELOG.md
-
-  return 1
-}
-
-case "$version" in
-  *[!0-9.]* | .* | *..* | *.)
-    echo "invalid Cabal version: $version" >&2
-    exit 1
-    ;;
-esac
+versions=""
+for package in "${release_packages[@]}"; do
+  package_version="$(scripts/release/get-cabal-version "$package")"
+  case "$package_version" in
+    *[!0-9.]* | "" | .* | *..* | *.)
+      echo "invalid Cabal version of $package: $package_version" >&2
+      exit 1
+      ;;
+  esac
+  versions="$versions $package $package_version"
+done
 
 if [[ -e release-please-config.json ]]; then
   echo "release-please-config.json must not exist; Cabal owns releases" >&2
@@ -62,10 +55,19 @@ if [[ -n "$tag" ]]; then
     exit 1
   fi
 
-  if ! changelog_has_release "$version"; then
+  if ! section="$(changelog_section "$version")"; then
     echo "CHANGELOG.md has no release section for $version" >&2
     exit 1
   fi
+
+  # The release section states every package's version.
+  for package in "${release_packages[@]}"; do
+    line="* $package $(scripts/release/get-cabal-version "$package")"
+    if ! grep -qxF -- "$line" <<<"$section"; then
+      echo "CHANGELOG.md section $version lacks the line: $line" >&2
+      exit 1
+    fi
+  done
 fi
 
-echo "release version contract ok: Cabal $version"
+echo "release version contract ok:$versions"

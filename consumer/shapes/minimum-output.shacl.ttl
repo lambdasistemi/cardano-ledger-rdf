@@ -1,0 +1,19 @@
+# Fixture rule: every output carries at least 5 ada. The fixture
+# transaction pays 4 ada in its first output, so the rule reports it.
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rule: <https://example.test/rules/consumer#> .
+
+rule:minimum-output
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#lovelace> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Output {$this} pays {?lovelace} lovelace, under 5 ada." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this ?lovelace WHERE {
+                $this cardano:lovelace ?lovelace .
+                FILTER (?lovelace < 5000000)
+            }
+        """ ;
+    ] .

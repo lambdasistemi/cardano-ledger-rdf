@@ -59,7 +59,7 @@ spec =
                 ( "still rejects a stray ] with no opening bracket "
                     <> "(the reader did not turn permissive)"
                 )
-                $ renderView CliTree strayCloseTtl `shouldSatisfy` isLeft
+                $ renderView CliTree Nothing strayCloseTtl `shouldSatisfy` isLeft
 
 ----------------------------------------------------------------------
 -- Helpers
@@ -67,7 +67,7 @@ spec =
 
 -- | Assert the canonical-Turtle reader accepts the input (no parse error).
 shouldParse :: ByteString -> IO ()
-shouldParse ttl = case renderView CliTree ttl of
+shouldParse ttl = case renderView CliTree Nothing ttl of
     Right _ -> pure ()
     Left err ->
         expectationFailure

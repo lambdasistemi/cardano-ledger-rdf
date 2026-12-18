@@ -12,11 +12,13 @@ tx-view --graph lattice.ttl --view cli-tree
 ```text
 tx-view - packaged-view dispatcher over canonical Turtle graphs
 
-Usage: tx-view --graph FILE [--view NAME] [--out FILE]
+Usage: tx-view --graph FILE [--view NAME] [--tx TXID] [--out FILE]
 
 Available options:
   --graph FILE   Canonical Turtle graph file (from cq-rdf body).
   --view NAME    Packaged view name. Default: "cli-tree".
+  --tx TXID      Transaction asset-flow renders (64 hex digits).
+                 Required when the graph holds more than one.
   --out FILE     Output destination. Default: stdout.
   -h,--help      Show the help text.
 ```
@@ -30,10 +32,11 @@ does not read CBOR, an overlay, or a directory of graphs.
 The file may be a one-transaction graph or a merged lattice assembled by
 concatenating `cq-rdf body` Turtle output. The `json-ld` and
 `entity-occurrences` views project the parsed file as a whole. The
-transaction-shaped text views, `cli-tree` and `asset-flow`, render the
-first `cardano:Transaction` subject found by the current in-repo reader;
-for per-transaction presentation, run them against individual `.ttl`
-files emitted with `cq-rdf body --out FILE`.
+`cli-tree` text view renders the first `cardano:Transaction` subject found
+by the current in-repo reader; for per-transaction presentation, run it
+against individual `.ttl` files emitted with `cq-rdf body --out FILE`.
+`asset-flow` renders the transaction named by `--tx`, and refuses a graph
+with several transactions when none is named.
 
 Use `--out FILE` to write the rendered bytes to a file instead of stdout:
 
@@ -55,13 +58,38 @@ tx-view --graph tx.ttl --view cli-tree
 
 ### asset-flow
 
-Tab-separated rows summarising value movement as
-`assetClass quantity source destination`, including ADA, native assets,
-mint rows, and withdrawals.
+The value one transaction moves, one tab-separated row per movement:
+
+```text
+kind  tx  ref  asset  label  quantity  party  trust
+```
 
 ```bash
 tx-view --graph tx.ttl --view asset-flow
+tx-view --graph lattice.ttl --view asset-flow --tx <txid>
 ```
+
+| Column | Content |
+|---|---|
+| `kind` | `fee`, `input`, `output`, `mint` or `withdrawal`, in that order |
+| `tx` | 64-hex id of the selected transaction |
+| `ref` | input: `txid#index`; output: index; withdrawal: reward account; else `-` |
+| `asset` | `ada` or `<policy hex>.<asset name hex>` |
+| `label` | entity label of the asset, else `-` |
+| `quantity` | integer, or `<unresolved>` |
+| `party` | output: address, with `(label)` when an entity declares its payment credential; input: source address; `<mint>`; withdrawal account; else `-` |
+| `trust` | `body`, or for inputs `resolved` or `unresolved` |
+
+Input values come from the UTxO map the operator supplied when the graph
+was built, not from the signed body: those rows say `resolved`. An input
+with no entry has one row marked `unresolved` and no value. No row pairs an
+input with an output. A fact the graph does not carry is printed as
+`<unknown>`.
+
+The view refuses, with one line on stderr and a non-zero exit: a graph with
+no transaction; a graph with several and no `--tx` (the line names their
+ids); an id the graph does not hold; and a `--tx` value that is not 64
+lowercase hex digits. `--tx` with any other view is refused too.
 
 ### entity-occurrences
 

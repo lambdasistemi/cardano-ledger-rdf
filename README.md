@@ -88,6 +88,24 @@ by construction, and each direction crosses a deliberate boundary:
   library and the `cq-rdf` / `tx-view` executables gain nothing from it:
   the emitter walks ledger-native types directly.
 
+### Relationship to cardano-wallet
+
+The Cardano wallet ([`cardano-wallet-tools`](https://github.com/lambdasistemi/cardano-wallet-tools))
+is a library consumer of two packages of this repository and of nothing
+else in it:
+
+- **`tx-rdf-core`** — the graph of a transaction and its views.
+- **`tx-rdf-rules`** — the SHACL check of that graph.
+
+It never links the `cardano-ledger-rdf` library. [`consumer/`](consumer/)
+is a project of that shape, built and run by the `consumer` flake check on
+the wallet's dependency pins.
+
+Each of the three packages keeps its own version; the repository tag is
+`v<cardano-ledger-rdf version>`. Release notes list every package's version
+and give the `source-repository-package` stanza, with its `--sha256`, that
+pins the two libraries at the tag.
+
 ## Install
 
 Prebuilt artifacts (release assets are versioned — check

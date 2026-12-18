@@ -20,7 +20,7 @@
 <urn:cardano:tx:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasProposal _:9602a0a8_proposal1 ;
+  cardano:hasProposal _:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_proposal1 ;
   cardano:hasFee 0 .
 
 <urn:cardano:id:TxId:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1> a cardano:Identifier ;
@@ -35,21 +35,21 @@
   cardano:leafType "StakeKey" ;
   cardano:bytesHex "0000000000000000000000000000000000000000000000000000001d" .
 
-_:9602a0a8_proposal1 a cardano:Proposal ;
+_:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_proposal1 a cardano:Proposal ;
   cardano:network 0 ;
   cardano:hasDeposit 100000000000 ;
   cardano:hasReturnAddress <urn:cardano:id:StakeKey:0000000000000000000000000000000000000000000000000000001d> ;
-  cardano:hasAnchor _:9602a0a8_proposalAnchor1 ;
-  cardano:hasGovAction _:9602a0a8_govAction1 ;
-  cardano:hasDatum _:9602a0a8_proposalDatum1 .
+  cardano:hasAnchor _:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_proposalAnchor1 ;
+  cardano:hasGovAction _:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_govAction1 ;
+  cardano:hasDatum _:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_proposalDatum1 .
 
-_:9602a0a8_proposalAnchor1 a cardano:Anchor ;
+_:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_proposalAnchor1 a cardano:Anchor ;
   cardano:anchorUrl "https://example.invalid/constitution-proposal" ;
   cardano:anchorHash "5555555555555555555555555555555555555555555555555555555555555555" .
 
-_:9602a0a8_govAction1 a cardano:NewConstitution ;
+_:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_govAction1 a cardano:NewConstitution ;
   cardano:hasPriorAction <urn:cardano:id:GovActionId:4444444444444444444444444444444444444444444444444444444444444444:8> ;
-  cardano:hasConstitution _:9602a0a8_govAction1Constitution .
+  cardano:hasConstitution _:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_govAction1Constitution .
 
 <urn:cardano:id:TxId:4444444444444444444444444444444444444444444444444444444444444444> a cardano:Identifier ;
   cardano:leafType "TxId" ;
@@ -62,15 +62,15 @@ _:9602a0a8_govAction1 a cardano:NewConstitution ;
   cardano:hasTxId <urn:cardano:id:TxId:4444444444444444444444444444444444444444444444444444444444444444> ;
   cardano:hasIndex 8 .
 
-_:9602a0a8_govAction1Constitution a cardano:Constitution ;
-  cardano:hasAnchor _:9602a0a8_govAction1ConstitutionAnchor ;
+_:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_govAction1Constitution a cardano:Constitution ;
+  cardano:hasAnchor _:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_govAction1ConstitutionAnchor ;
   cardano:hasGuardrailScript <urn:cardano:id:ScriptHash:dddddddddddddddddddddddddddddddddddddddddddddddddddddddd> .
 
 <urn:cardano:id:AnchorDataHash:6666666666666666666666666666666666666666666666666666666666666666> a cardano:Identifier ;
   cardano:leafType "AnchorDataHash" ;
   cardano:bytesHex "6666666666666666666666666666666666666666666666666666666666666666" .
 
-_:9602a0a8_govAction1ConstitutionAnchor a cardano:Anchor ;
+_:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_govAction1ConstitutionAnchor a cardano:Anchor ;
   cardano:anchorUrl "https://example.invalid/constitution" ;
   cardano:anchorHash <urn:cardano:id:AnchorDataHash:6666666666666666666666666666666666666666666666666666666666666666> .
 
@@ -78,6 +78,6 @@ _:9602a0a8_govAction1ConstitutionAnchor a cardano:Anchor ;
   cardano:leafType "ScriptHash" ;
   cardano:bytesHex "dddddddddddddddddddddddddddddddddddddddddddddddddddddddd" .
 
-_:9602a0a8_proposalDatum1 a cardano:Datum ;
+_:9602a0a811b65e389bb6836526a10836b89a16d92c9d10e742847a4a5786afb1_proposalDatum1 a cardano:Datum ;
   cardano:decodedAs "NewConstitution" ;
   cardano:hasRawBytes "841b000000174876e800581de00000000000000000000000000000000000000000000000000000001d83058258204444444444444444444444444444444444444444444444444444444444444444088282782468747470733a2f2f6578616d706c652e696e76616c69642f636f6e737469747574696f6e58206666666666666666666666666666666666666666666666666666666666666666581cdddddddddddddddddddddddddddddddddddddddddddddddddddddddd82782d68747470733a2f2f6578616d706c652e696e76616c69642f636f6e737469747574696f6e2d70726f706f73616c58205555555555555555555555555555555555555555555555555555555555555555" .

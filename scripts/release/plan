@@ -8,26 +8,30 @@ owner_repo="${GITHUB_REPOSITORY:-lambdasistemi/cardano-ledger-rdf}"
 base_branch="${BASE_BRANCH:-main}"
 release_branch="${RELEASE_BRANCH:-release/cabal-release}"
 dry_run="${RELEASE_PLAN_DRY_RUN:-0}"
-cabal_file="cardano-ledger-rdf.cabal"
-package_name="cardano-ledger-rdf"
 
 if [[ -n "${GITHUB_ACTIONS:-}" && "${RELEASE_BOT_SSH_KEY_SET:-true}" != "true" ]]; then
   echo "::error::Configure RELEASE_BOT_SSH_KEY so release PR and tag pushes are made by the deploy key."
   exit 1
 fi
 
-current_version="$(scripts/release/get-cabal-version "$cabal_file")"
+# shellcheck source=scripts/release/packages.sh
+source scripts/release/packages.sh
+
+main_package="${release_packages[0]}"
+
+# The current version of every package, in the order of release_packages.
+current_versions=()
+for package in "${release_packages[@]}"; do
+  current_versions+=("$(scripts/release/get-cabal-version "$package")")
+done
+
+current_version="${current_versions[0]}"
 current_tag="v$current_version"
 
 latest_tag="$(
   git tag --merged HEAD --list 'v[0-9]*' --sort=-v:refname \
     | head -1
 )"
-
-changelog_has_release() {
-  local version="$1"
-  grep -Eq "^## \\[$version\\]|^## $version( |$)" CHANGELOG.md
-}
 
 open_release_pr_number() {
   gh pr list \
@@ -39,15 +43,26 @@ open_release_pr_number() {
 }
 
 if ! git rev-parse -q --verify "refs/tags/$current_tag" >/dev/null \
-  && changelog_has_release "$current_version"; then
+  && changelog_section "$current_version" >/dev/null; then
   if [[ "$dry_run" == "1" ]]; then
     echo "would tag $current_tag"
     exit 0
   fi
 
+  # The tag message records each package's version and how to pin it.
+  message="$(mktemp)"
+  {
+    printf '%s %s\n\n' "$main_package" "$current_tag"
+    for i in "${!release_packages[@]}"; do
+      printf '%s %s\n' "${release_packages[$i]}" "${current_versions[$i]}"
+    done
+    printf '\n'
+    scripts/release/pin-stanza HEAD
+  } >"$message"
+
   git config user.name "cardano-ledger-rdf-release-bot"
   git config user.email "actions@github.com"
-  git tag -a "$current_tag" -m "$package_name $current_tag"
+  git tag -a "$current_tag" -F "$message"
   git push origin "$current_tag"
   echo "tagged $current_tag"
   exit 0
@@ -64,7 +79,35 @@ trap 'rm -rf "$tmpdir"' EXIT
 commits_tsv="$tmpdir/commits.tsv"
 git log --reverse --format='%H%x09%s' "${range[@]}" >"$commits_tsv"
 
-bump="none"
+# Bump levels: 0 none, 1 patch, 2 minor, 3 major; one per package.
+levels=()
+for package in "${release_packages[@]}"; do
+  levels+=(0)
+done
+
+# A releasable commit releases the main package, whose directory holds the
+# others, and every package whose directory it changes.
+raise_levels() {
+  local sha="$1" level="$2" files i directory
+  # Against the first parent, so a merge counts all that it brought in.
+  # diff-tree, unlike diff, does not fold a move into its new path.
+  if git rev-parse -q --verify "$sha^1" >/dev/null; then
+    files="$(git diff-tree -r --name-only "$sha^1" "$sha")"
+  else
+    files="$(git diff-tree -r --root --no-commit-id --name-only "$sha")"
+  fi
+  for i in "${!release_packages[@]}"; do
+    directory="$(package_directory "${release_packages[$i]}")"
+    if [[ "$directory" != "." ]] \
+      && ! grep -q "^$directory/" <<<"$files"; then
+      continue
+    fi
+    if ((level > levels[i])); then
+      levels[i]="$level"
+    fi
+  done
+}
+
 features="$tmpdir/features.md"
 fixes="$tmpdir/fixes.md"
 performance="$tmpdir/performance.md"
@@ -101,7 +144,7 @@ while IFS=$'\t' read -r sha subject; do
   fi
 
   if [[ "$is_breaking" == "1" ]]; then
-    bump="major"
+    raise_levels "$sha" 3
     printf '* %s ([%s](https://github.com/%s/commit/%s))\n' \
       "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
       >>"$breaking"
@@ -110,51 +153,35 @@ while IFS=$'\t' read -r sha subject; do
 
   case "$type" in
     feat)
-      if [[ "$bump" != "major" ]]; then
-        bump="minor"
-      fi
-      if [[ -n "$scope" ]]; then
-        printf '* **%s:** %s ([%s](https://github.com/%s/commit/%s))\n' \
-          "$scope" "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
-          >>"$features"
-      else
-        printf '* %s ([%s](https://github.com/%s/commit/%s))\n' \
-          "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
-          >>"$features"
-      fi
+      raise_levels "$sha" 2
+      section="$features"
       ;;
     fix)
-      if [[ "$bump" == "none" ]]; then
-        bump="patch"
-      fi
-      if [[ -n "$scope" ]]; then
-        printf '* **%s:** %s ([%s](https://github.com/%s/commit/%s))\n' \
-          "$scope" "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
-          >>"$fixes"
-      else
-        printf '* %s ([%s](https://github.com/%s/commit/%s))\n' \
-          "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
-          >>"$fixes"
-      fi
+      raise_levels "$sha" 1
+      section="$fixes"
       ;;
     perf)
-      if [[ "$bump" == "none" ]]; then
-        bump="patch"
-      fi
-      if [[ -n "$scope" ]]; then
-        printf '* **%s:** %s ([%s](https://github.com/%s/commit/%s))\n' \
-          "$scope" "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
-          >>"$performance"
-      else
-        printf '* %s ([%s](https://github.com/%s/commit/%s))\n' \
-          "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
-          >>"$performance"
-      fi
+      raise_levels "$sha" 1
+      section="$performance"
+      ;;
+    *)
+      continue
       ;;
   esac
+
+  if [[ -n "$scope" ]]; then
+    printf '* **%s:** %s ([%s](https://github.com/%s/commit/%s))\n' \
+      "$scope" "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
+      >>"$section"
+  else
+    printf '* %s ([%s](https://github.com/%s/commit/%s))\n' \
+      "$(escape_markdown "$desc")" "${sha:0:7}" "$owner_repo" "$sha" \
+      >>"$section"
+  fi
 done <"$commits_tsv"
 
-if [[ "$bump" == "none" ]]; then
+# The main package is raised by every releasable commit.
+if ((levels[0] == 0)); then
   echo "no releasable commits since ${latest_tag:-repository start}"
   if [[ "$dry_run" != "1" ]]; then
     open_pr_number="$(open_release_pr_number)"
@@ -167,32 +194,56 @@ if [[ "$bump" == "none" ]]; then
   exit 0
 fi
 
-IFS=. read -r -a parts <<<"$current_version"
-while ((${#parts[@]} < 4)); do
-  parts+=("0")
+bump_name() {
+  case "$1" in
+    3) echo "PVP major" ;;
+    2) echo "PVP minor" ;;
+    1) echo "PVP patch" ;;
+  esac
+}
+
+# The PVP successor of a version at a bump level.
+bumped() {
+  local version="$1" level="$2" parts
+  IFS=. read -r -a parts <<<"$version"
+  while ((${#parts[@]} < 4)); do
+    parts+=("0")
+  done
+  case "$level" in
+    3)
+      parts[1]=$((parts[1] + 1))
+      parts[2]=0
+      parts[3]=0
+      ;;
+    2)
+      parts[2]=$((parts[2] + 1))
+      parts[3]=0
+      ;;
+    1)
+      parts[3]=$((parts[3] + 1))
+      ;;
+    *)
+      printf '%s\n' "$version"
+      return
+      ;;
+  esac
+  local joined="${parts[*]}"
+  printf '%s\n' "${joined// /.}"
+}
+
+next_versions=()
+for i in "${!release_packages[@]}"; do
+  next_versions+=("$(bumped "${current_versions[$i]}" "${levels[$i]}")")
 done
 
-case "$bump" in
-  major)
-    parts[1]=$((parts[1] + 1))
-    parts[2]=0
-    parts[3]=0
-    bump_label="PVP major"
-    ;;
-  minor)
-    parts[2]=$((parts[2] + 1))
-    parts[3]=0
-    bump_label="PVP minor"
-    ;;
-  patch)
-    parts[3]=$((parts[3] + 1))
-    bump_label="PVP patch"
-    ;;
-esac
-
-next_version="${parts[*]}"
-next_version="${next_version// /.}"
+next_version="${next_versions[0]}"
 next_tag="v$next_version"
+bump_label="$(bump_name "${levels[0]}")"
+
+package_lines="$tmpdir/packages.md"
+for i in "${!release_packages[@]}"; do
+  printf '* %s %s\n' "${release_packages[$i]}" "${next_versions[$i]}"
+done >"$package_lines"
 
 release_section="$tmpdir/release-section.md"
 {
@@ -203,6 +254,10 @@ release_section="$tmpdir/release-section.md"
     printf '## [%s](https://github.com/%s/releases/tag/%s) (%s)\n\n' \
       "$next_version" "$owner_repo" "$next_tag" "$(date +%F)"
   fi
+
+  printf '### Packages\n\n'
+  cat "$package_lines"
+  printf '\n'
 
   if [[ -s "$breaking" ]]; then
     printf '### Breaking Changes\n\n'
@@ -242,15 +297,52 @@ git fetch origin \
   >/dev/null 2>&1 || true
 git switch -C "$release_branch" "origin/$base_branch"
 
-awk -v version="$next_version" '
-  !done && match($0, /^([[:space:]]*version:[[:space:]]*)/) {
-    printf "%s%s\n", substr($0, RSTART, RLENGTH), version
-    done = 1
-    next
-  }
-  { print }
-' "$cabal_file" >"$tmpdir/$cabal_file"
-mv "$tmpdir/$cabal_file" "$cabal_file"
+set_version() {
+  awk -v version="$2" '
+    !done && match($0, /^([[:space:]]*version:[[:space:]]*)/) {
+      printf "%s%s\n", substr($0, RSTART, RLENGTH), version
+      done = 1
+      next
+    }
+    { print }
+  ' "$1" >"$tmpdir/rewritten.cabal"
+  cat "$tmpdir/rewritten.cabal" >"$1"
+}
+
+# Move the bounds on a package in one Cabal file to a new major version,
+# keeping the column of the && that cabal-fmt aligned.
+set_bounds() {
+  local file="$1" package="$2" major="$3" minor="$4"
+  awk -v package="$package" -v low=">=$major.$minor" \
+    -v high="$major.$((minor + 1))" '
+    $0 ~ "^[[:space:]]*,?[[:space:]]*" package "[[:space:]]+>=" \
+      && match($0, />=[0-9.]+[[:space:]]*&&[[:space:]]*<[0-9.]+/) {
+      before = substr($0, 1, RSTART - 1)
+      after = substr($0, RSTART + RLENGTH)
+      width = index(substr($0, RSTART, RLENGTH), "&&") - 1
+      if (width <= length(low)) width = length(low) + 1
+      printf "%s%-" width "s&& <%s%s\n", before, low, high, after
+      next
+    }
+    { print }
+  ' "$file" >"$tmpdir/rewritten.cabal"
+  cat "$tmpdir/rewritten.cabal" >"$file"
+}
+
+cabal_files=()
+for package in "${release_packages[@]}"; do
+  cabal_files+=("$(package_cabal_file "$package")")
+done
+
+for i in "${!release_packages[@]}"; do
+  set_version "${cabal_files[$i]}" "${next_versions[$i]}"
+  if ((levels[i] == 3)); then
+    IFS=. read -r major minor _ <<<"${next_versions[$i]}"
+    for file in "${cabal_files[@]}"; do
+      set_bounds "$file" "${release_packages[$i]}" "$major" "$minor"
+    done
+  fi
+done
 
 changelog_out="$tmpdir/CHANGELOG.md"
 awk -v section="$release_section" '
@@ -290,7 +382,7 @@ scripts/release/check-version-consistency "$next_tag"
 if git diff --quiet; then
   echo "release branch already up to date for $next_version"
 else
-  git add "$cabal_file" CHANGELOG.md
+  git add "${cabal_files[@]}" CHANGELOG.md
   git commit -m "chore(release): $next_version"
 fi
 
@@ -308,7 +400,8 @@ body_file="$tmpdir/pr-body.md"
 {
   echo "## Summary"
   echo
-  echo "- Bump \`$package_name\` to \`$next_version\`."
+  echo "- Release \`$main_package\` \`$next_version\`."
+  sed 's/^\* /  - /' "$package_lines"
   echo "- Add generated release notes for the $bump_label release."
   echo
   echo "## Release notes"
@@ -317,7 +410,7 @@ body_file="$tmpdir/pr-body.md"
   echo
   echo "## Publishing"
   echo
-  echo "- Version source of truth: \`$cabal_file\`"
+  echo "- Version source of truth: each package's Cabal file"
   echo "- Proposed version: \`$next_version\`"
   echo "- Bump class: $bump_label"
   echo "- Previous tag: \`${latest_tag:-none}\`"

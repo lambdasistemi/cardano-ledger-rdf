@@ -1,0 +1,29 @@
+cabal-version: 3.4
+name:          tx-rdf-consumer
+version:       0.1.0.0
+synopsis:      Uses tx-rdf-core and tx-rdf-rules as a library consumer
+description:
+  Builds the graph of one transaction, checks a shape over it and renders
+  its asset-flow view. It exists to prove that a project outside the
+  repository can do this with the two libraries alone.
+
+license:       Apache-2.0
+build-type:    Simple
+
+executable tx-rdf-consumer
+  hs-source-dirs:     app
+  main-is:            Main.hs
+  default-language:   GHC2021
+  default-extensions:
+    ImportQualifiedPost
+    LambdaCase
+    OverloadedStrings
+
+  ghc-options:        -Wall
+  build-depends:
+    , base          >=4.20 && <5
+    , bytestring    >=0.12 && <0.13
+    , containers    >=0.7  && <0.8
+    , text          >=2.1  && <2.2
+    , tx-rdf-core
+    , tx-rdf-rules

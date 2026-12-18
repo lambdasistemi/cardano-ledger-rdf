@@ -51,45 +51,19 @@ byte-identical pre- and post-T102 (see
 
 The address-decomposition section emits one block per unique
 @'Cardano.Ledger.Address.Addr'@ value (first-occurrence wins;
-see 'AddrRegistry'). Each address resolves to a /base/ name; the
-serializer derives the address, payment-credential, and
-stake-credential bnodes by uniform suffixing on that base:
+see 'AddrRegistry'). Each address has a /base/ name, the lowercase
+hex of its full serialised bytes, and the blank nodes add a suffix:
 
 * @\<base\>Addr@ — the @cardano:Address@ subject.
 * @\<base\>CredPayment@ — the @cardano:PaymentCredential@ subject.
 * @\<base\>CredStake@ — the @cardano:StakeCredential@ subject
-  (omitted for enterprise addresses).
+  (omitted when the address has no stake credential).
 
-The base depends on whether an operator-declared entity covers
-the address's payment credential:
-
-[entity-covered]
-The base is the entity's slug. E.g. for alice:
-@_:aliceAddr@, @_:aliceCredPayment@, @_:aliceCredStake@. The
-credentials' @cardano:hasIdentifier@ targets are the entity's
-identifier bnodes ('Cardano.Tx.Graph.Emit.Lookup.entityBnodeName'
-output): @_:alice_paymentKey@, @_:alice_stakeKey@.
-
-[raw-bytes]
-The base is the credential identifier name itself
-('Cardano.Tx.Graph.Emit.Lookup.rawBytesBnodeName' output) —
-@cred_\<rolePrefix\>_\<bytes16\>@. The full suffix-extended
-forms become:
-
-* address: @_:cred_paymentkey_\<bytes16\>Addr@
-* payment cred: @_:cred_paymentkey_\<bytes16\>CredPayment@
-* identifier target (from 'resolveCredential'):
-  @_:cred_paymentkey_\<bytes16\>@
-
-The identifier-anchor doubles as the address-bnode anchor so the
-namespace stays internally consistent without inventing a parallel
-@addr_…@ scheme.
-
-If future slices (T006-T010) surface a case where two distinct
-addresses share the same payment credential (e.g. base + stake
-key vs base + stake script), the address bnodes would collide
-on @\<paymentId\>Addr@; that's a Q-file moment — file before
-introducing a stake-side disambiguator.
+The serialised bytes carry the network, both credential kinds and the
+stake reference, pointer included, so two different addresses never
+share a node, within one transaction or across a merged graph. The
+names are 'SharedBnodeName's: the same address is the same node in
+every transaction.
 
 == Tx-block predicate order (T010 / A-001, extended at T103)
 
@@ -1398,9 +1372,7 @@ data AddrEntry = AddrEntry
     { aeAddr :: !Addr
     , aeNetwork :: !Network
     , aeBnodeBase :: !Text
-    -- ^ The base name (e.g. @"alice"@ when an entity covers the
-    -- payment credential; @"addr_paymentkey_<bytes16>"@ when no
-    -- entity covers it). The full address bnode is
+    -- ^ Lowercase hex of the serialised address. The address bnode is
     -- @\<base\>Addr@; the credential bnodes are
     -- @\<base\>CredPayment@ / @\<base\>CredStake@.
     , aePaymentCred :: !PaymentLeaf
@@ -1470,7 +1442,7 @@ addrRegistryEntries AddrRegistry{arEntries} = reverse arEntries
 
 -- | Materialise an 'AddrEntry' from a decoded 'Addr'.
 mkAddrEntry :: [EntityDecl] -> LookupTable -> Addr -> AddrEntry
-mkAddrEntry entities _lookupTbl addr@(Addr network paymentCred stakeRef) =
+mkAddrEntry _entities _lookupTbl addr@(Addr network paymentCred stakeRef) =
     AddrEntry
         { aeAddr = addr
         , aeNetwork = network
@@ -1482,7 +1454,7 @@ mkAddrEntry entities _lookupTbl addr@(Addr network paymentCred stakeRef) =
   where
     pl = paymentLeaf paymentCred
     sl = stakeLeaf stakeRef
-    base = pickAddrBase entities pl sl
+    base = hexText (serialiseAddr addr)
 mkAddrEntry _ _ (AddrBootstrap _) =
     error "Cardano.Tx.Graph.Emit.Project: Byron address unexpected in Conway fixture"
 
@@ -1500,64 +1472,6 @@ stakeLeaf = \case
         Just (StakeLeaf StakeKey (hashToBytes h))
     StakeRefBase (ScriptHashObj (ScriptHash h)) ->
         Just (StakeLeaf StakeScript (hashToBytes h))
-
-{- | Pick the bnode base name for an address.
-
-The base must be unique per /address/, not per payment credential —
-two addresses that share a payment credential but differ in their
-stake credential are distinct addresses and must mint distinct
-@\<base\>Addr@ blank-node labels. Otherwise their @cardano:Address@
-declarations coalesce onto one node with conflicting @cardano:bech32@
-and @cardano:hasStakeCredential@ properties.
-
-When an entity in @entities@ covers the payment credential's
-@(leafType, bytes)@ pair, the base starts with the entity's slug
-(so the address bnode becomes @\<slug\>Addr@ — matching the artisan
-@_:aliceAddr@ form when only one stake credential is in play).
-Otherwise the base starts with the raw-bytes credential identifier
-name (@cred_\<role\>_\<full-hex\>@).
-
-A stake-credential suffix (@_s\<role\>\<full-hex\>@) is appended
-when 'StakeReference' is non-null, guaranteeing uniqueness across
-all (payment-cred, stake-cred) pairs.
-
-All forms produce uniform downstream suffixes:
-@\<base\>Addr@, @\<base\>CredPayment@, @\<base\>CredStake@.
--}
-pickAddrBase :: [EntityDecl] -> PaymentLeaf -> Maybe StakeLeaf -> Text
-pickAddrBase _entities pl ml =
-    hexText (plBytes pl) <> stakeSuffix
-  where
-    stakeSuffix =
-        case ml of
-            Nothing -> ""
-            Just (StakeLeaf lt bs) ->
-                "_s" <> rolePrefixText lt <> hexText bs
-
-rolePrefixText :: LeafType -> Text
-rolePrefixText = \case
-    PaymentKey -> "paymentkey"
-    PaymentScript -> "paymentscript"
-    StakeKey -> "stakekey"
-    StakeScript -> "stakescript"
-    AssetClass -> "assetclass"
-    Policy -> "policy"
-    PoolId -> "poolid"
-    DRepKey -> "drepkey"
-    DRepScript -> "drepscript"
-    CommitteeColdKey -> "committeecoldkey"
-    CommitteeColdScript -> "committeecoldscript"
-    CommitteeHotKey -> "committeehotkey"
-    CommitteeHotScript -> "committeehotscript"
-    LtTxId -> "txid"
-    LtGovActionId -> "govactionid"
-    LtDatumHash -> "datum"
-    LtScriptHash -> "script"
-    LtScriptDataHash -> "scriptdata"
-    LtAuxiliaryDataHash -> "auxiliarydata"
-    LtAnchorDataHash -> "anchordata"
-    LtVrfKeyHash -> "vrfkey"
-    LtPoolMetadataHash -> "poolmetadata"
 
 {- | Render a 'ByteString' as a lowercase ASCII hex literal. Used by the
 witness-set walker and shared blueprint-decoded triple emission
@@ -1652,7 +1566,7 @@ emitResolvedInput lookupTbl k txIn base value = do
         ( Triple
             resolvedSubj
             (PIri (vocabCurie TermAtAddress))
-            (OBnode (BnodeName (base <> "Addr")))
+            (OBnode (addrBnode base))
         )
     emitOutputValue
         lookupTbl
@@ -1803,7 +1717,7 @@ emitOutput lookupTbl blueprints txIdBytes k base txOut = do
         ( Triple
             outSubj
             (PIri (vocabCurie TermAtAddress))
-            (OBnode (BnodeName (base <> "Addr")))
+            (OBnode (addrBnode base))
         )
     emitOutputValue lookupTbl (ValueAnchor "output" k) outSubj value
     emitOutputDatum lookupTbl blueprints k outSubj txOut datum
@@ -2231,6 +2145,10 @@ plutusVersionInt = \case
 -- Address decomposition blocks
 ----------------------------------------------------------------------
 
+-- | The address node of one address-decomposition base.
+addrBnode :: Text -> BnodeName
+addrBnode base = SharedBnodeName (base <> "Addr")
+
 {- | Emit triples for an 'AddrEntry' — one address block plus
 its payment credential block plus (optionally) its stake
 credential block.
@@ -2246,10 +2164,9 @@ emitAddrEntry :: LookupTable -> AddrEntry -> Emit ()
 emitAddrEntry
     lookupTbl
     AddrEntry{aeNetwork, aeBnodeBase, aePaymentCred, aeStakeCred, aeBech32} = do
-        let addrBnode = BnodeName (aeBnodeBase <> "Addr")
-            payCredBnode = BnodeName (aeBnodeBase <> "CredPayment")
-            stakeCredBnode = BnodeName (aeBnodeBase <> "CredStake")
-            addrSubj = SBnode addrBnode
+        let addrSubj = SBnode (addrBnode aeBnodeBase)
+            payCredBnode = SharedBnodeName (aeBnodeBase <> "CredPayment")
+            stakeCredBnode = SharedBnodeName (aeBnodeBase <> "CredStake")
             payCredSubj = SBnode payCredBnode
             stakeCredSubj = SBnode stakeCredBnode
         introduce addrSubj $ do
@@ -2749,7 +2666,7 @@ emitResolvedCollateral lookupTbl k txIn base value = do
         ( Triple
             resolvedSubj
             (PIri (vocabCurie TermAtAddress))
-            (OBnode (BnodeName (base <> "Addr")))
+            (OBnode (addrBnode base))
         )
     emitOutputValue
         lookupTbl
@@ -2811,7 +2728,7 @@ emitCollateralReturn lookupTbl blueprints base txOut = do
         ( Triple
             outSubj
             (PIri (vocabCurie TermAtAddress))
-            (OBnode (BnodeName (base <> "Addr")))
+            (OBnode (addrBnode base))
         )
     emitOutputValue
         lookupTbl

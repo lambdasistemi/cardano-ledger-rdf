@@ -55,12 +55,12 @@
 <urn:cardano:tx:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:a0d30b18_input1 ;
+  cardano:hasInput _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_input1 ;
   cardano:hasOutput <urn:cardano:utxo:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9:0> ;
-  cardano:hasMint _:a0d30b18_mint1 ;
+  cardano:hasMint _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_mint1 ;
   cardano:hasFee 0 ;
   cardano:scriptDataHash <urn:cardano:id:ScriptDataHash:61a9c0106f3d796ea63f3be5f9d40bf5d47ad48f14a6ddb8f8e46a983462c8cf> ;
-  cardano:hasRedeemer _:a0d30b18_redeemer1 .
+  cardano:hasRedeemer _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_redeemer1 .
 
 <urn:cardano:id:TxId:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9> a cardano:Identifier ;
   cardano:leafType "TxId" ;
@@ -74,11 +74,11 @@
 # Input 1
 #
 
-_:a0d30b18_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:a0d30b18_inputTxOutRef1 ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000001#0" .
 
-_:a0d30b18_inputTxOutRef1 a cardano:TxOutRef ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000001> ;
   cardano:hasIndex 0 .
 
@@ -92,18 +92,18 @@ _:a0d30b18_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9:0> a cardano:Output ;
   cardano:hasIndex 0 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 4500000 ;
-  cardano:hasAssetValue _:a0d30b18_outputMultiAsset1 .
+  cardano:hasAssetValue _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_outputMultiAsset1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
   cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d" .
 
-_:a0d30b18_outputMultiAsset1 rdf:first _:a0d30b18_assetEntry_output1_1 ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_outputMultiAsset1 rdf:first _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_assetEntry_output1_1 ;
   rdf:rest rdf:nil .
 
-_:a0d30b18_assetEntry_output1_1 a cardano:Asset ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_assetEntry_output1_1 a cardano:Asset ;
   cardano:hasIdentifier <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> ;
   cardano:quantity 1000 .
 
@@ -115,40 +115,40 @@ _:a0d30b18_assetEntry_output1_1 a cardano:Asset ;
   cardano:leafType "AssetClass" ;
   cardano:bytesHex "000000000000000000000000000000000000000000000000000000015553444d" .
 
-_:a0d30b18_mint1 a cardano:Mint ;
-  cardano:mintsAsset _:a0d30b18_asset1 ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_mint1 a cardano:Mint ;
+  cardano:mintsAsset _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_asset1 ;
   cardano:quantity 1000 .
 
-_:a0d30b18_asset1 a cardano:Asset ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_asset1 a cardano:Asset ;
   cardano:hasIdentifier <urn:cardano:id:AssetClass:000000000000000000000000000000000000000000000000000000015553444d> .
 
 #
 # Address decompositions — payment + stake credential per leaf.
 #
 
-_:00000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
+_:6000000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
   cardano:bech32 "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" ;
   cardano:network 0 ;
-  cardano:hasPaymentCredential _:00000000000000000000000000000000000000000000000000000000CredPayment .
+  cardano:hasPaymentCredential _:6000000000000000000000000000000000000000000000000000000000CredPayment .
 
 <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000000> a cardano:Identifier ;
   cardano:leafType "PaymentKey" ;
   cardano:bytesHex "00000000000000000000000000000000000000000000000000000000" .
 
-_:00000000000000000000000000000000000000000000000000000000CredPayment a cardano:PaymentCredential ;
+_:6000000000000000000000000000000000000000000000000000000000CredPayment a cardano:PaymentCredential ;
   cardano:hasIdentifier <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000000> .
 
 #
 # Witness set.
 #
 
-_:a0d30b18_redeemer1 a cardano:Redeemer ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_redeemer1 a cardano:Redeemer ;
   cardano:hasPurpose "Mint" ;
   cardano:hasIndex 0 ;
-  cardano:hasData _:a0d30b18_redeemerData1 ;
-  cardano:hasExUnits _:a0d30b18_exUnits1 .
+  cardano:hasData _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_redeemerData1 ;
+  cardano:hasExUnits _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_exUnits1 .
 
-_:a0d30b18_redeemerData1 a cardano:Datum ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_redeemerData1 a cardano:Datum ;
   cardano:hasHash <urn:cardano:id:DatumHash:923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec> ;
   cardano:hasRawBytes "d87980" .
 
@@ -156,6 +156,6 @@ _:a0d30b18_redeemerData1 a cardano:Datum ;
   cardano:leafType "DatumHash" ;
   cardano:bytesHex "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec" .
 
-_:a0d30b18_exUnits1 a cardano:ExUnits ;
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_exUnits1 a cardano:ExUnits ;
   cardano:memoryUnits 0 ;
   cardano:cpuUnits 0 .

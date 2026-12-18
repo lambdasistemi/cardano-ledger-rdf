@@ -37,7 +37,7 @@ auditors a lattice classifier. Full prose lives in `docs/` and at
 | Path | Purpose |
 |---|---|
 | `app/tx-graph/Main.hs` | **Builds the `cq-rdf` executable** (subparser: `overlay`/`body`/`blueprint`/`shacl`). The same binary also runs as the legacy `tx-graph` when invoked under that name (`getProgName`). |
-| `app/tx-view/Main.hs` | The `tx-view` executable: `--graph FILE\|-`, `--view NAME`, `--out FILE`. |
+| `app/tx-view/Main.hs` | The `tx-view` executable: `--graph FILE\|-`, `--view NAME`, `--tx TXID` (asset-flow), `--out FILE`. |
 | `src/Cardano/Tx/Decode.hs` | Conway tx CBOR decode; `ConwayTx`, `decodeConwayTxInput`, `decodeBech32Address`. |
 | `src/Cardano/Tx/Blueprint.hs` | CIP-57 blueprint JSON parsing; `parseBlueprintJSON`, `resolveBlueprintSchema`. |
 | `src/Cardano/Tx/Graph/Emit.hs` + `Emit/**` | The body walker and RDF emission. Serializers in `Emit/Serialize/{Turtle,JsonLd}.hs`; per-field emitters `Emit/{Certificate,GovAction,NativeScript,Metadatum,Witness}.hs`; typed decode `Emit/Blueprint.hs`; entity slug lookup `Emit/Lookup.hs`; DSL `Emit/{Monad,Triple,Project}.hs`; vocab `Emit/{Vocab,VocabExport}.hs`. |
@@ -121,6 +121,7 @@ cq-rdf shacl --shapes shapes/ --severity warning < package.ttl
 # tx-view: project a canonical Turtle graph
 cq-rdf body --provider koios <txid> | tx-view --graph - --view cli-tree
 tx-view --graph lattice.ttl --view json-ld --out lattice.jsonld
+tx-view --graph lattice.ttl --view asset-flow --tx <txid>   # --tx needed when the graph has several txs
 ```
 
 The canonical lattice pipe (author gate / auditor classifier) is one

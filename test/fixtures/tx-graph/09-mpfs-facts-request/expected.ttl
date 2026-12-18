@@ -56,7 +56,7 @@
 <urn:cardano:tx:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasInput _:99c9ab59_input1 ;
+  cardano:hasInput _:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b_input1 ;
   cardano:hasOutput <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:0> ;
   cardano:hasOutput <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:1> ;
   cardano:hasOutput <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:2> ;
@@ -78,11 +78,11 @@
 # Input 1
 #
 
-_:99c9ab59_input1 a cardano:Input ;
-  cardano:fromTxOutRef _:99c9ab59_inputTxOutRef1 ;
+_:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b_input1 a cardano:Input ;
+  cardano:fromTxOutRef _:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b_inputTxOutRef1 ;
   cardano:txOutRef "0000000000000000000000000000000000000000000000000000000000000001#0" .
 
-_:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
+_:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasTxId <urn:cardano:id:TxId:0000000000000000000000000000000000000000000000000000000000000001> ;
   cardano:hasIndex 0 .
 
@@ -96,7 +96,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:0> a cardano:Output ;
   cardano:hasIndex 0 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -105,7 +105,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:1> a cardano:Output ;
   cardano:hasIndex 1 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -114,7 +114,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:2> a cardano:Output ;
   cardano:hasIndex 2 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -123,7 +123,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:3> a cardano:Output ;
   cardano:hasIndex 3 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -132,7 +132,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:4> a cardano:Output ;
   cardano:hasIndex 4 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -141,7 +141,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:5> a cardano:Output ;
   cardano:hasIndex 5 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -150,7 +150,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:6> a cardano:Output ;
   cardano:hasIndex 6 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -159,7 +159,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:7> a cardano:Output ;
   cardano:hasIndex 7 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -168,7 +168,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:8> a cardano:Output ;
   cardano:hasIndex 8 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -177,7 +177,7 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:9> a cardano:Output ;
   cardano:hasIndex 9 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 1500000 .
 
 #
@@ -186,21 +186,21 @@ _:99c9ab59_inputTxOutRef1 a cardano:TxOutRef ;
 
 <urn:cardano:utxo:99c9ab5906f5099d13ae4cd61803b5f78abaa69272c90731887c09399bda5e1b:10> a cardano:Output ;
   cardano:hasIndex 10 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 19825000 .
 
 #
 # Address decompositions — payment + stake credential per leaf.
 #
 
-_:00000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
+_:6000000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
   cardano:bech32 "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" ;
   cardano:network 0 ;
-  cardano:hasPaymentCredential _:00000000000000000000000000000000000000000000000000000000CredPayment .
+  cardano:hasPaymentCredential _:6000000000000000000000000000000000000000000000000000000000CredPayment .
 
 <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000000> a cardano:Identifier ;
   cardano:leafType "PaymentKey" ;
   cardano:bytesHex "00000000000000000000000000000000000000000000000000000000" .
 
-_:00000000000000000000000000000000000000000000000000000000CredPayment a cardano:PaymentCredential ;
+_:6000000000000000000000000000000000000000000000000000000000CredPayment a cardano:PaymentCredential ;
   cardano:hasIdentifier <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000000> .

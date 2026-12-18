@@ -79,9 +79,10 @@ emits nothing, so a scripts-only auxiliary-data node gains no
 metadatum edges (FR-001 / negative contract).
 -}
 emitMetadataMap :: BnodeName -> Subject -> Map Word64 Metadatum -> Emit ()
-emitMetadataMap (BnodeName auxBase) auxSubj =
+emitMetadataMap aux auxSubj =
     mapM_ emitEntry . Map.toAscList
   where
+    auxBase = unBnodeName aux
     emitEntry :: (Word64, Metadatum) -> Emit ()
     emitEntry (label, value) = do
         let entryName = auxBase <> "_md" <> tShow label
@@ -149,8 +150,8 @@ The wrapper preserves order and arity — every on-chain element
 becomes exactly one wrapper, never merged (FR-003 / SC-002).
 -}
 emitElement :: BnodeName -> Subject -> (Int, Metadatum) -> Emit ()
-emitElement (BnodeName base) listSubj (index, element) = do
-    let elemName = base <> "_l" <> tShow index
+emitElement parent listSubj (index, element) = do
+    let elemName = unBnodeName parent <> "_l" <> tShow index
         elemSubj = SBnode (BnodeName elemName)
     tellTriple
         ( Triple
@@ -182,8 +183,8 @@ key is never assumed to be a string, so an integer- or
 byte-keyed map round-trips faithfully (FR-004).
 -}
 emitMapEntry :: BnodeName -> Subject -> (Int, (Metadatum, Metadatum)) -> Emit ()
-emitMapEntry (BnodeName base) mapSubj (index, (key, value)) = do
-    let entryName = base <> "_e" <> tShow index
+emitMapEntry parent mapSubj (index, (key, value)) = do
+    let entryName = unBnodeName parent <> "_e" <> tShow index
         entrySubj = SBnode (BnodeName entryName)
     tellTriple
         ( Triple

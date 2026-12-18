@@ -24,6 +24,12 @@ module Cardano.Tx.View (
     renderViewName,
     knownViewNames,
 
+    -- * Transaction selection
+    TxIdHex,
+    txIdHexText,
+    parseTxIdHex,
+    AssetFlowRefusal (..),
+
     -- * Errors
     ViewError (..),
     renderViewError,
@@ -32,11 +38,19 @@ module Cardano.Tx.View (
     renderView,
 ) where
 
+import Data.Bifunctor (first)
 import Data.ByteString (ByteString)
 import Data.Text (Text)
 import Data.Text qualified as Text
 
-import Cardano.Tx.View.AssetFlow (renderAssetFlow)
+import Cardano.Tx.View.AssetFlow (
+    AssetFlowRefusal (..),
+    TxIdHex,
+    parseTxIdHex,
+    renderAssetFlowOf,
+    renderAssetFlowRefusal,
+    txIdHexText,
+ )
 import Cardano.Tx.View.CliTree (renderCliTree)
 import Cardano.Tx.View.EntityOccurrences (renderEntityOccurrences)
 import Cardano.Tx.View.JsonLd (renderJsonLd)
@@ -93,6 +107,12 @@ data ViewError
     | -- | The Turtle reader rejected the input graph; carries the
       --   reader's diagnostic.
       TurtleParseError !Text
+    | -- | The @asset-flow@ projection refused the graph or the
+      --   selection.
+      AssetFlowRefused !AssetFlowRefusal
+    | -- | A transaction was named for a view that does not select
+      --   one; carries that view.
+      SelectionNotSupported !ViewName
     deriving stock (Eq, Show)
 
 -- | Render a 'ViewError' as a single-line stderr diagnostic.
@@ -106,6 +126,11 @@ renderViewError = \case
             <> ")"
     TurtleParseError msg ->
         "tx-view: malformed Turtle graph: " <> msg
+    AssetFlowRefused refusal ->
+        "tx-view: " <> renderAssetFlowRefusal refusal
+    SelectionNotSupported view ->
+        "tx-view: --tx applies to --view asset-flow only, not "
+            <> renderViewName view
 
 ----------------------------------------------------------------------
 -- Runner
@@ -115,16 +140,29 @@ renderViewError = \case
 Returns the rendered byte stream on success or a structured
 'ViewError' on failure.
 
-Per FR-008, an empty result is success: when a view's projection
-matches no rows, the returned ByteString is empty.
+Only @asset-flow@ takes a transaction selection; naming one for another
+view is refused rather than ignored.
+
+Per FR-008, an empty result is success for the views that project the
+whole file. @asset-flow@ renders one transaction and refuses a graph
+that does not identify it.
 -}
-renderView :: ViewName -> ByteString -> Either ViewError ByteString
-renderView view bs = do
+renderView ::
+    ViewName ->
+    Maybe TxIdHex ->
+    ByteString ->
+    Either ViewError ByteString
+renderView view selection bs = do
     graph <- case parseTurtle bs of
         Right g -> Right g
         Left err -> Left (TurtleParseError err)
-    pure $ case view of
-        CliTree -> renderCliTree graph
-        AssetFlow -> renderAssetFlow graph
-        EntityOccurrences -> renderEntityOccurrences bs graph
-        JsonLd -> renderJsonLd graph
+    let unselected rendered = case selection of
+            Nothing -> Right rendered
+            Just _ -> Left (SelectionNotSupported view)
+    case view of
+        CliTree -> unselected (renderCliTree graph)
+        AssetFlow ->
+            first AssetFlowRefused (renderAssetFlowOf selection graph)
+        EntityOccurrences ->
+            unselected (renderEntityOccurrences bs graph)
+        JsonLd -> unselected (renderJsonLd graph)

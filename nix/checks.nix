@@ -9,6 +9,7 @@
 , eye
 , cqRdf
 , txGraphCompat
+, consumer
 }:
 let
   lib = pkgs.lib;
@@ -115,6 +116,44 @@ let
       '';
     };
 
+    # A project outside this repository's package set, on the wallet's
+    # pins: it links the two libraries and runs them end to end.
+    consumer = {
+      name = "consumer";
+      runtimeInputs =
+        [ consumer.exe pkgs.coreutils pkgs.diffutils pkgs.findutils ];
+      text = ''
+        # It was built from a source tree holding these packages only.
+        packages="$(cd ${consumer.tree} && find . -name '*.cabal' | sort)"
+        expected=./consumer/tx-rdf-consumer.cabal
+        expected+=$'\n'./tx-rdf-core/tx-rdf-core.cabal
+        expected+=$'\n'./tx-rdf-rules/tx-rdf-rules.cabal
+        if [ "$packages" != "$expected" ]; then
+          echo "unexpected packages in the consumer source: $packages" >&2
+          exit 1
+        fi
+
+        conway=${consumer.conwayVersion}
+        plutus=${consumer.plutusVersion}
+        if [ "$conway" != 1.21.0.0 ]; then
+          echo "solved cardano-ledger-conway $conway, not 1.21.0.0" >&2
+          exit 1
+        fi
+        case "$plutus" in
+          1.60.*) ;;
+          *) echo "solved plutus-core $plutus, not 1.60.x" >&2; exit 1 ;;
+        esac
+
+        cd ${consumer.tree}/consumer
+        transcript="$(mktemp)"
+        tx-rdf-consumer fixtures/tx.cbor.hex shapes \
+          a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711 \
+          >"$transcript"
+        diff -u expected/transcript.txt "$transcript"
+        echo "consumer ran on conway $conway, plutus-core $plutus"
+      '';
+    };
+
     # The suite reads the corpus beside it, the case-study shapes under
     # docs/ and the emitter's golden graphs, so it runs in the source.
     rules-unit = {
@@ -140,6 +179,27 @@ let
         cd ${src}
         python3 tx-rdf-rules/differential/compare.py \
           --rows ${rulesComponents.exes.shacl-differential-rows}/bin/shacl-differential-rows
+      '';
+    };
+
+    # The release scripts over a scratch git history: per-package
+    # versions and bounds, the release branch, the tag and its pin.
+    release-plan = {
+      name = "release-plan";
+      runtimeInputs = [ lintPkgs.haskellPackages.cabal-fmt pkgs.nix ]
+        ++ (with pkgs; [
+          bash
+          coreutils
+          diffutils
+          gawk
+          git
+          gnugrep
+          gnused
+          gnutar
+        ]);
+      text = ''
+        cd ${src}
+        bash test/release/plan-check.sh
       '';
     };
 

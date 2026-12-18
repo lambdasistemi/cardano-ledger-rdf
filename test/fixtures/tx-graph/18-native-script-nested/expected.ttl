@@ -33,21 +33,21 @@
 
 <urn:cardano:utxo:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e:0> a cardano:Output ;
   cardano:hasIndex 0 ;
-  cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 2000000 ;
-  cardano:hasReferenceScript _:6fc68910_outputRefScript1 .
+  cardano:hasReferenceScript _:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1 .
 
 <urn:cardano:id:ScriptHash:2afd536b27d8f544c624c5b119984c98f44798d2c6ba12cdda5495a4> a cardano:Identifier ;
   cardano:leafType "ScriptHash" ;
   cardano:bytesHex "2afd536b27d8f544c624c5b119984c98f44798d2c6ba12cdda5495a4" .
 
-_:6fc68910_outputRefScript1 a cardano:NativeScript ;
+_:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1 a cardano:NativeScript ;
   a cardano:ScriptAll ;
-  cardano:hasChild _:6fc68910_outputRefScript1_c1 ;
-  cardano:hasChild _:6fc68910_outputRefScript1_c2 ;
+  cardano:hasChild _:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c1 ;
+  cardano:hasChild _:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2 ;
   cardano:hasHash <urn:cardano:id:ScriptHash:2afd536b27d8f544c624c5b119984c98f44798d2c6ba12cdda5495a4> .
 
-_:6fc68910_outputRefScript1_c1 a cardano:NativeScript ;
+_:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c1 a cardano:NativeScript ;
   a cardano:ScriptPubkey ;
   cardano:requiresSigner <urn:cardano:id:PaymentKey:11111111111111111111111111111111111111111111111111111111> .
 
@@ -55,14 +55,14 @@ _:6fc68910_outputRefScript1_c1 a cardano:NativeScript ;
   cardano:leafType "PaymentKey" ;
   cardano:bytesHex "11111111111111111111111111111111111111111111111111111111" .
 
-_:6fc68910_outputRefScript1_c2 a cardano:NativeScript ;
+_:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2 a cardano:NativeScript ;
   a cardano:ScriptNofK ;
   cardano:requiredCount 2 ;
-  cardano:hasChild _:6fc68910_outputRefScript1_c2_c1 ;
-  cardano:hasChild _:6fc68910_outputRefScript1_c2_c2 ;
-  cardano:hasChild _:6fc68910_outputRefScript1_c2_c3 .
+  cardano:hasChild _:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c1 ;
+  cardano:hasChild _:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c2 ;
+  cardano:hasChild _:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c3 .
 
-_:6fc68910_outputRefScript1_c2_c1 a cardano:NativeScript ;
+_:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c1 a cardano:NativeScript ;
   a cardano:ScriptPubkey ;
   cardano:requiresSigner <urn:cardano:id:PaymentKey:22222222222222222222222222222222222222222222222222222222> .
 
@@ -70,7 +70,7 @@ _:6fc68910_outputRefScript1_c2_c1 a cardano:NativeScript ;
   cardano:leafType "PaymentKey" ;
   cardano:bytesHex "22222222222222222222222222222222222222222222222222222222" .
 
-_:6fc68910_outputRefScript1_c2_c2 a cardano:NativeScript ;
+_:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c2 a cardano:NativeScript ;
   a cardano:ScriptPubkey ;
   cardano:requiresSigner <urn:cardano:id:PaymentKey:33333333333333333333333333333333333333333333333333333333> .
 
@@ -78,12 +78,12 @@ _:6fc68910_outputRefScript1_c2_c2 a cardano:NativeScript ;
   cardano:leafType "PaymentKey" ;
   cardano:bytesHex "33333333333333333333333333333333333333333333333333333333" .
 
-_:6fc68910_outputRefScript1_c2_c3 a cardano:NativeScript ;
+_:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c3 a cardano:NativeScript ;
   a cardano:ScriptAny ;
-  cardano:hasChild _:6fc68910_outputRefScript1_c2_c3_c1 ;
-  cardano:hasChild _:6fc68910_outputRefScript1_c2_c3_c2 .
+  cardano:hasChild _:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c3_c1 ;
+  cardano:hasChild _:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c3_c2 .
 
-_:6fc68910_outputRefScript1_c2_c3_c1 a cardano:NativeScript ;
+_:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c3_c1 a cardano:NativeScript ;
   a cardano:ScriptPubkey ;
   cardano:requiresSigner <urn:cardano:id:PaymentKey:44444444444444444444444444444444444444444444444444444444> .
 
@@ -91,7 +91,7 @@ _:6fc68910_outputRefScript1_c2_c3_c1 a cardano:NativeScript ;
   cardano:leafType "PaymentKey" ;
   cardano:bytesHex "44444444444444444444444444444444444444444444444444444444" .
 
-_:6fc68910_outputRefScript1_c2_c3_c2 a cardano:NativeScript ;
+_:6fc689107476b208b84835b93c66d97919d5ca1da8d4496332e5bbc377ae5f9e_outputRefScript1_c2_c3_c2 a cardano:NativeScript ;
   a cardano:ScriptPubkey ;
   cardano:requiresSigner <urn:cardano:id:PaymentKey:55555555555555555555555555555555555555555555555555555555> .
 
@@ -103,14 +103,14 @@ _:6fc68910_outputRefScript1_c2_c3_c2 a cardano:NativeScript ;
 # Address decompositions — payment + stake credential per leaf.
 #
 
-_:00000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
+_:6000000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
   cardano:bech32 "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" ;
   cardano:network 0 ;
-  cardano:hasPaymentCredential _:00000000000000000000000000000000000000000000000000000000CredPayment .
+  cardano:hasPaymentCredential _:6000000000000000000000000000000000000000000000000000000000CredPayment .
 
 <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000000> a cardano:Identifier ;
   cardano:leafType "PaymentKey" ;
   cardano:bytesHex "00000000000000000000000000000000000000000000000000000000" .
 
-_:00000000000000000000000000000000000000000000000000000000CredPayment a cardano:PaymentCredential ;
+_:6000000000000000000000000000000000000000000000000000000000CredPayment a cardano:PaymentCredential ;
   cardano:hasIdentifier <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000000> .

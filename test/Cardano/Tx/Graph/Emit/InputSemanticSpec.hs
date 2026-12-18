@@ -180,7 +180,7 @@ those carry @hasTxId@ + @hasIndex@, not @fromTxOutRef@.
 -}
 isInputSubject :: Subject -> Bool
 isInputSubject = \case
-    SBnode (BnodeName name) ->
+    SBnode (unBnodeName -> name) ->
         let stem = unscopedBnodeStem name
          in isInputPositionStem stem
     _ -> False

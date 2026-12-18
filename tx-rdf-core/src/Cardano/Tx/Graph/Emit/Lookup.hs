@@ -62,16 +62,22 @@ import Cardano.Tx.Graph.Rules.Load.Types (
     LeafType (..),
  )
 
-{- | A blank-node local name. The wrapped 'Text' is the bare
-local part — e.g. @"alice_paymentKey"@ or
-@"cred_paymentkey_8bd03209d227956a"@; the @_:@ sigil is added by
-the serializer (T005) at emit time.
+{- | A blank-node local name, tagged with the family the emitter minted
+it in. The wrapped 'Text' is the bare local part — e.g.
+@"alice_paymentKey"@ or @"cred_paymentkey_8bd03209d227956a"@; the
+@_:@ sigil is added by the serializer (T005) at emit time.
 
-A newtype (rather than a 'Text' alias) so the type system
-distinguishes a bnode name from arbitrary text values that flow
-through the emitter.
+The constructor, never the spelling, decides how a serializer scopes
+the name: labels carry text taken from transaction data, such as
+decoded datum field titles, so no spelling can be trusted to mean
+anything.
 -}
-newtype BnodeName = BnodeName {unBnodeName :: Text}
+data BnodeName
+    = -- | A name that is unique only within one transaction body.
+      BnodeName {unBnodeName :: Text}
+    | -- | A name derived from what it labels, meant to be equal across
+      -- transactions.
+      SharedBnodeName {unBnodeName :: Text}
     deriving stock (Eq, Ord, Show)
 
 {- | The identifier resolution table. Built once at the start of
@@ -188,7 +194,7 @@ when a new variant is added.
 -}
 rawBytesBnodeName :: LeafType -> ByteString -> BnodeName
 rawBytesBnodeName lt bytes =
-    BnodeName $
+    SharedBnodeName $
         familyPrefix lt
             <> "_"
             <> rolePrefix lt
@@ -204,7 +210,7 @@ canonical token is not pure hex. This is currently used for
 -}
 rawTextBnodeName :: LeafType -> Text -> BnodeName
 rawTextBnodeName lt token =
-    BnodeName $
+    SharedBnodeName $
         familyPrefix lt
             <> "_"
             <> rolePrefix lt

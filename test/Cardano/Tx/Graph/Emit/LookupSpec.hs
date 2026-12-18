@@ -75,7 +75,7 @@ spec = describe "Cardano.Tx.Graph.Emit.Lookup (T004)" $ do
     it "raw-bytes-named: unknown bytes project to cred_<role>_<full-hex>" $ do
         let bytes = unsafeHex unknownHex
         rawBytesBnodeName PaymentKey bytes
-            `shouldBe` BnodeName ("cred_paymentkey_" <> Text.pack unknownHex)
+            `shouldBe` SharedBnodeName ("cred_paymentkey_" <> Text.pack unknownHex)
 
     it "shared-identity: first entity wins; both lookups agree" $ do
         let sharedHex =

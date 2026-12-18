@@ -59,7 +59,7 @@ spec =
 ----------------------------------------------------------------------
 
 withTree :: (String -> IO ()) -> IO ()
-withTree k = case renderView CliTree jointGraph of
+withTree k = case renderView CliTree Nothing jointGraph of
     Left err -> expectationFailure ("unexpected parse error: " <> show err)
     Right out -> k (BS8.unpack out)
 

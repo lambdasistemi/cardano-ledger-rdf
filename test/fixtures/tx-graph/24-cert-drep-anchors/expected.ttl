@@ -20,9 +20,9 @@
 <urn:cardano:tx:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4> a cardano:Transaction ;
   cardano:hasTxId <urn:cardano:id:TxId:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4> ;
   cardano:isValid "true"^^xsd:boolean ;
-  cardano:hasCertificate _:aad743a0_cert1 ;
-  cardano:hasCertificate _:aad743a0_cert2 ;
-  cardano:hasCertificate _:aad743a0_cert3 ;
+  cardano:hasCertificate _:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert1 ;
+  cardano:hasCertificate _:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert2 ;
+  cardano:hasCertificate _:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert3 ;
   cardano:hasFee 0 .
 
 <urn:cardano:id:TxId:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4> a cardano:Identifier ;
@@ -33,11 +33,11 @@
 # Certificate 1
 #
 
-_:aad743a0_cert1 a cardano:Certificate ;
+_:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert1 a cardano:Certificate ;
   a cardano:RegDRep ;
   cardano:hasDRepCredential <urn:cardano:id:DRepKey:44444444444444444444444444444444444444444444444444444444> ;
   cardano:hasDeposit 500000000 ;
-  cardano:hasAnchor _:aad743a0_cert1Anchor .
+  cardano:hasAnchor _:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert1Anchor .
 
 <urn:cardano:id:DRepKey:44444444444444444444444444444444444444444444444444444444> a cardano:Identifier ;
   cardano:leafType "DRepKey" ;
@@ -47,7 +47,7 @@ _:aad743a0_cert1 a cardano:Certificate ;
   cardano:leafType "AnchorDataHash" ;
   cardano:bytesHex "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" .
 
-_:aad743a0_cert1Anchor a cardano:Anchor ;
+_:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert1Anchor a cardano:Anchor ;
   cardano:anchorUrl "https://example.invalid/drep-registration" ;
   cardano:anchorHash <urn:cardano:id:AnchorDataHash:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa> .
 
@@ -55,7 +55,7 @@ _:aad743a0_cert1Anchor a cardano:Anchor ;
 # Certificate 2
 #
 
-_:aad743a0_cert2 a cardano:Certificate ;
+_:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert2 a cardano:Certificate ;
   a cardano:UnRegDRep ;
   cardano:hasDRepCredential <urn:cardano:id:DRepKey:44444444444444444444444444444444444444444444444444444444> ;
   cardano:hasDeposit 500000000 .
@@ -68,10 +68,10 @@ _:aad743a0_cert2 a cardano:Certificate ;
 # Certificate 3
 #
 
-_:aad743a0_cert3 a cardano:Certificate ;
+_:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert3 a cardano:Certificate ;
   a cardano:UpdateDRep ;
   cardano:hasDRepCredential <urn:cardano:id:DRepKey:44444444444444444444444444444444444444444444444444444444> ;
-  cardano:hasAnchor _:aad743a0_cert3Anchor .
+  cardano:hasAnchor _:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert3Anchor .
 
 <urn:cardano:id:DRepKey:44444444444444444444444444444444444444444444444444444444> a cardano:Identifier ;
   cardano:leafType "DRepKey" ;
@@ -81,6 +81,6 @@ _:aad743a0_cert3 a cardano:Certificate ;
   cardano:leafType "AnchorDataHash" ;
   cardano:bytesHex "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" .
 
-_:aad743a0_cert3Anchor a cardano:Anchor ;
+_:aad743a0366dfdb0824be1de5409dfdd0df29329757ad28a01b26c9bc8434bb4_cert3Anchor a cardano:Anchor ;
   cardano:anchorUrl "https://example.invalid/drep-update" ;
   cardano:anchorHash <urn:cardano:id:AnchorDataHash:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb> .

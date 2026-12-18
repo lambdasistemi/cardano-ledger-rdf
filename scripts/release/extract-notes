@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
+# Release notes for a version or tag: its CHANGELOG section and the stanza
+# that pins the libraries at its tag.
 set -euo pipefail
+
+# shellcheck source=scripts/release/packages.sh
+source "$(dirname "${BASH_SOURCE[0]}")/packages.sh"
 
 version_or_tag="${1:-}"
 if [[ -z "$version_or_tag" ]]; then
@@ -9,27 +14,9 @@ fi
 version="${version_or_tag#refs/tags/}"
 version="${version#v}"
 
-found=0
-in_section=0
+section="$(changelog_section "$version")"
+# Assigned on its own so a failure stops the notes.
+stanza="$(scripts/release/pin-stanza "v$version")"
 
-while IFS= read -r line || [[ -n "$line" ]]; do
-  if [[ "$line" == "## [$version]"* ]] \
-    || [[ "$line" == "## $version" ]] \
-    || [[ "$line" == "## $version "* ]]; then
-    found=1
-    in_section=1
-    continue
-  fi
-
-  if [[ "$in_section" == "1" && "$line" == "## "* ]]; then
-    break
-  fi
-
-  if [[ "$in_section" == "1" ]]; then
-    printf '%s\n' "$line"
-  fi
-done <CHANGELOG.md
-
-if [[ "$found" != "1" ]]; then
-  exit 1
-fi
+printf '%s\n\n### Pin this release\n\n```cabal\n%s\n```\n' \
+  "$section" "$stanza"

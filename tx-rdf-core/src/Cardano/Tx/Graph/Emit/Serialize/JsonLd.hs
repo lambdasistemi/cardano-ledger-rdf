@@ -192,7 +192,7 @@ typeValuesToJson = \case
 renderTypeText :: Object -> Text
 renderTypeText = \case
     OIri t -> t
-    OBnode (BnodeName n) -> "_:" <> n
+    OBnode n -> "_:" <> unBnodeName n
     OStringLit s -> s
     OIntLit i -> Text.pack (show i)
     OBoolLit b -> if b then "true" else "false"
@@ -212,10 +212,10 @@ JSON strings; integer literals stay JSON numbers.
 -}
 objectToJson :: Object -> Value
 objectToJson = \case
-    OBnode (BnodeName n) ->
+    OBnode n ->
         Object $
             KeyMap.fromList
-                [(Key.fromText "@id", String ("_:" <> n))]
+                [(Key.fromText "@id", String ("_:" <> unBnodeName n))]
     OIri t ->
         Object $
             KeyMap.fromList
@@ -230,7 +230,7 @@ objectToJson = \case
 
 renderSubjectText :: Subject -> Text
 renderSubjectText = \case
-    SBnode (BnodeName n) -> "_:" <> n
+    SBnode n -> "_:" <> unBnodeName n
     SIri t -> t
 
 ----------------------------------------------------------------------

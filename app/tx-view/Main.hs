@@ -13,7 +13,10 @@ CLI surface (#51, locked by spec FR-002; stdin added in #61):
 * @--graph -@ — read the canonical Turtle graph from stdin, so the
   pipeline @tx-graph ... | tx-view --view cli-tree@ works without a
   temporary file. Mirrors how @tx-graph@ treats @-@ on its input.
-* @--view NAME@ — one of @cli-tree@; defaults to @cli-tree@.
+* @--view NAME@ — one of @cli-tree@, @asset-flow@,
+  @entity-occurrences@ or @json-ld@; defaults to @cli-tree@.
+* @--tx TXID@ — with @--view asset-flow@, the transaction to render;
+  required when the graph holds more than one.
 * @--out FILE@ — output destination; defaults to stdout.
 
 Exit codes:
@@ -52,6 +55,8 @@ import System.IO (hPutStrLn, stderr, stdin, stdout)
 
 import Cardano.Tx.View (
     ViewError (..),
+    knownViewNames,
+    parseTxIdHex,
     parseViewName,
     renderView,
     renderViewError,
@@ -64,6 +69,7 @@ import Cardano.Tx.View (
 data Options = Options
     { optGraph :: !(Maybe FilePath)
     , optView :: !String
+    , optTx :: !(Maybe String)
     , optOut :: !(Maybe FilePath)
     }
 
@@ -87,7 +93,18 @@ optionsParser =
                 <> metavar "NAME"
                 <> value "cli-tree"
                 <> showDefault
-                <> help "Packaged view name (currently: cli-tree)."
+                <> help ("Packaged view: " <> knownViews <> ".")
+            )
+        <*> optional
+            ( strOption
+                ( long "tx"
+                    <> metavar "TXID"
+                    <> help
+                        ( "The transaction asset-flow renders, as 64 "
+                            <> "hex digits. Required when the graph holds "
+                            <> "more than one."
+                        )
+                )
             )
         <*> optional
             ( strOption
@@ -96,6 +113,10 @@ optionsParser =
                     <> help "Output destination (default: stdout)."
                 )
             )
+
+-- | The view names, for the @--view@ help text.
+knownViews :: String
+knownViews = Text.unpack (Text.intercalate ", " knownViewNames)
 
 optionsInfo :: ParserInfo Options
 optionsInfo =
@@ -124,8 +145,11 @@ main = do
     view <- case parseViewName (optView opts) of
         Right v -> pure v
         Left err -> exitOnViewError err
+    selection <- case traverse (parseTxIdHex . Text.pack) (optTx opts) of
+        Right txid -> pure txid
+        Left refusal -> exitOnViewError (AssetFlowRefused refusal)
     bs <- readGraphSource (optGraph opts)
-    case renderView view bs of
+    case renderView view selection bs of
         Left err -> exitOnViewError err
         Right out -> writeOutput (optOut opts) out
 
@@ -149,8 +173,10 @@ readGraphSource = \case
         -- wanting stdin pass `--graph -` explicitly.
         hPutStrLn stderr $
             unlines
-                [ "Usage: tx-view --graph FILE [--view NAME] [--out FILE]"
-                , "       tx-view --graph - [--view NAME] [--out FILE]"
+                [ "Usage: tx-view --graph FILE [--view NAME] [--tx TXID] [--out FILE]"
+                , "       tx-view --graph - [--view NAME] [--tx TXID] [--out FILE]"
+                , ""
+                , "asset-flow takes --tx TXID to name the transaction."
                 , ""
                 , "Loads a canonical Turtle graph file (the kind"
                 , "tx-graph emits) and projects it through a named"
