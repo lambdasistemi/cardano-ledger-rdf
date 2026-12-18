@@ -77,6 +77,19 @@ jobs:
       - name: Lint
         run: nix run --quiet .#lint
 
+  core-purity:
+    name: CI tx-rdf-core purity
+    needs: build-gate
+    runs-on: nixos
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/cachix-action@v17
+        with:
+          name: paolino
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: tx-rdf-core has no filesystem dependency
+        run: nix develop --quiet -c python3 scripts/check-tx-rdf-core-deps.py
+
   aarch64-eval:
     name: aarch64-linux evaluates (GHC cached)
     runs-on: ubuntu-24.04-arm

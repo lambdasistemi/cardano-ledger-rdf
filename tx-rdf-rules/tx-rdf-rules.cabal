@@ -57,6 +57,7 @@ library
   import:          warnings
   hs-source-dirs:  src
   exposed-modules:
+    Cardano.Tx.Package.Tree
     Cardano.Tx.Shacl
     Cardano.Tx.Shacl.Bounds
     Cardano.Tx.Shacl.Rdf
@@ -83,6 +84,7 @@ library
     , filepath    >=1.4  && <1.6
     , megaparsec  >=9.5  && <10
     , text        >=2.1  && <2.2
+    , unix        >=2.8  && <2.9
 
 test-suite rules-tests
   import:         warnings

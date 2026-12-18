@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "name": "wallet-order-watch",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": ["overlay", "typed-datums"],
+  "overlay": "overlay/operator.ttl",
+  "blueprints": [
+    {
+      "script": "07070707070707070707070707070707070707070707070707070707",
+      "file": "blueprints/order.cip57.json"
+    }
+  ],
+  "rules": [
+    {
+      "file": "rules/payment-minimum.shacl.ttl",
+      "examples": {
+        "violating": [{ "transaction": "examples/payment-minimum/small.hex" }],
+        "satisfying": [{ "transaction": "examples/payment-minimum/large.hex" }]
+      }
+    }
+  ]
+}

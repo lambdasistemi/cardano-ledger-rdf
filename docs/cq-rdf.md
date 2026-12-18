@@ -161,6 +161,9 @@ the file and the construct); when the data graph is not readable Turtle; or
 when a limit is passed: 16 MiB of input, a nesting depth of 64, 10 000
 results, 10 000 000 evaluation steps.
 
+Rules, overlay, blueprints and examples can be published together as a
+[rule set package](rule-set-package.md), pinned by its identity.
+
 ### Supported shapes
 
 A shape has `sh:targetSubjectsOf` targets and `sh:sparql` constraints whose

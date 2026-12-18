@@ -1,0 +1,3 @@
+2eb47f894f90a264b510abbc6a5cf5b8893bc653bb58dc442da3782c88f71ffe  rules/payment-minimum.shacl.ttl
+d4267f4448a0633183b7e7a5b33fd395b86ad5304b2100a7f5923dcdb7ffa808  overlay/operator.ttl
+5a28efd74bdb47a0bed3965db32147c034b7ef7ea543e025411e2b26790ef300  blueprints/order.cip57.json

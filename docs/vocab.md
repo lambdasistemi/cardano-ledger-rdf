@@ -57,6 +57,12 @@ PREFIX line. Case-study `overlay.yaml` files opt in to the treasury
 namespace via an `imports: [treasury]` block; predicates from
 non-imported ontologies fail the YAML parser with a clear error.
 
+## Versions in use
+
+The emitter declares the ontology versions it supports in one value. A
+[rule set package](rule-set-package.md) binds its rules to one of them by the
+ontology IRI and its `owl:versionInfo`; any other pair is refused.
+
 ## Validation
 
 A local validation gate ([#40](https://github.com/lambdasistemi/cardano-ledger-rdf/issues/40),
