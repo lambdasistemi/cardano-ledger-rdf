@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## [0.5.1.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.5.0.0...v0.5.1.0) (2026-12-18)
+
+### Packages
+
+* cardano-ledger-rdf 0.5.1.0
+* tx-rdf-core 0.5.1.0
+* tx-rdf-rules 0.4.2.0
+
+### Features
+
+* rule set package version 1, its specification and loader ([c7ab2c6](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/c7ab2c6944b37d3f6682cc22738f8f20dc333747))
+* cq-rdf reads rule set packages (shacl --rules, rules check, rules id) ([e3c3c0c](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/e3c3c0c7ffe8b8b42c97198748daa65c723660fc))
+
 ## [0.5.0.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.4.0.0...v0.5.0.0) (2026-12-18)
 
 ### Packages
