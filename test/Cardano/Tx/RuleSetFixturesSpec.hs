@@ -18,9 +18,9 @@ import System.Environment (lookupEnv)
 import System.FilePath (takeDirectory, (</>))
 import Test.Hspec (Spec, describe, it, runIO, shouldBe)
 
-import Fixtures.RuleSet.Support (packagesRoot)
 import Fixtures.RuleSet.Transactions (
     ExampleFile (..),
+    caseStudyFiles,
     encodeExample,
     exampleFiles,
  )
@@ -28,9 +28,9 @@ import Fixtures.RuleSet.Transactions (
 spec :: Spec
 spec = describe "rule set fixture transactions" $ do
     write <- runIO (lookupEnv "RULE_SET_FIXTURES_WRITE")
-    forM_ exampleFiles $ \example -> do
+    forM_ (exampleFiles <> caseStudyFiles) $ \example -> do
         let path =
-                packagesRoot
+                exampleFileRoot example
                     </> exampleFilePackage example
                     </> exampleFilePath example
             bytes =

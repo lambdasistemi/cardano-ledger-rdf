@@ -24,6 +24,6 @@ specs (`CQ_RDF_EXE`), and by the case-study CI check on the built binary.
 1. `shacl-rules-option` + `shapes-deprecated-one-release` + `identity-pin-option`
 2. `rules-check-command` + `rules-id-command` + `one-loader`
 3. `case-study-package` + `case-study-semantics-kept` + `case-study-in-ci`
-   (attested-disbursement part parked on Q-001)
+   (attested-disbursement stays in `shapes/` as an overlay check, ruling A-001)
 4. `docs-pin-workflow`
 5. `release-notes` (final commit subject)

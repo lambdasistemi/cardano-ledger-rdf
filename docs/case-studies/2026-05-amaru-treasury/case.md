@@ -30,15 +30,18 @@ and [Q11 self-swap validation](queries/q11-self-swap-validation.md).
 
 ## Invariants
 
-The operator ships SHACL shapes that turn the human-readable
-invariants into machine-checked gates. `cq-rdf shacl --shapes
-shapes/` runs every shape against the typed lattice and exits
-non-zero on any violation. Two shapes ship today; the directory
-is meant to grow as new invariants are added.
+The operator ships rules that turn the human-readable invariants into
+machine-checked gates. The transaction invariant is a rule of the
+[rule set package](rule-set/rule-set.json); `cq-rdf rules check
+rule-set` checks it against its example transactions, and
+`cq-rdf shacl --rules rule-set` runs it against the typed lattice and
+exits non-zero on any violation. `attested-disbursement` is not in the
+package: it judges the operator's overlay, not a transaction, so it
+stays a shape file run with `cq-rdf shacl --shapes shapes/`.
 
-| Shape | Invariant |
+| Rule or shape | Invariant |
 |---|---|
-| [`shapes/self-swap.shacl.ttl`](shapes/self-swap.shacl.ttl) | Every operator-issued Sundae OrderDatum routes back to `network_compliance`. Machine form of [Q11](queries/q11-self-swap-validation.md). |
+| [`rule-set/rules/self-swap.shacl.ttl`](rule-set/rules/self-swap.shacl.ttl) | Every operator-issued Sundae OrderDatum routes back to `network_compliance`. Machine form of [Q11](queries/q11-self-swap-validation.md). |
 | [`shapes/attested-disbursement.shacl.ttl`](shapes/attested-disbursement.shacl.ttl) | Every `treasury:OffChainEntity` with `treasury:paidVia` has at least one `treasury:Attestation` linked. |
 
 See [`shapes/README.md`](shapes/README.md) for the reproduce pipe.
@@ -53,10 +56,10 @@ flowchart LR
   kc -->|body TTL| join
   overlay[("overlay.yaml<br/>entities + attestations<br/>(imports: treasury)")] --> ov
   ov["cq-rdf overlay<br/>(YAML → overlay TTL)"] -->|overlay TTL| join
-  bp[("blueprints/<br/>sundae-order-typed.cip57.json")] --> bpass
+  bp[("rule-set/blueprints/<br/>sundae-order-typed.cip57.json")] --> bpass
   join["cat overlay.ttl bodies.ttl"] -->|TTL| bpass
   bpass["cq-rdf blueprint<br/>(typed-decode pass)"] -->|package.ttl| lattice
-  shapes[("shapes/<br/>self-swap + attested-disbursement")] --> shacl
+  shapes[("rule-set/ (self-swap)<br/>shapes/ (attested-disbursement)")] --> shacl
   lattice --> shacl["cq-rdf shacl<br/>(invariant validation, exits 0 on conform)"]
   subgraph lattice["101-tx typed lattice (package.ttl)"]
     direction LR
@@ -99,10 +102,12 @@ summary, from this directory:
 
 ```bash
 cq-rdf overlay --in overlay.yaml > overlay.ttl
-xargs -P8 -n1 cq-rdf body --provider blockfrost < selections.txt > bodies.ttl
+xargs -P8 -n1 cq-rdf body --provider blockfrost --token "$BLOCKFROST_PROJECT_ID" \
+  < selections.txt > bodies.ttl
 cat overlay.ttl bodies.ttl \
-  | cq-rdf blueprint --blueprints blueprints/ \
+  | cq-rdf blueprint --blueprints rule-set/blueprints/ \
   > package.ttl
+cq-rdf shacl --rules rule-set < package.ttl
 cq-rdf shacl --shapes shapes/ < package.ttl
 
 # Then save any query page's SPARQL block as qN.rq and run it:
@@ -226,7 +231,7 @@ What still doesn't land:
   the `MultisigScript` recursive subtree degraded to opaque
   `Data`) decodes the datum's named fields — including
   `destination.address.payment_credential`. The
-  [`shapes/self-swap.shacl.ttl`](shapes/self-swap.shacl.ttl) shape
+  [`rule-set/rules/self-swap.shacl.ttl`](rule-set/rules/self-swap.shacl.ttl) rule
   uses that typed path to enforce the self-swap invariant on every
   operator-issued order. See
   [Q11](queries/q11-self-swap-validation.md) for the explanatory

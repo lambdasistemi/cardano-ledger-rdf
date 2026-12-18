@@ -17,11 +17,17 @@ module Fixtures.RuleSet.Transactions (
     ExampleFile (..),
     Encoding (..),
     exampleFiles,
+    caseStudyFiles,
+    caseStudyRoot,
+    caseStudyPackage,
     encodeExample,
     orderScriptHashHex,
     byronProducer,
     byronSpender,
     byronCollateralSpender,
+    twoRulesViolated,
+    networkComplianceHashHex,
+    sundaeOrderScriptHashHex,
 ) where
 
 import Data.Aeson ((.=))
@@ -59,6 +65,7 @@ import PlutusCore.Data qualified as PLC
 import Cardano.Tx.Build (collateral, output, spend)
 import Cardano.Tx.Decode (ConwayTx)
 
+import Fixtures.RuleSet.Support (packagesRoot)
 import Fixtures.TxGraph.Helpers (TxBuilder (..), mkTx, stubTxIn)
 
 -- | How a transaction file is written.
@@ -68,9 +75,12 @@ data Encoding = RawCbor | CborHex | Envelope
 -- | One transaction file of a fixture package.
 data ExampleFile = ExampleFile
     { exampleFilePackage :: FilePath
-    -- ^ the package directory under @packages@
+    -- ^ the package directory under the root
     , exampleFilePath :: FilePath
     -- ^ the path inside the package
+    , exampleFileRoot :: FilePath
+    -- ^ the directory holding the package directory: the fixture packages,
+    -- or the case study folder
     , exampleFileEncoding :: Encoding
     , exampleFileTx :: ConwayTx
     }
@@ -213,7 +223,7 @@ walletFiles =
     ]
 
 file :: FilePath -> FilePath -> Encoding -> ConwayTx -> ExampleFile
-file = ExampleFile
+file package path = ExampleFile package path packagesRoot
 
 {- | An address of the Byron era, built from its CBOR: the tagged payload
 (root, no attributes, type zero) and the CRC-32 of that payload.
@@ -264,3 +274,110 @@ byronCollateralSpender =
         mapM_ spend [stubTxIn 22]
         mapM_ collateral [firstOutputOf byronProducer]
         mapM_ output [pay 1 1_500_000]
+
+{- | A transaction on which two rules of the @payments@ package fire at
+once: the order script is paid less than ten ada.
+-}
+twoRulesViolated :: ConwayTx
+twoRulesViolated =
+    transaction [stubTxIn 41] [payScript 5_000_000, pay 2 50_000_000]
+
+-- ----------------------------------------------------------------
+-- The Amaru treasury case study
+-- ----------------------------------------------------------------
+
+-- | The folder of the case study, and the package inside it.
+caseStudyRoot, caseStudyPackage :: FilePath
+caseStudyRoot = "docs/case-studies/2026-05-amaru-treasury"
+caseStudyPackage = "rule-set"
+
+-- | The script hash of the treasury's network_compliance scope.
+networkComplianceHashHex :: String
+networkComplianceHashHex =
+    "32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d"
+
+-- | The script hash of the Sundae order contract.
+sundaeOrderScriptHashHex :: String
+sundaeOrderScriptHashHex =
+    "fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077"
+
+scriptHashFromHex :: String -> ScriptHash
+scriptHashFromHex = ScriptHash . fromJust . hashFromStringAsHex
+
+scriptAddress :: String -> Addr
+scriptAddress hex =
+    Addr Testnet (ScriptHashObj (scriptHashFromHex hex)) StakeRefNull
+
+-- | A payment to an address with no datum.
+payAt :: Addr -> Integer -> TxOut ConwayEra
+payAt addr lovelace =
+    mkBasicTxOut addr (MaryValue (Coin lovelace) (MultiAsset mempty))
+
+{- | A Sundae order that sends its result to the given credential: the
+datum of the contract's blueprint, with a fixed destination.
+-}
+sundaeOrder :: PLC.Data -> TxOut ConwayEra
+sundaeOrder destination =
+    payAt (scriptAddress sundaeOrderScriptHashHex) 20_000_000
+        & datumTxOutL .~ mkInlineDatum datum
+  where
+    bytes = PLC.B . either error id . Base16.decode . BS8.pack
+    datum =
+        PLC.Constr
+            0
+            [ PLC.Constr 1 []
+            , PLC.Constr 0 [bytes (replicate 56 '1')]
+            , PLC.I 2_500_000
+            , PLC.Constr 0 [PLC.Constr 0 [destination, PLC.Constr 1 []], PLC.Constr 0 []]
+            , PLC.Constr
+                1
+                [ PLC.List [PLC.B BS.empty, PLC.B BS.empty, PLC.I 10_000_000]
+                , PLC.List [PLC.B (BS.replicate 28 0x33), PLC.B (BS8.pack "TOKEN"), PLC.I 1]
+                ]
+            , PLC.Constr 0 []
+            ]
+
+-- | A script credential, as the blueprint's @Address@ holds it.
+scriptCredential :: String -> PLC.Data
+scriptCredential hex =
+    PLC.Constr 1 [PLC.B (either error id (Base16.decode (BS8.pack hex)))]
+
+-- | A verification key credential, as the blueprint's @Address@ holds it.
+keyCredential :: String -> PLC.Data
+keyCredential hex =
+    PLC.Constr 0 [PLC.B (either error id (Base16.decode (BS8.pack hex)))]
+
+-- | A transaction that spends the first output of a producer and pays an order.
+orderFrom :: ConwayTx -> PLC.Data -> ConwayTx
+orderFrom producer destination =
+    transaction [firstOutputOf producer] [sundaeOrder destination, pay 1 3_000_000]
+
+-- | A producer paying 50 ada to the treasury's network_compliance script.
+treasuryProducer :: ConwayTx
+treasuryProducer =
+    transaction
+        [stubTxIn 31]
+        [payAt (scriptAddress networkComplianceHashHex) 50_000_000]
+
+-- | A producer paying 50 ada to an ordinary key.
+walletProducer :: ConwayTx
+walletProducer = transaction [stubTxIn 32] [pay 3 50_000_000]
+
+-- | Every transaction file of the case study package.
+caseStudyFiles :: [ExampleFile]
+caseStudyFiles =
+    [ study "examples/self-swap/producer-treasury.hex" treasuryProducer
+    , study "examples/self-swap/producer-wallet.hex" walletProducer
+    , -- violating: the treasury spends, the order pays somewhere else
+      study "examples/self-swap/treasury-order-to-key.hex" $
+        orderFrom treasuryProducer (keyCredential (replicate 56 '5'))
+    , study "examples/self-swap/treasury-order-to-other-script.hex" $
+        orderFrom treasuryProducer (scriptCredential (replicate 56 'd'))
+    , -- satisfying: back to the treasury, or not the treasury's order
+      study "examples/self-swap/treasury-order-to-treasury.hex" $
+        orderFrom treasuryProducer (scriptCredential networkComplianceHashHex)
+    , study "examples/self-swap/third-party-order-to-key.hex" $
+        orderFrom walletProducer (keyCredential (replicate 56 '5'))
+    ]
+  where
+    study path = ExampleFile caseStudyPackage path caseStudyRoot CborHex

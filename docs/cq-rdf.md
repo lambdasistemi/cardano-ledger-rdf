@@ -18,20 +18,31 @@ app-shipped assets — see [For app developers](for-app-developers.md).
 | [`body`](#body) | one tx CBOR or txid → body TTL | positional / `--in` / `--provider … <txid>` | one body's Turtle |
 | [`blueprint`](#blueprint) | TTL → typed TTL (CIP-57 pass) | stdin | stdin extended with typed triples |
 | [`shacl`](#shacl) | TTL → SHACL report (non-zero on violation) | stdin | SHACL validation report |
+| [`rules`](#rules) | rule set package → identity and example check | a package directory | the identity, or one line per example |
 
 ```text
 Usage: cq-rdf COMMAND
 
   Pure subcommands: overlay (YAML/Turtle to overlay TTL), body (txid/CBOR to
-  body TTL), blueprint (TTL to typed TTL), and shacl (TTL to validation
-  report).
+  body TTL), blueprint (TTL to typed TTL), shacl (TTL to validation report), and
+  rules (check and identify rule set packages).
+
+Available options:
+  -h,--help                Show this help text
 
 Available commands:
-  overlay     Read an overlay YAML/Turtle file and emit overlay-only Turtle.
-  body        Read one transaction CBOR path/stdin or fetch one txid via
-              --provider, then emit body-only RDF.
-  blueprint   Read Turtle on stdin and append CIP-57 typed datum triples.
-  shacl       Read Turtle on stdin and emit a SHACL validation report.
+  overlay                  Read an overlay YAML/Turtle file and emit
+                           overlay-only Turtle.
+  body                     Read one transaction CBOR path/stdin or fetch one
+                           txid via --provider, then emit body-only RDF.
+                           Deprecated tx-graph --rules users should run 'cq-rdf
+                           overlay --in rules.yaml' separately and concatenate
+                           it with this output.
+  blueprint                Read Turtle on stdin and append CIP-57 typed datum
+                           triples.
+  shacl                    Read Turtle on stdin and emit a SHACL validation
+                           report.
+  rules                    Check and identify rule set packages.
 ```
 
 ## Composing a lattice
@@ -45,15 +56,16 @@ cq-rdf overlay --in overlay.yaml > overlay.ttl
 xargs -P8 -n1 cq-rdf body --provider blockfrost --token "$BLOCKFROST_PROJECT_ID" \
   < selections.txt > bodies.ttl
 cat overlay.ttl bodies.ttl \
-  | cq-rdf blueprint --blueprints blueprints/ \
+  | cq-rdf blueprint --blueprints rule-set/blueprints/ \
   > package.ttl
-cq-rdf shacl --shapes shapes/ < package.ttl
+cq-rdf shacl --rules rule-set < package.ttl
 ```
 
 The first line emits the operator overlay once; the second fetches and
 emits one body per txid in parallel; the third concatenates them and
 runs the CIP-57 typed-decode pass; the fourth validates the result
-against the operator's SHACL shapes (non-zero exit on violation).
+against the rules of a [rule set package](rule-set-package.md) (non-zero
+exit on violation).
 
 ## `overlay`
 
@@ -124,23 +136,36 @@ prefixes the input declares.
 
 Check a transaction, or a lattice of them, against your application's rules
 before signing or after the fact. `cq-rdf shacl` reads a Turtle graph on
-stdin, loads every `*.shacl.ttl` in `--shapes DIR` and validates the graph
-itself: no Java, no other program.
+stdin, loads the rules of the [rule set package](rule-set-package.md)
+in `--rules PACKAGE` and validates the graph, joined with the package's
+overlay, itself: no Java, no other program. `--identity IDENTITY` refuses
+the package unless its identity is the one given; see
+[publish, pin, check](rule-set-package.md#publishing-pinning-and-checking).
+The option `--shapes` is deprecated: it loads every `*.shacl.ttl` file of a
+directory, with no manifest, overlay or pin, so use `--rules` with a package.
+Exactly one of the two is given.
 
 ```text
-Usage: cq-rdf shacl --shapes DIR [--out FILE] [--severity SEVERITY]
+Usage: cq-rdf shacl (--rules PACKAGE [--identity IDENTITY] | --shapes DIR)
+                    [--out FILE] [--severity SEVERITY]
 
   Read Turtle on stdin and emit a SHACL validation report.
 
 Available options:
-  --shapes DIR             Directory containing *.shacl.ttl shape files.
+  --rules PACKAGE          Rule set package directory: its rules judge the graph
+                           joined with the package overlay.
+  --identity IDENTITY      Refuse the package unless its identity is IDENTITY
+                           (sha256: and 64 lowercase hex digits).
+  --shapes DIR             Directory of *.shacl.ttl shape files (deprecated, use
+                           --rules with a package).
   --out FILE               Write the SHACL report to FILE instead of stdout.
   --severity SEVERITY      Failure threshold: violation or warning.
                            (default: violation)
   -h,--help                Show this help text
 
 Exit status: 0 conforms, or every result is below the threshold; 1 a result at
-or above the threshold; 2 the graph could not be checked.
+or above the threshold; 2 the graph or the rules could not be used, or a usage
+error.
 ```
 
 A graph that conforms prints nothing (with `--out`, the file is empty).
@@ -152,17 +177,15 @@ shape of every result.
 | exit `0`, no output | the graph conforms |
 | exit `0`, a report | only results below the threshold: information, or warnings at the default `violation` |
 | exit `1`, a report | a result at or above the threshold |
-| exit `2`, a reason on stderr, no report | the graph was not checked |
+| exit `2`, a reason on stderr, no report | the graph or the rules were not usable, or the command line was wrong |
 
 The graph is not checked, and nothing is reported as conforming, when the
-shapes directory is missing, unreadable or holds no `*.shacl.ttl` file; when
-any shape file uses something outside the supported subset (the message names
+package is refused (its refusal is the message), when the shapes directory
+is missing, unreadable or holds no `*.shacl.ttl` file; when any rule or
+shape file uses something outside the supported subset (the message names
 the file and the construct); when the data graph is not readable Turtle; or
 when a limit is passed: 16 MiB of input, a nesting depth of 64, 10 000
 results, 10 000 000 evaluation steps.
-
-Rules, overlay, blueprints and examples can be published together as a
-[rule set package](rule-set-package.md), pinned by its identity.
 
 ### Supported shapes
 
@@ -190,7 +213,51 @@ empty graph and conforms, so run a pipeline that feeds `shacl` with
 A case study expresses invariants such as *every swap that involves the
 treasury returns to the treasury* or *every disbursement has an off-chain
 attestation* this way — see the
-[May 2026 Amaru Treasury shapes](case-studies/2026-05-amaru-treasury/shapes/README.md).
+[May 2026 Amaru Treasury rule set package](case-studies/2026-05-amaru-treasury/README.md#the-rule-set-package).
+
+## `rules`
+
+A [rule set package](rule-set-package.md) is checked, and named, before it is
+used.
+
+```text
+Usage: cq-rdf rules check PACKAGE [--identity IDENTITY]
+
+  Load a rule set package, print its identity, name, version and vocabulary, and
+  run every rule on its examples.
+
+Available options:
+  PACKAGE                  Rule set package directory.
+  --identity IDENTITY      Refuse the package unless its identity is IDENTITY
+                           (sha256: and 64 lowercase hex digits).
+  -h,--help                Show this help text
+
+Exit status: 0 every example behaves as the manifest says; 1 an example does not
+(each is printed); 2 the package cannot be used, or a usage error.
+```
+
+`rules check` prints the identity, the package name and version, the
+vocabulary and one line per rule and example: `ok:` when the rule fires on
+a violating example or is silent on a satisfying one, `FAIL:` with what was
+expected and observed otherwise, and a closing `result:` line. A value that
+comes from the package is printed with its control characters escaped, so
+it cannot add a line.
+
+```text
+Usage: cq-rdf rules id PACKAGE
+
+  Print the identity of a rule set package, and nothing else.
+
+Available options:
+  PACKAGE                  Rule set package directory.
+  -h,--help                Show this help text
+
+Exit status: 0 the identity was printed; 2 the package cannot be used, or a
+usage error.
+```
+
+`rules id` prints the identity and nothing else, for scripts and for the
+`--identity` pin.
 
 ## Output
 

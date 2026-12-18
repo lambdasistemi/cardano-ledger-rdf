@@ -182,6 +182,17 @@ let
       '';
     };
 
+    # The case study's rule set package, through the built executable: its
+    # identity, and every example of its rules behaving as the manifest says.
+    case-study-rules = {
+      name = "case-study-rules";
+      runtimeInputs = [ cqRdf ];
+      text = ''
+        cd ${src}
+        cq-rdf rules check docs/case-studies/2026-05-amaru-treasury/rule-set
+      '';
+    };
+
     # The release scripts over a scratch git history: per-package
     # versions and bounds, the release branch, the tag and its pin.
     release-plan = {

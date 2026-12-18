@@ -63,11 +63,15 @@ vocab-accessibility:
     python3 scripts/vocab-accessibility.py
     python3 scripts/vocab-accessibility.py --self-test
 
+case-study-rules:
+    cabal run -v0 cardano-ledger-rdf:exe:cq-rdf -O0 -- rules check docs/case-studies/2026-05-amaru-treasury/rule-set
+
 ci:
     just build
     just unit
     just rules-unit
     just shacl-differential
+    just case-study-rules
     just smoke-graph
     just smoke-view
     just vocab-validate

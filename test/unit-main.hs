@@ -3,6 +3,8 @@ module Main (main) where
 import Test.Hspec (hspec)
 
 import Cardano.Tx.Doc.ExamplesSpec qualified as DocExamplesSpec
+import Cardano.Tx.Graph.CaseStudyPackageSpec qualified as GraphCaseStudyPackageSpec
+import Cardano.Tx.Graph.CliDocsSpec qualified as GraphCliDocsSpec
 import Cardano.Tx.Graph.CqRdfExeSpec qualified as GraphCqRdfExeSpec
 import Cardano.Tx.Graph.CqRdfShaclSpec qualified as GraphCqRdfShaclSpec
 import Cardano.Tx.Graph.Emit.BlockfrostSampleSmokeSpec qualified as GraphEmitBlockfrostSampleSmokeSpec
@@ -52,6 +54,7 @@ import Cardano.Tx.Graph.Rules.LoadSmokeSpec qualified as GraphRulesLoadSmokeSpec
 import Cardano.Tx.Graph.Rules.LoadTurtleSpec qualified as GraphRulesLoadTurtleSpec
 import Cardano.Tx.Graph.Rules.LoadValidationSpec qualified as GraphRulesLoadValidationSpec
 import Cardano.Tx.Graph.Rules.LoadYamlSpec qualified as GraphRulesLoadYamlSpec
+import Cardano.Tx.Graph.RulesCliSpec qualified as GraphRulesCliSpec
 import Cardano.Tx.Graph.ShapesAmaruMay2026Spec qualified as GraphShapesAmaruMay2026Spec
 import Cardano.Tx.Graph.TxGraphExeSpec qualified as GraphTxGraphExeSpec
 import Cardano.Tx.RuleSetDocsSpec qualified as RuleSetDocsSpec
@@ -59,6 +62,8 @@ import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
 import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
 import Cardano.Tx.RuleSetIdentitySpec qualified as RuleSetIdentitySpec
 import Cardano.Tx.RuleSetRefusalSpec qualified as RuleSetRefusalSpec
+import Cardano.Tx.RuleSetReportSpec qualified as RuleSetReportSpec
+import Cardano.Tx.RuleSetValidateSpec qualified as RuleSetValidateSpec
 import Cardano.Tx.RuleSetVocabularySpec qualified as RuleSetVocabularySpec
 import Cardano.Tx.RuleSetWalletSpec qualified as RuleSetWalletSpec
 import Cardano.Tx.View.AssetFlowSpec qualified as ViewAssetFlowSpec
@@ -121,12 +126,17 @@ main = hspec $ do
     GraphRulesLoadYamlSpec.spec
     GraphResolveSpec.spec
     GraphResolveWeb2Spec.spec
+    GraphCaseStudyPackageSpec.spec
+    GraphCliDocsSpec.spec
+    GraphRulesCliSpec.spec
     GraphShapesAmaruMay2026Spec.spec
     RuleSetDocsSpec.spec
     RuleSetExamplesSpec.spec
     RuleSetFixturesSpec.spec
     RuleSetIdentitySpec.spec
     RuleSetRefusalSpec.spec
+    RuleSetReportSpec.spec
+    RuleSetValidateSpec.spec
     RuleSetVocabularySpec.spec
     RuleSetWalletSpec.spec
     GraphTxGraphExeSpec.spec

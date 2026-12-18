@@ -65,9 +65,9 @@ operator-issued Sundae order routes back to `network_compliance`.
 
 This query is the human-readable explanation of the invariant.
 The machine-enforced form is the SHACL shape
-[`shapes/self-swap.shacl.ttl`](../shapes/self-swap.shacl.ttl), run
-by `cq-rdf shacl --shapes shapes/` in the documented reproduce
-pipe. Add the shape to the operator's lattice gate and a real
+[`rule-set/rules/self-swap.shacl.ttl`](../rule-set/rules/self-swap.shacl.ttl), run
+by `cq-rdf shacl --rules rule-set` in the documented reproduce
+pipe. Add the rule to the operator's lattice gate and a real
 violation flips `cq-rdf shacl` to exit code 1 with the offending
 datum bnode named in the report.
 

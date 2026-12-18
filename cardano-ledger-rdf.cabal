@@ -197,6 +197,8 @@ test-suite unit-tests
   other-modules:
     Cardano.Tx.BlueprintSpec
     Cardano.Tx.Doc.ExamplesSpec
+    Cardano.Tx.Graph.CaseStudyPackageSpec
+    Cardano.Tx.Graph.CliDocsSpec
     Cardano.Tx.Graph.CqRdfExeSpec
     Cardano.Tx.Graph.CqRdfShaclSpec
     Cardano.Tx.Graph.Emit.BlockfrostSampleSmokeSpec
@@ -247,6 +249,7 @@ test-suite unit-tests
     Cardano.Tx.Graph.Rules.LoadTurtleSpec
     Cardano.Tx.Graph.Rules.LoadValidationSpec
     Cardano.Tx.Graph.Rules.LoadYamlSpec
+    Cardano.Tx.Graph.RulesCliSpec
     Cardano.Tx.Graph.ShapesAmaruMay2026Spec
     Cardano.Tx.Graph.TxGraphExeSpec
     Cardano.Tx.RuleSetDocsSpec
@@ -254,6 +257,8 @@ test-suite unit-tests
     Cardano.Tx.RuleSetFixturesSpec
     Cardano.Tx.RuleSetIdentitySpec
     Cardano.Tx.RuleSetRefusalSpec
+    Cardano.Tx.RuleSetReportSpec
+    Cardano.Tx.RuleSetValidateSpec
     Cardano.Tx.RuleSetVocabularySpec
     Cardano.Tx.RuleSetWalletSpec
     Cardano.Tx.View.AssetFlowSpec
@@ -263,6 +268,7 @@ test-suite unit-tests
     Cardano.Tx.View.JsonLdSpec
     Cardano.Tx.View.TurtleSpec
     Cardano.Tx.View.TxViewStdinSpec
+    Fixtures.RuleSet.Graph
     Fixtures.RuleSet.Support
     Fixtures.RuleSet.Transactions
     Fixtures.TxGraph.Helpers

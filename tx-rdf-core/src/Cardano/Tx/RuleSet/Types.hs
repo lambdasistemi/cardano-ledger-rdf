@@ -33,6 +33,7 @@ module Cardano.Tx.RuleSet.Types (
     Expectation (..),
     Observation (..),
     examplesHold,
+    renderExamplesReport,
 ) where
 
 import Cardano.Ledger.Hashes (ScriptHash)
@@ -220,6 +221,55 @@ examplesHold = all asExpected
             (ExpectFires, ObservedFires) -> True
             (ExpectSilent, ObservedSilent) -> True
             _ -> False
+
+{- | The report of a check, one line per fact: the identity, the package,
+the vocabulary, one line per rule and example and a closing result.
+Every value that comes from the package or from an observation is
+written with each non-printable character escaped, so a value cannot
+break the line it is on or add one.
+-}
+renderExamplesReport :: RuleSetPackage -> [ExampleOutcome] -> [Text]
+renderExamplesReport package outcomes =
+    map escapeControls $
+        [ "identity: " <> renderPackageIdentity (packageId package)
+        , "package: " <> packageName package <> " " <> packageVersion package
+        , "vocabulary: " <> vocabulary <> " " <> vocabularyVersion
+        ]
+            <> map renderOutcome outcomes
+            <> [summary]
+  where
+    (vocabulary, vocabularyVersion) = packageVocabulary package
+    failing = length (filter (not . examplesHold . pure) outcomes)
+    summary
+        | failing == 0 =
+            "result: all " <> count (length outcomes) <> " examples hold"
+        | otherwise =
+            "result: "
+                <> count failing
+                <> " of "
+                <> count (length outcomes)
+                <> " examples fail"
+    count = Text.pack . show
+
+renderOutcome :: ExampleOutcome -> Text
+renderOutcome outcome
+    | examplesHold [outcome] = "ok: " <> place <> ": " <> observed
+    | otherwise =
+        "FAIL: "
+            <> place
+            <> ": expected "
+            <> expected
+            <> ", observed "
+            <> observed
+  where
+    place = Text.pack (outcomeRule outcome) <> ": " <> Text.pack (outcomeExample outcome)
+    expected = case outcomeExpected outcome of
+        ExpectFires -> "fires"
+        ExpectSilent -> "silent"
+    observed = case outcomeObserved outcome of
+        ObservedFires -> "fires"
+        ObservedSilent -> "silent"
+        ObservedRefusal why -> "could not be evaluated: " <> why
 
 -- | @sha256:@ and the lowercase hex digest.
 renderPackageIdentity :: PackageIdentity -> Text
