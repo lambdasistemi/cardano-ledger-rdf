@@ -94,8 +94,11 @@ Results agree with Apache Jena SHACL, which the repository's
   a group. A solution whose expression is a type error makes the total an
   error: `?w` stays unbound and the row stays. A decimal, float or double
   value refuses the validation.
-- **Subqueries.** A subquery is evaluated once for each focus node, with only
-  `$this` bound, and joined on the variables it projects.
+- **Subqueries.** A subquery is evaluated with only `$this` bound, and joined on
+  the variables it projects. It is evaluated once for each time its group is
+  evaluated: once for each focus node, and once for each solution of the
+  enclosing group when it stands under `NOT EXISTS`. Each evaluation is
+  charged to the step budget.
 - **Work and limits.** Subquery evaluation, grouping and duplicate removal
   spend evaluation steps. Each `SELECT` keeps at most `maxResults` rows (after
   `DISTINCT` and grouping), and so does the whole report. Nothing is

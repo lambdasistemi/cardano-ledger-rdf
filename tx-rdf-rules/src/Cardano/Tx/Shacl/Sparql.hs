@@ -24,7 +24,8 @@ query must project @$this@, which is bound to the focus node before the
 query is evaluated. A subquery sees only @$this@ and is joined with its group
 on the variables it projects; a bare @select@ is the whole of its group. The
 expressions are read through the productions of SPARQL 1.1 section 19.8.
-A subquery under @NOT EXISTS@ may project only @$this@ and variables the
+A query that totals with @SUM@ groups by the variables it projects, @$this@ among
+them. A subquery under @NOT EXISTS@ may project only @$this@ and variables the
 query mentions nowhere outside it, and the total of a subquery may not be a
 variable of a triple pattern of an enclosing group; both are refused.
 
