@@ -45,6 +45,7 @@ win; prefixes of the surrounding Turtle document do not apply.
 module Cardano.Tx.Shacl.Sparql (
     Var,
     Query (..),
+    Total (..),
     Group (..),
     Pattern (..),
     PTerm (..),

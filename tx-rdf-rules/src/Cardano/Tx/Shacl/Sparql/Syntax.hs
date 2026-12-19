@@ -2,6 +2,7 @@
 module Cardano.Tx.Shacl.Sparql.Syntax (
     Var,
     Query (..),
+    Total (..),
     Group (..),
     Pattern (..),
     PTerm (..),
@@ -22,15 +23,32 @@ data Query = Query
     { queryDistinct :: Bool
     -- ^ whether duplicate rows are removed, after projection
     , queryProjection :: [Var]
-    -- ^ the projected variables
+    -- ^ the projected variables, the names of the totals included
+    , queryTotals :: [Total]
+    -- ^ the totals the query computes for each group
+    , queryGrouping :: [Var]
+    -- ^ the variables of @GROUP BY@; empty for a query that is not grouped
     , queryWhere :: Group
     -- ^ the @WHERE@ group
     }
     deriving stock (Show)
 
--- | A group graph pattern: a basic graph pattern and its filters.
+{- | A total: @(SUM(expression) AS ?name)@, the sum over the solutions of a
+group of the integer the expression is worth.
+-}
+data Total = Total
+    { totalOf :: Expr
+    -- ^ the expression summed
+    , totalAs :: Var
+    -- ^ the variable the sum is bound to
+    }
+    deriving stock (Show)
+
+-- | A group graph pattern: subqueries, a basic graph pattern and its filters.
 data Group = Group
-    { groupPatterns :: [Pattern]
+    { groupSubqueries :: [Query]
+    -- ^ subqueries, joined on the variables they project
+    , groupPatterns :: [Pattern]
     -- ^ joined triple patterns
     , groupFilters :: [Filter]
     -- ^ filters over the whole group

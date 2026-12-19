@@ -66,27 +66,7 @@ query room declared = do
     let prefixes = Map.union (Map.fromList inline) declared
     refuseWords (same ["BASE", "ASK", "CONSTRUCT", "DESCRIBE"])
         <|> keywordCI "SELECT"
-    distinct <- option False (True <$ keywordCI "DISTINCT")
-    refuseWords (same ["REDUCED"])
-        <|> refuseSigns [("*", "SELECT *")]
-        <|> pure ()
-    projection <- some projected
-    refuseSigns [("(", "expression")] <|> pure ()
-    if "this" `notElem` projection
-        then complain "SELECT does not project $this"
-        else do
-            refuseWords (same ["FROM"]) <|> pure ()
-            _ <- optional (keywordCI "WHERE")
-            body <- group room prefixes
-            refuseWords
-                [ ("ORDER", "ORDER BY")
-                , ("GROUP", "GROUP BY")
-                , ("HAVING", "HAVING")
-                , ("LIMIT", "LIMIT")
-                , ("OFFSET", "OFFSET")
-                , ("VALUES", "VALUES")
-                ]
-                <|> pure (Query distinct projection body)
+    selectQuery "SELECT does not project $this" room prefixes
   where
     prefixLine = do
         keywordCI "PREFIX"
@@ -96,12 +76,89 @@ query room declared = do
                 ("malformed prefix declaration " <> prefix <> ":" <> local)
         namespace <- iriRef >>= absolute
         pure (prefix, namespace)
-    projected =
-        refuseSigns [("(", "expression")] <|> do
-            name <- variable
-            if name `elem` ["message", "path"]
-                then unsupported ("?" <> name)
-                else pure name
+
+-- | What a @SELECT@ projects.
+data Item = Plain Var | Summed Total
+
+{- | A SELECT query after its keyword; @missing@ is the complaint when it
+does not project @$this@. A grouped query projects only the variables it
+groups by and the totals it computes.
+-}
+selectQuery :: Text -> Int -> Prefixes -> Parser Query
+selectQuery missing room prefixes = do
+    distinct <- option False (True <$ keywordCI "DISTINCT")
+    refuseWords (same ["REDUCED"])
+        <|> refuseSigns [("*", "SELECT *")]
+        <|> pure ()
+    projectionAt <- getOffset
+    items <- some projected
+    let projection = map name items
+        totals = [total | Summed total <- items]
+        name = \case
+            Plain var -> var
+            Summed total -> totalAs total
+    if "this" `notElem` projection
+        then complain missing
+        else do
+            refuseWords (same ["FROM"]) <|> pure ()
+            _ <- optional (keywordCI "WHERE")
+            body <- group room prefixes
+            grouping <- option [] groupBy
+            refuseWords
+                [ ("ORDER", "ORDER BY")
+                , ("HAVING", "HAVING")
+                , ("LIMIT", "LIMIT")
+                , ("OFFSET", "OFFSET")
+                , ("VALUES", "VALUES")
+                ]
+                <|> pure ()
+            -- reported where the projection starts, not where the query ends
+            case [var | Plain var <- items, var `notElem` grouping] of
+                var : _
+                    | not (null totals && null grouping) ->
+                        setOffset projectionAt
+                            *> complain (named var <> " is not grouped")
+                _ -> pure (Query distinct projection totals grouping body)
+  where
+    projected = choice [symbol "(" *> aggregate, Plain <$> projectable]
+    projectable = do
+        found <- variable
+        if found `elem` ["message", "path"]
+            then unsupported ("?" <> found)
+            else pure found
+    aggregate =
+        choice
+            [ refuseWords
+                ( same
+                    ["COUNT", "AVG", "MIN", "MAX", "SAMPLE", "GROUP_CONCAT"]
+                )
+            , keywordCI "SUM" *> sumOf
+            , unsupported "expression"
+            ]
+    sumOf = do
+        symbol "("
+        refuseWords [("DISTINCT", "SUM(DISTINCT)")] <|> pure ()
+        summed <- expression prefixes >>= numeric
+        symbol ")"
+        keywordCI "AS" <|> unsupported "expression"
+        alias <- projectable
+        symbol ")"
+        pure (Summed (Total summed alias))
+    groupBy = do
+        keywordCI "GROUP"
+        keywordCI "BY"
+        some (variable <|> expressionItem)
+    expressionItem = do
+        notFollowedBy . choice $
+            map keywordCI ["HAVING", "ORDER", "LIMIT", "OFFSET", "VALUES"]
+        _ <- symbol "(" <|> try (functionName *> symbol "(")
+        unsupported "GROUP BY expression"
+
+-- | A variable as the query writes it.
+named :: Var -> Text
+named var
+    | var == "this" = "$this"
+    | otherwise = "?" <> var
 
 same :: [Text] -> [(Text, Text)]
 same = map (\word -> (word, word))
@@ -121,10 +178,10 @@ group room prefixes = symbol "{" *> groupBody room prefixes <* symbol "}"
 groupBody :: Int -> Prefixes -> Parser Group
 groupBody room prefixes
     | room <= 0 = customFailure TooDeep
-    | otherwise = elements False [] []
+    | otherwise = elements False [] [] []
   where
     -- the lists are reversed; @open@ says a pattern awaits its '.'
-    elements open patterns filters =
+    elements open subqueries patterns filters =
         choice
             [ refuseWords
                 ( same
@@ -137,11 +194,15 @@ groupBody room prefixes
                     , "GRAPH"
                     ]
                 )
-            , nested
+            , do
+                keywordCI "SELECT"
+                found <- subquery
+                elements False (found : subqueries) patterns filters
+            , nested subqueries patterns filters
             , do
                 found <- filterClause (room - 1) prefixes
                 _ <- optional (symbol ".")
-                elements False patterns (found : filters)
+                elements False subqueries patterns (found : filters)
             , do
                 subject <- optional (lookAhead patternStart)
                 case subject of
@@ -150,20 +211,27 @@ groupBody room prefixes
                         dot <- optional (symbol ".")
                         elements
                             (isNothing dot)
+                            subqueries
                             (reverse found <> patterns)
                             filters
-                    _ -> pure (Group (reverse patterns) (reverse filters))
+                    _ ->
+                        pure . Group (reverse subqueries) (reverse patterns) $
+                            reverse filters
             ]
     patternStart =
         void (oneOf ['?', '$', '<', '"', '\'', '[', '('])
             <|> void (string "_:")
             <|> void prefixedName
             <|> void numericLiteral
+    subquery = selectQuery "subquery does not project $this" (room - 1) prefixes
     -- a group inside a group is not supported: name what it is part of
-    nested = do
+    nested subqueries patterns filters = do
         symbol "{"
         optional (keywordCI "SELECT") >>= \case
-            Just () -> unsupported "subquery"
+            Just () -> do
+                found <- subquery
+                symbol "}"
+                elements False (found : subqueries) patterns filters
             Nothing -> do
                 _ <- groupBody (room - 1) prefixes
                 symbol "}"
@@ -339,12 +407,14 @@ functionCall :: Parser a
 functionCall = do
     name <- try $ functionName <* symbol "("
     unsupported name
-  where
-    functionName =
-        lexeme $
-            takeWhile1P
-                (Just "function name")
-                (\c -> isAlphaNum c || c == '_' || c == ':')
+
+-- | The name of a function, as written.
+functionName :: Parser Text
+functionName =
+    lexeme $
+        takeWhile1P
+            (Just "function name")
+            (\c -> isAlphaNum c || c == '_' || c == ':')
 
 comparison :: Parser Comparison
 comparison =

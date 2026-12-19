@@ -375,7 +375,7 @@ sumSpec = describe "SUM and GROUP BY" $ do
                 , "ex:o2 ex:v 7 ; ex:z " <> second <> " ."
                 ]
         messagesOf "{?w}" difference (pairs "3") >>= (`shouldBe` ["7"])
-        messagesOf "{?w}" difference (pairs "10") >>= (`shouldBe` ["-2"])
+        messagesOf "{?w}" difference (pairs "12") >>= (`shouldBe` ["-2"])
     it "sums an expression with precedence, brackets and a constant" $ do
         seen <-
             messagesOf
