@@ -44,7 +44,7 @@ Out of scope (rejected with 'ParserError'):
    prefix table; recognize statement runs; produce @[Triple]@.
 3. __Group__ — group triples by subject.
 4. __Reshape__ — find each subject typed @cardano:Entity@; follow its
-   @cardano:hasIdentifier@ bnode references to the
+   @cardano:hasIdentifier@ references (blank node or IRI) to the
    @cardano:Identifier@ subject; produce an 'EntityDecl'.
 
 The operator-chosen blank-node names are discarded; the YAML
@@ -116,8 +116,9 @@ Returns @Right []@ for an empty document. Otherwise:
 * groups triples by subject;
 * extracts every subject typed @cardano:Entity@ into an 'EntityDecl'
   (preserving source order), resolving its
-  @cardano:hasIdentifier@ blank-node references to the
-  matching @cardano:Identifier@ subject.
+  @cardano:hasIdentifier@ references, blank node or
+  @urn:cardano:id:\<leaf type\>:\<hex\>@ IRI, to the matching
+  @cardano:Identifier@ subject.
 
 Out-of-scope Turtle constructs and any structural failure surface
 as 'RulesLoadError' via 'Left'.
@@ -790,10 +791,12 @@ The transform proceeds in three phases:
    at the subject's declaration.
 2. Walk the subject map; for every subject that has an
    @a cardano:Entity@ triple, extract its @rdfs:label@ and
-   @cardano:hasIdentifier _:bnode@ references.
-3. For every bnode reference, look up the @cardano:Identifier@
-   subject in the same map, extract its @cardano:leafType@ and
-   @cardano:bytesHex@ literals, and emit one 'EntityIdentifier'.
+   @cardano:hasIdentifier@ references.
+3. For every reference (blank node or IRI), look up the
+   @cardano:Identifier@ subject in the same map, extract its
+   @cardano:leafType@ and @cardano:bytesHex@ literals, and emit one
+   'EntityIdentifier'. Any other object is refused by name; an IRI
+   that is not the canonical IRI of its own literals is refused.
 -}
 reshapeEntities ::
     FilePath -> ParsedDocument -> Either RulesLoadError [EntityDecl]
@@ -864,8 +867,11 @@ buildEntity file subjectLines groups subj = do
     slug <- subjectSlug file ln subj
     let pairs = Map.findWithDefault [] subj groups
     name <- requireLabel file ln slug pairs
-    bnodes <- collectHasIdentifierBnodes file ln slug pairs
-    idents <- traverse (resolveIdentifier file subjectLines groups slug) bnodes
+    references <- collectHasIdentifierObjects file ln slug pairs
+    idents <-
+        traverse
+            (resolveIdentifier file ln subjectLines groups slug)
+            references
     pure
         EntityDecl
             { entityName = name
@@ -945,16 +951,18 @@ requireLabel file ln slug pairs = case mapMaybe isLabel pairs of
     isLabel (PredPrefixed "rdfs" "label", ObjString s) = Just s
     isLabel _ = Nothing
 
-{- | Collect every @cardano:hasIdentifier _:bnode@ object in the entity's
-predicate-object list (in source order).
+{- | Collect every @cardano:hasIdentifier@ object in the entity's
+predicate-object list (in source order), whatever its kind. The
+resolver refuses every object that is not a reference, so none is
+dropped here.
 -}
-collectHasIdentifierBnodes ::
+collectHasIdentifierObjects ::
     FilePath ->
     Int ->
     Text ->
     [(Predicate, Object)] ->
-    Either RulesLoadError [Text]
-collectHasIdentifierBnodes file ln slug pairs =
+    Either RulesLoadError [Object]
+collectHasIdentifierObjects file ln slug pairs =
     case extractHasIdentifiers pairs of
         [] ->
             Left $
@@ -967,59 +975,153 @@ collectHasIdentifierBnodes file ln slug pairs =
                     )
         xs -> Right xs
 
-extractHasIdentifiers :: [(Predicate, Object)] -> [Text]
+extractHasIdentifiers :: [(Predicate, Object)] -> [Object]
 extractHasIdentifiers = mapMaybe step
   where
-    step (PredPrefixed "cardano" "hasIdentifier", ObjBnode name) = Just name
+    step (PredPrefixed "cardano" "hasIdentifier", object) = Just object
     step _ = Nothing
 
-{- | Resolve a @_:bnode@ identifier reference into an 'EntityIdentifier'
-by looking up the bnode's own predicate-object list. Requires the
-bnode subject to be typed @cardano:Identifier@ and to carry exactly
-one @cardano:leafType \"…\"@ and one @cardano:bytesHex \"…\"@ pair.
+{- | The node a @cardano:hasIdentifier@ object names: a blank node, or
+the IRI of the identifier.
+-}
+data Reference
+    = BlankReference !Text
+    | IriReference !Text
+
+referenceSubject :: Reference -> Subject
+referenceSubject = \case
+    BlankReference name -> SubjBnode name
+    IriReference iri -> SubjIri iri
+
+-- | How diagnostics name the node, as the author wrote it.
+referenceLabel :: Reference -> Text
+referenceLabel = \case
+    BlankReference name -> "blank node _:" <> name
+    IriReference iri -> "identifier <" <> iri <> ">"
+
+{- | Resolve a @cardano:hasIdentifier@ object into an 'EntityIdentifier'.
+A blank node and an IRI are the two ways to name the
+@cardano:Identifier@ subject; any other object is refused naming it as
+written.
 -}
 resolveIdentifier ::
     FilePath ->
+    Int ->
     Map Subject Int ->
     Map Subject [(Predicate, Object)] ->
     Text ->
-    Text ->
+    Object ->
     Either RulesLoadError EntityIdentifier
-resolveIdentifier file subjectLines groups owningSlug bnodeName =
-    let bnodeSubj = SubjBnode bnodeName
-        bnodeLine =
-            Map.findWithDefault topLevelLine bnodeSubj subjectLines
-     in case Map.lookup bnodeSubj groups of
+resolveIdentifier file entityLine subjectLines groups owningSlug = \case
+    ObjBnode name ->
+        resolveReference
+            file
+            topLevelLine
+            subjectLines
+            groups
+            owningSlug
+            (BlankReference name)
+    ObjIri iri ->
+        resolveReference
+            file
+            entityLine
+            subjectLines
+            groups
+            owningSlug
+            (IriReference iri)
+    other ->
+        Left $
+            ParserError
+                file
+                entityLine
+                ( "entity :"
+                    <> owningSlug
+                    <> " has a 'cardano:hasIdentifier' object that is"
+                    <> " neither a blank node nor an IRI reference: "
+                    <> renderObject other
+                )
+
+{- | Resolve a referenced node by looking up its own predicate-object
+list. Requires the node to be typed @cardano:Identifier@ and to carry
+exactly one @cardano:leafType \"…\"@ and one @cardano:bytesHex \"…\"@
+pair; an IRI node must also be the canonical IRI of those two literals.
+@unknownLine@ is the line given to a reference no subject describes.
+-}
+resolveReference ::
+    FilePath ->
+    Int ->
+    Map Subject Int ->
+    Map Subject [(Predicate, Object)] ->
+    Text ->
+    Reference ->
+    Either RulesLoadError EntityIdentifier
+resolveReference file unknownLine subjectLines groups owningSlug reference =
+    let subject = referenceSubject reference
+        label = referenceLabel reference
+        nodeLine = Map.findWithDefault topLevelLine subject subjectLines
+     in case Map.lookup subject groups of
             Nothing ->
                 Left $
                     ParserError
                         file
-                        topLevelLine
+                        unknownLine
                         ( "entity :"
                             <> owningSlug
-                            <> " references unknown blank node _:"
-                            <> bnodeName
+                            <> " references unknown "
+                            <> label
                         )
             Just pairs -> do
-                requireIdentifierType file bnodeLine owningSlug bnodeName pairs
+                requireIdentifierType file nodeLine owningSlug label pairs
                 leafTypeText <-
                     requireSingleLiteral
                         file
-                        bnodeLine
+                        nodeLine
                         "cardano:leafType"
                         pairs
-                        bnodeName
+                        label
                         "leafType"
-                leafType <- parseLeafType file bnodeLine bnodeName leafTypeText
+                leafType <- parseLeafType file nodeLine label leafTypeText
                 bytesHex <-
                     requireSingleLiteral
                         file
-                        bnodeLine
+                        nodeLine
                         "cardano:bytesHex"
                         pairs
-                        bnodeName
+                        label
                         "bytesHex"
+                requireCanonicalIri file nodeLine reference leafTypeText bytesHex
                 pure (EntityIdentifier leafType bytesHex)
+
+{- | An IRI identifier is the node the transaction graph gives the same
+identifier: @urn:cardano:id:\<leafType\>:\<bytesHex\>@. Any other IRI
+would silently match nothing there, so it is refused.
+-}
+requireCanonicalIri ::
+    FilePath ->
+    Int ->
+    Reference ->
+    Text ->
+    Text ->
+    Either RulesLoadError ()
+requireCanonicalIri file ln reference leafTypeText bytesHex =
+    case reference of
+        BlankReference _ -> Right ()
+        IriReference iri
+            | iri == expected -> Right ()
+            | otherwise ->
+                Left $
+                    ParserError
+                        file
+                        ln
+                        ( referenceLabel reference
+                            <> " is not the canonical IRI of its"
+                            <> " cardano:leafType and cardano:bytesHex;"
+                            <> " expected <"
+                            <> expected
+                            <> ">"
+                        )
+  where
+    expected = "urn:cardano:id:" <> leafTypeText <> ":" <> bytesHex
 
 requireIdentifierType ::
     FilePath ->
@@ -1028,7 +1130,7 @@ requireIdentifierType ::
     Text ->
     [(Predicate, Object)] ->
     Either RulesLoadError ()
-requireIdentifierType file ln owningSlug bnodeName pairs =
+requireIdentifierType file ln owningSlug label pairs =
     if any isIdentifierType pairs
         then Right ()
         else
@@ -1036,8 +1138,7 @@ requireIdentifierType file ln owningSlug bnodeName pairs =
                 ParserError
                     file
                     ln
-                    ( "blank node _:"
-                        <> bnodeName
+                    ( label
                         <> " (referenced by :"
                         <> owningSlug
                         <> ") is not typed 'cardano:Identifier'"
@@ -1047,8 +1148,8 @@ requireIdentifierType file ln owningSlug bnodeName pairs =
     isIdentifierType _ = False
 
 {- | Extract exactly one @cardano:\<localPart\>@ string literal from a
-subject's predicate-object list. The @humanField@ name is used in
-diagnostics.
+subject's predicate-object list. The @label@ names the subject and the
+@localPart@ the predicate in diagnostics.
 -}
 requireSingleLiteral ::
     FilePath ->
@@ -1058,7 +1159,7 @@ requireSingleLiteral ::
     Text ->
     Text ->
     Either RulesLoadError Text
-requireSingleLiteral file ln _predLabel pairs bnodeName localPart =
+requireSingleLiteral file ln _predLabel pairs label localPart =
     case mapMaybe pick pairs of
         [lit] -> Right lit
         [] ->
@@ -1066,8 +1167,7 @@ requireSingleLiteral file ln _predLabel pairs bnodeName localPart =
                 ParserError
                     file
                     ln
-                    ( "blank node _:"
-                        <> bnodeName
+                    ( label
                         <> " is missing required 'cardano:"
                         <> localPart
                         <> "' triple"
@@ -1077,8 +1177,7 @@ requireSingleLiteral file ln _predLabel pairs bnodeName localPart =
                 ParserError
                     file
                     ln
-                    ( "blank node _:"
-                        <> bnodeName
+                    ( label
                         <> " has multiple 'cardano:"
                         <> localPart
                         <> "' triples"
@@ -1091,7 +1190,7 @@ requireSingleLiteral file ln _predLabel pairs bnodeName localPart =
 -- | Map a leafType literal to a 'LeafType' enum. Pinned by FR-013.
 parseLeafType ::
     FilePath -> Int -> Text -> Text -> Either RulesLoadError LeafType
-parseLeafType file ln bnodeName = \case
+parseLeafType file ln label = \case
     "PaymentKey" -> Right PaymentKey
     "PaymentScript" -> Right PaymentScript
     "StakeKey" -> Right StakeKey
@@ -1115,8 +1214,7 @@ parseLeafType file ln bnodeName = \case
             ParserError
                 file
                 ln
-                ( "blank node _:"
-                    <> bnodeName
+                ( label
                     <> " has unknown cardano:leafType literal: "
                     <> renderShortLiteral other
                 )
@@ -1146,3 +1244,12 @@ renderShortLiteral t =
             | Text.length t > 32 = Text.take 32 t <> "..."
             | otherwise = t
      in "\"" <> trimmed <> "\""
+
+-- | Render an object the way it was written, for diagnostics.
+renderObject :: Object -> Text
+renderObject = \case
+    ObjString s -> "\"" <> Text.replace "\"" "\\\"" s <> "\""
+    ObjInteger n -> Text.pack (show n)
+    ObjPrefixed pfx local -> pfx <> ":" <> local
+    ObjIri iri -> "<" <> iri <> ">"
+    ObjBnode name -> "_:" <> name
