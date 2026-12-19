@@ -211,6 +211,10 @@ spec = describe "refusals" $ do
             , (group "$this ex:p ?o FILTER (?o = 1 || ?o = 2)", "||")
             , (group "$this ex:p ?o FILTER (?o NOT IN (1))", "NOT IN")
             , (group "$this ex:p ?o FILTER (ex:f(?o) > 1)", "ex:f")
+            , (group "$this ex:p ?o FILTER (<urn:ex:f>(?o) > 1)", "<urn:ex:f>")
+            , (group "$this ex:p ?o FILTER <urn:ex:f>(?o)", "<urn:ex:f>")
+            , (group "$this ex:p ?o FILTER ex:f(?o)", "ex:f")
+            , (group "$this ex:p ?o FILTER (STR(?o) = \"a\")", "STR")
             , (group "$this ex:p ?o FILTER (?o IN (1))", "IN")
             , (group "$this ex:p/ex:q ?o", "property path")
             , (group "$this ^ex:p ?o", "property path")
@@ -254,6 +258,24 @@ spec = describe "refusals" $ do
                 refusalFile refusal `shouldBe` Just "shapes.ttl"
                 refusalLine refusal `shouldBe` Just 7
                 mentions name refusal
+
+    describe "a refusal reports the line where the construct starts"
+        $ forM_
+            [ ("a sign", "/", "FILTER (?o /\n 2 > 0) }")
+            , ("a sign", "&&", "FILTER (?o > 1 &&\n ?o < 3) }")
+            , ("a sign", "!", "FILTER (!\n (?o > 1)) }")
+            , ("a word", "IN", "FILTER (?o IN\n (1)) }")
+            , ("a function call", "STR", "FILTER (STR\n (?o) = \"a\") }")
+            , ("a grouping expression", "GROUP BY expression", "} GROUP BY STR\n ($this)")
+            ]
+        $ \(what, name, text) ->
+            it (what <> " " <> Text.unpack name) $ do
+                refusal <-
+                    refusedShape . query $
+                        "SELECT $this WHERE { $this ex:p ?o\n "
+                            <> text
+                -- the select begins on line 7 and the construct on line 8
+                refusalLine refusal `shouldBe` Just 8
 
     describe "prefix declarations" $ do
         let inline declaration =

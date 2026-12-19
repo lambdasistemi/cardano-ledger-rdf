@@ -46,11 +46,18 @@ complain = customFailure . Complaint
 unsupported :: Text -> Parser a
 unsupported = customFailure . NotSupported
 
+-- | Refuses the construct that began at the given offset, there.
+refuseFrom :: Int -> Text -> Parser a
+refuseFrom start name = setOffset start *> unsupported name
+
 -- | Refuses the construct that starts with one of these words.
 refuseWords :: [(Text, Text)] -> Parser a
 refuseWords constructs =
     choice
-        [ keywordCI word *> unsupported name
+        [ do
+            start <- getOffset
+            keywordCI word
+            refuseFrom start name
         | (word, name) <- constructs
         ]
 
@@ -58,7 +65,12 @@ refuseWords constructs =
 refuseSigns :: [(Text, Text)] -> Parser a
 refuseSigns constructs =
     choice
-        [symbol sign *> unsupported name | (sign, name) <- constructs]
+        [ do
+            start <- getOffset
+            symbol sign
+            refuseFrom start name
+        | (sign, name) <- constructs
+        ]
 
 query :: Int -> Prefixes -> Parser Query
 query room declared = do
@@ -120,27 +132,32 @@ selectQuery missing room prefixes = do
                             *> complain (named var <> " is not grouped")
                 _ -> pure (Query distinct projection totals grouping body)
   where
-    projected = choice [symbol "(" *> aggregate, Plain <$> projectable]
+    projected = choice [aggregate, Plain <$> projectable]
     projectable = do
         found <- variable
         if found `elem` ["message", "path"]
             then unsupported ("?" <> found)
             else pure found
-    aggregate =
-        choice
-            [ refuseWords
-                ( same
-                    ["COUNT", "AVG", "MIN", "MAX", "SAMPLE", "GROUP_CONCAT"]
-                )
-            , keywordCI "SUM" *> sumOf
-            , unsupported "expression"
-            ]
-    sumOf = do
+    aggregate = do
+        start <- getOffset
+        symbol "("
+        -- a failure that goes back to @start@ must not be one alternative
+        -- of a choice: the error that got farthest wins a choice
+        sum' <-
+            optional $
+                refuseWords
+                    ( same
+                        ["COUNT", "AVG", "MIN", "MAX", "SAMPLE", "GROUP_CONCAT"]
+                    )
+                    <|> keywordCI "SUM"
+        maybe (refuseFrom start "expression") (const (sumOf start)) sum'
+    sumOf start = do
         symbol "("
         refuseWords [("DISTINCT", "SUM(DISTINCT)")] <|> pure ()
         summed <- expression prefixes >>= numeric
         symbol ")"
-        keywordCI "AS" <|> unsupported "expression"
+        optional (keywordCI "AS")
+            >>= maybe (refuseFrom start "expression") pure
         alias <- projectable
         symbol ")"
         pure (Summed (Total summed alias))
@@ -151,8 +168,9 @@ selectQuery missing room prefixes = do
     expressionItem = do
         notFollowedBy . choice $
             map keywordCI ["HAVING", "ORDER", "LIMIT", "OFFSET", "VALUES"]
+        start <- getOffset
         _ <- symbol "(" <|> try (functionName *> symbol "(")
-        unsupported "GROUP BY expression"
+        refuseFrom start "GROUP BY expression"
 
 -- | A variable as the query writes it.
 named :: Var -> Text
@@ -405,16 +423,20 @@ primaryExpression prefixes =
 -- | A function call, built-in or not, which the subset refuses by name.
 functionCall :: Parser a
 functionCall = do
+    start <- getOffset
     name <- try $ functionName <* symbol "("
-    unsupported name
+    refuseFrom start name
 
--- | The name of a function, as written.
+-- | The name of a function, as written: a word, a prefixed name or an IRI.
 functionName :: Parser Text
 functionName =
     lexeme $
-        takeWhile1P
-            (Just "function name")
-            (\c -> isAlphaNum c || c == '_' || c == ':')
+        (bracketed <$> (char '<' *> takeWhileP Nothing (/= '>') <* char '>'))
+            <|> takeWhile1P
+                (Just "function name")
+                (\c -> isAlphaNum c || c == '_' || c == ':')
+  where
+    bracketed written = "<" <> written <> ">"
 
 comparison :: Parser Comparison
 comparison =
