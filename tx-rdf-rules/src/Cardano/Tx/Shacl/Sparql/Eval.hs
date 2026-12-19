@@ -14,6 +14,7 @@ import Data.List (maximumBy)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Ord (comparing)
+import Data.Set qualified as Set
 
 type Binding = Map Var Term
 
@@ -52,10 +53,12 @@ spend = Eval $ \steps ->
 -- | Whether the search for solutions goes on.
 data Search a = Continue a | Stop a
 
-{- | Every solution of the query with the given bindings already made, one
-per way the patterns match, duplicates included, and the steps of work
-left. More solutions than there is room for, or more work than the steps
-allow, is refused.
+{- | The solutions of the query with the given bindings already made, one
+per way the patterns match, duplicates included; under @DISTINCT@, one per
+distinct row of the projected variables, each restricted to them, every
+solution examined spending a step. The steps of work left are
+returned. More solutions kept than there is room for, or more work than
+the steps allow, is refused.
 -}
 solutions ::
     Graph ->
@@ -68,14 +71,24 @@ solutions ::
     Either Reason ([Map Var Term], Int)
 solutions graph query start room = runEval $ do
     spend
-    found <- search graph (queryWhere query) start keep (0, [])
-    pure . reverse . snd $ case found of
+    found <- search graph (queryWhere query) start keep (0, Set.empty, [])
+    pure . reverse . rows $ case found of
         Continue kept -> kept
         Stop kept -> kept
   where
-    keep (count, kept) binding
+    rows (_, _, kept) = kept
+    keep (count, seen, kept) binding
+        | queryDistinct query = do
+            spend
+            let row = Map.restrictKeys binding projected
+            if Set.member row seen
+                then pure (Continue (count, seen, kept))
+                else admit row (count, Set.insert row seen, kept)
+        | otherwise = admit binding (count, seen, kept)
+    admit row (count, seen, kept)
         | count >= room = refuse (LimitExceeded Results)
-        | otherwise = pure (Continue (count + 1 :: Int, binding : kept))
+        | otherwise = pure (Continue (count + 1 :: Int, seen, row : kept))
+    projected = Set.fromList (queryProjection query)
 
 -- | Folds over the solutions of a group until told to stop.
 search ::

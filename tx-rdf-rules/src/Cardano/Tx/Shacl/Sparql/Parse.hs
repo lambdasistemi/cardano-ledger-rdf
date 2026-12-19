@@ -66,7 +66,8 @@ query room declared = do
     let prefixes = Map.union (Map.fromList inline) declared
     refuseWords (same ["BASE", "ASK", "CONSTRUCT", "DESCRIBE"])
         <|> keywordCI "SELECT"
-    refuseWords (same ["DISTINCT", "REDUCED"])
+    distinct <- option False (True <$ keywordCI "DISTINCT")
+    refuseWords (same ["REDUCED"])
         <|> refuseSigns [("*", "SELECT *")]
         <|> pure ()
     projection <- some projected
@@ -85,7 +86,7 @@ query room declared = do
                 , ("OFFSET", "OFFSET")
                 , ("VALUES", "VALUES")
                 ]
-                <|> pure (Query projection body)
+                <|> pure (Query distinct projection body)
   where
     prefixLine = do
         keywordCI "PREFIX"

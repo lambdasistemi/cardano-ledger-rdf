@@ -17,7 +17,9 @@ type Var = Text
 
 -- | A parsed query.
 data Query = Query
-    { queryProjection :: [Var]
+    { queryDistinct :: Bool
+    -- ^ whether duplicate rows are removed, after projection
+    , queryProjection :: [Var]
     -- ^ the projected variables
     , queryWhere :: Group
     -- ^ the @WHERE@ group
