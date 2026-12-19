@@ -1,6 +1,6 @@
-# Nothing big, everything allowed, no input.
+# Nothing big, o2 and o3 allowed, no input, no second output.
 @prefix sub: <https://example.test/rules/subset#> .
 
 sub:t2 sub:out sub:o3 ;
-       sub:allowed sub:o3 .
+       sub:allowed sub:o3, sub:o2 .
 sub:o3 sub:amount 5 .

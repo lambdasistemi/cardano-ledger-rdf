@@ -39,14 +39,27 @@ sub:subquery
         """ ;
     ] ;
     sh:sparql [
-        sh:message "Output {?value} of {$this} is not allowed." ;
+        sh:message "Output {?value} of {$this} is paid while sub:o2 is not allowed." ;
         sh:select """
             PREFIX sub: <https://example.test/rules/subset#>
             SELECT $this ?value WHERE {
                 $this sub:out ?value .
                 FILTER NOT EXISTS {
-                    SELECT $this ?value WHERE { $this sub:allowed ?value }
+                    SELECT $this WHERE {
+                        $this sub:allowed ?allowed .
+                        FILTER (?allowed = sub:o2)
+                    }
                 }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "Output {?value} of {$this} is the second." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this ?value WHERE {
+                { SELECT $this ?value WHERE { $this sub:out ?value } } .
+                FILTER (?value = sub:o2)
             }
         """ ;
     ] ;

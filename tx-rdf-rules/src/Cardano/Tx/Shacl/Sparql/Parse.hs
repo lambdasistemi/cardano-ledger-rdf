@@ -76,9 +76,11 @@ query :: Int -> Prefixes -> Parser Query
 query room declared = do
     inline <- many prefixLine
     let prefixes = Map.union (Map.fromList inline) declared
+    at <- getOffset
     refuseWords (same ["BASE", "ASK", "CONSTRUCT", "DESCRIBE"])
         <|> keywordCI "SELECT"
-    selectQuery "SELECT does not project $this" room prefixes
+    found <- selectQuery "SELECT does not project $this" room prefixes
+    maybe (pure found) (refuseFrom at) (scopeRefusal found)
   where
     prefixLine = do
         keywordCI "PREFIX"
@@ -266,6 +268,7 @@ groupBody room prefixes
             Just () -> do
                 found <- subquery
                 symbol "}"
+                _ <- optional (symbol ".")
                 elements False (found : subqueries) patterns filters
             Nothing -> do
                 _ <- groupBody (room - 1) prefixes
@@ -563,15 +566,84 @@ subqueries project.
 mentioned :: Group -> [Var]
 mentioned (Group subqueries patterns filters) =
     concatMap queryProjection subqueries
-        <> concat [concatMap variables [s, p, o] | Pattern s p o <- patterns]
+        <> patternVariables patterns
         <> concatMap inFilter filters
   where
-    variables = \case
-        Variable name -> [name]
-        Fixed _ -> []
     inFilter = \case
-        Compare _ left right -> inExpr left <> inExpr right
+        Compare _ left right -> exprVariables left <> exprVariables right
         NotExists inner -> mentioned inner
-    inExpr = \case
-        Operand term -> variables term
-        Binary _ left right -> inExpr left <> inExpr right
+
+patternVariables :: [Pattern] -> [Var]
+patternVariables patterns =
+    concat [concatMap termVariables [s, p, o] | Pattern s p o <- patterns]
+
+termVariables :: PTerm -> [Var]
+termVariables = \case
+    Variable name -> [name]
+    Fixed _ -> []
+
+exprVariables :: Expr -> [Var]
+exprVariables = \case
+    Operand term -> termVariables term
+    Binary _ left right -> exprVariables left <> exprVariables right
+
+-- | Every occurrence of a variable in a query, subqueries included.
+occurrences :: Query -> [Var]
+occurrences query' =
+    queryProjection query'
+        <> queryGrouping query'
+        <> concatMap (exprVariables . totalOf) (queryTotals query')
+        <> inGroup (queryWhere query')
+
+inGroup :: Group -> [Var]
+inGroup (Group subqueries patterns filters) =
+    concatMap occurrences subqueries
+        <> patternVariables patterns
+        <> concatMap inFilter filters
+  where
+    inFilter = \case
+        Compare _ left right -> exprVariables left <> exprVariables right
+        NotExists inner -> inGroup inner
+
+{- | What a whole query does that evaluating its subqueries one by one, with
+only the focus node bound, cannot answer as SPARQL does.
+
+A subquery under @NOT EXISTS@ that projects a variable the query mentions
+outside that @NOT EXISTS@ would have to see the outer binding, which it does
+not. A total whose variable is also in a triple pattern of an enclosing
+group is a join on a value the subquery computed.
+-}
+scopeRefusal :: Query -> Maybe Text
+scopeRefusal top =
+    case (correlated, joined) of
+        (_ : _, _) -> Just "correlated subquery under NOT EXISTS"
+        (_, _ : _) -> Just "aggregate alias joined with a pattern"
+        _ -> Nothing
+  where
+    everywhere = occurrences top
+    correlated =
+        [ name
+        | inner <- notExistsGroups (queryWhere top)
+        , sub <- subqueriesIn inner
+        , name <- queryProjection sub
+        , name /= "this"
+        , times name everywhere > times name (inGroup inner)
+        ]
+    times name = length . filter (== name)
+    notExistsGroups (Group subqueries _ filters) =
+        concatMap (notExistsGroups . queryWhere) subqueries
+            <> concat [inner : notExistsGroups inner | NotExists inner <- filters]
+    subqueriesIn (Group subqueries _ filters) =
+        concat [sub : subqueriesIn (queryWhere sub) | sub <- subqueries]
+            <> concat [subqueriesIn inner | NotExists inner <- filters]
+    joined = within [] (queryWhere top)
+    within outer (Group subqueries patterns filters) =
+        [ alias
+        | sub <- subqueries
+        , alias <- map totalAs (queryTotals sub)
+        , alias `elem` here
+        ]
+            <> concat [within here (queryWhere sub) | sub <- subqueries]
+            <> concat [within here inner | NotExists inner <- filters]
+      where
+        here = outer <> patternVariables patterns

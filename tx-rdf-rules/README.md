@@ -50,6 +50,13 @@ the variables it projects. A `SELECT` may total with `(SUM(expression) AS
 variable that is not a total must be grouped, and `?w` must be a variable not
 already in scope in that `SELECT`.
 
+Two uses of a subquery are refused, because answering them by evaluating the
+subquery alone would differ from SPARQL: a subquery under `FILTER NOT EXISTS`
+that projects a variable the query mentions outside that `NOT EXISTS`
+(`correlated subquery under NOT EXISTS`), and a subquery whose total is also
+in a triple pattern of an enclosing group (`aggregate alias joined with a
+pattern`). A filter or the projection may read the total.
+
 Refused, each naming itself: a group inside a group that is not a subquery,
 `OPTIONAL`, `UNION`, property paths, function calls (of any name, IRI or
 built-in), `&&`, `||`, `!`, `IN`, `NOT IN`, division, unary `+` and `-`

@@ -1,4 +1,4 @@
-# o2 is big, o1 is allowed: the four constraints give 1, 2, 1 and 2 rows.
+# o2 is big and not allowed, o1 is allowed: the constraints give 1, 2, 2, 2 and 1 rows.
 @prefix sub: <https://example.test/rules/subset#> .
 
 sub:t1 sub:out sub:o1, sub:o2 ;

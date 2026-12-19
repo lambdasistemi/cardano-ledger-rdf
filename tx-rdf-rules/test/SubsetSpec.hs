@@ -277,26 +277,33 @@ subquerySpec = describe "subquery" $ do
                 )
                 threeValues
         seen `shouldBe` ["x 2", "x 3"]
+    it "may be followed by a dot, as any element of a group" $ do
+        seen <-
+            messagesOf
+                "x {?x}"
+                ( "SELECT $this ?x WHERE { { SELECT $this ?x WHERE { $this ex:p ?x } } . "
+                    <> "FILTER (?x = 2) }"
+                )
+                threeValues
+        seen `shouldBe` ["x 2"]
     describe "under NOT EXISTS" $ do
-        let data' = ["ex:a ex:p 1, 2 ; ex:q 2 ."]
+        let select inner =
+                "SELECT $this ?x WHERE { $this ex:p ?x . FILTER NOT EXISTS " <> inner <> " }"
+            found = ["ex:a ex:p 1, 2 ; ex:q 2 ."]
+            missing = ["ex:a ex:p 1, 2 ."]
         it "excludes what it finds" $ do
-            seen <-
-                messagesOf
-                    "x {?x}"
-                    ( "SELECT $this ?x WHERE { $this ex:p ?x . FILTER NOT EXISTS "
-                        <> "{ { SELECT $this ?x WHERE { $this ex:q ?x } } } }"
-                    )
-                    data'
-            seen `shouldBe` ["x 1"]
+            let query = select "{ { SELECT $this WHERE { $this ex:q ?y } } }"
+            messagesOf "x {?x}" query found >>= (`shouldBe` [])
+            messagesOf "x {?x}" query missing >>= (`shouldBe` ["x 1", "x 2"])
         it "is the whole of the NOT EXISTS group without further braces" $ do
-            seen <-
-                messagesOf
-                    "x {?x}"
-                    ( "SELECT $this ?x WHERE { $this ex:p ?x . FILTER NOT EXISTS "
-                        <> "{ SELECT $this ?x WHERE { $this ex:q ?x } } }"
-                    )
-                    data'
-            seen `shouldBe` ["x 1"]
+            let query = select "{ SELECT $this WHERE { $this ex:q ?y } }"
+            messagesOf "x {?x}" query found >>= (`shouldBe` [])
+            messagesOf "x {?x}" query missing >>= (`shouldBe` ["x 1", "x 2"])
+        it "may project a variable no other part of the query mentions" $ do
+            let query =
+                    select
+                        "{ { SELECT $this ?z WHERE { $this ex:q ?z } } }"
+            messagesOf "x {?x}" query found >>= (`shouldBe` [])
     describe "the nesting depth" $ do
         let loaded n =
                 void . loadShapes defaultLimits{maxNestingDepth = 8} . (: []) $
@@ -652,6 +659,14 @@ workSpec = describe "bounded work" $ do
             , ["ex:b ex:p 1 .", "ex:a ex:p 2 ."]
             ]
             (outcome >=> either (expectationFailure . show) (`shouldBe` 1))
+    it "keeps the groups that collapse into fewer rows within the room" $ do
+        graph <- graphFrom ["ex:a ex:p " <> numbers 10001 <> " ."]
+        runWith
+            graph
+            "SELECT $this WHERE { { SELECT DISTINCT $this WHERE { $this ex:p ?k } GROUP BY $this ?k } }"
+            10000
+            100000000
+            `shouldReturn` Right 1
     it "refuses the groups that pass the room" $ do
         graph <- graphFrom ["ex:a ex:p " <> numbers 5 <> " ."]
         let groups =
