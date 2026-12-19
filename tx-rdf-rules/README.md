@@ -42,8 +42,9 @@ brackets, read through the productions of SPARQL 1.1 section 19.8
 `-`, which associate to the left, and a signed number after an operand is
 added (`?a -2 * ?b` is `?a + (-2 * ?b)`).
 
-A subquery is `{ SELECT ... }` standing as an element of a group, or as the
-whole of a group, also under `NOT EXISTS`. It must project `$this`, which is
+A subquery is `{ SELECT ... }` standing as an element of a group (an element
+may be followed by a `.`), or `SELECT ...` as the whole of a group, also
+under `NOT EXISTS`. It must project `$this`, which is
 the only variable bound when it is evaluated, and it joins with its group on
 the variables it projects. A `SELECT` may total with `(SUM(expression) AS
 ?w)` and group with `GROUP BY ?a ?b ...` (variables only): every projected
@@ -52,7 +53,8 @@ already in scope in that `SELECT`.
 
 Two uses of a subquery are refused, because answering them by evaluating the
 subquery alone would differ from SPARQL: a subquery under `FILTER NOT EXISTS`
-that projects a variable the query mentions outside that `NOT EXISTS`
+that projects anything but `$this` and variables local to that `NOT EXISTS`
+group, that is, a variable the query mentions outside it
 (`correlated subquery under NOT EXISTS`), and a subquery whose total is also
 in a triple pattern of an enclosing group (`aggregate alias joined with a
 pattern`). A filter or the projection may read the total.

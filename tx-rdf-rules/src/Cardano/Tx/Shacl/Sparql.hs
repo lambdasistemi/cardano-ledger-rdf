@@ -10,7 +10,7 @@ query      ::= (\'PREFIX\' PNAME_NS IRIREF)* select
 select     ::= \'SELECT\' \'DISTINCT\'? (Var | \'(\' \'SUM\' \'(\' expression \')\' \'AS\' Var \')\')+
                \'WHERE\'? group (\'GROUP\' \'BY\' Var+)?
 group      ::= \'{\' (triples \'.\'? | filter \'.\'? | subquery)* \'}\'
-subquery   ::= select | \'{\' select \'}\'
+subquery   ::= select | \'{\' select \'}\' \'.\'?
 triples    ::= term verb term (\',\' term)* (\';\' (verb term (\',\' term)*)?)*
 verb       ::= \'a\' | iri | Var
 filter     ::= \'FILTER\' \'(\' expression comparison expression \')\'

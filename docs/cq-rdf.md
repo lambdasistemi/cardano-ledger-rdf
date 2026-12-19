@@ -192,9 +192,15 @@ results, 10 000 000 evaluation steps.
 A shape has `sh:targetSubjectsOf` targets and `sh:sparql` constraints whose
 query is a `SELECT` (optionally `DISTINCT`) over triple patterns and
 subqueries, with comparison filters over integer expressions (`+`, `-`, `*`,
-brackets), `FILTER NOT EXISTS`, and `SUM` totals with `GROUP BY`. Property shapes (`sh:property`), `sh:targetClass`,
-`OPTIONAL`, `UNION`, property paths, functions, division, the other
-aggregates and `HAVING` are among what is refused. The
+brackets), `FILTER NOT EXISTS`, and `SUM` totals with `GROUP BY`. A subquery is
+`{ SELECT ... }`, optionally followed by a `.`. Property shapes
+(`sh:property`), `sh:targetClass`, `OPTIONAL`, `UNION`, property paths,
+functions, division, the other aggregates and `HAVING` are among what is
+refused, and so are two uses of a subquery that SPARQL answers differently: a
+subquery under `FILTER NOT EXISTS` that projects a variable the query
+mentions outside it (`correlated subquery under NOT EXISTS`), and a
+subquery whose total is a variable of a triple pattern of an enclosing group
+(`aggregate alias joined with a pattern`). The
 [library documentation](https://github.com/lambdasistemi/cardano-ledger-rdf/blob/main/tx-rdf-rules/README.md)
 gives the whole subset and its semantics, which agree with Apache Jena on the
 repository's test corpus.
