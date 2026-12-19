@@ -1,0 +1,5 @@
+# Two outputs and two inputs: the join has four solutions and two rows.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:t1 sub:out sub:o1, sub:o2 ;
+       sub:in sub:i1, sub:i2 .

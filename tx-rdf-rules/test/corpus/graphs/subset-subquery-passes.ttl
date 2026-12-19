@@ -1,0 +1,6 @@
+# Nothing big, everything allowed, no input.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:t2 sub:out sub:o3 ;
+       sub:allowed sub:o3 .
+sub:o3 sub:amount 5 .

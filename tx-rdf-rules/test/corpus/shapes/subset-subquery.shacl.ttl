@@ -1,0 +1,66 @@
+# A subquery as an element of the group: it projects $this, is evaluated
+# with only $this bound and is joined on the variables it projects.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:subquery
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sub:out ;
+    sh:sparql [
+        sh:message "Output {?value} of {$this} is big." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this ?value WHERE {
+                $this sub:out ?value .
+                {
+                    SELECT $this ?value WHERE {
+                        $this sub:out ?value .
+                        ?value sub:amount ?n .
+                        FILTER (?n > 10)
+                    }
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "Output {?value} of {$this} is paid while some output is big." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this ?value WHERE {
+                $this sub:out ?value .
+                {
+                    SELECT $this WHERE {
+                        $this sub:out ?other .
+                        ?other sub:amount ?n .
+                        FILTER (?n > 10)
+                    }
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "Output {?value} of {$this} is not allowed." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this ?value WHERE {
+                $this sub:out ?value .
+                FILTER NOT EXISTS {
+                    SELECT $this ?value WHERE { $this sub:allowed ?value }
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "Output {?value} of {$this} is paid while inputs are spent." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this ?value WHERE {
+                {
+                    SELECT DISTINCT $this ?value WHERE {
+                        $this sub:out ?value .
+                        $this sub:in ?spent .
+                    }
+                }
+            }
+        """ ;
+    ] .

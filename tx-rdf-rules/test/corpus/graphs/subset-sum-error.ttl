@@ -1,0 +1,6 @@
+# One amount is a string: the sum is an error and the total stays unbound.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:t4 sub:out sub:o7, sub:o8 .
+sub:o7 sub:amount 5 .
+sub:o8 sub:amount "x" .

@@ -98,6 +98,7 @@ test-suite rules-tests
     RefusalSpec
     ReportSpec
     SemanticsSpec
+    SubsetSpec
     TurtleSpec
 
   build-depends:

@@ -1,0 +1,49 @@
+# The epic prototype's rule "pays neither a treasury script nor a payer":
+# a transaction that spends a treasury output may pay only a treasury
+# script of the overlay or a credential that one of its own inputs held.
+# Each treasury input joins every output once, so a transaction spending
+# two treasury inputs finds each offending output twice; DISTINCT reports
+# each once.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix mov: <https://example.test/rules/movement#> .
+
+mov:pays-neither
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasOutput> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Output {?value} of treasury-spending transaction {$this} pays neither a treasury script nor a payer of the transaction." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT DISTINCT $this ?value WHERE {
+                $this a cardano:Transaction ;
+                      cardano:hasInput ?tin ;
+                      cardano:hasOutput ?value .
+                ?tin cardano:resolvedTo ?tspent .
+                ?tspent cardano:atAddress ?taddr .
+                ?taddr cardano:hasPaymentCredential ?tcred .
+                ?tcred cardano:hasIdentifier ?tid .
+                ?tid cardano:bytesHex ?thex .
+                ?tentity a cardano:Entity ;
+                         cardano:hasIdentifier ?tentid .
+                ?tentid cardano:bytesHex ?thex .
+                ?value cardano:atAddress ?oaddr .
+                ?oaddr cardano:hasPaymentCredential ?ocred .
+                ?ocred cardano:hasIdentifier ?oid .
+                ?oid cardano:bytesHex ?ohex .
+                FILTER NOT EXISTS {
+                    ?entity a cardano:Entity ;
+                            cardano:hasIdentifier ?entid .
+                    ?entid cardano:bytesHex ?ohex .
+                }
+                FILTER NOT EXISTS {
+                    $this cardano:hasInput ?pin .
+                    ?pin cardano:resolvedTo ?pspent .
+                    ?pspent cardano:atAddress ?paddr .
+                    ?paddr cardano:hasPaymentCredential ?pcred .
+                    ?pcred cardano:hasIdentifier ?pid .
+                    ?pid cardano:bytesHex ?ohex .
+                }
+            }
+        """ ;
+    ] .
