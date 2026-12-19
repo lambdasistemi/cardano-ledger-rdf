@@ -1,0 +1,69 @@
+# SUM with GROUP BY: one row per group, none for a focus node without
+# solutions; a total filtered in the group that holds the subquery; and a
+# sum over a value that is no number, which leaves the total unbound; and a
+# sum over an expression, taken solution by solution.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:sum-groups
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sub:out ;
+    sh:sparql [
+        sh:message "Group {?key} of {$this} totals {?total}." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this ?key (SUM(?n) AS ?total) WHERE {
+                $this sub:out ?o .
+                ?o sub:key ?key ;
+                   sub:amount ?n .
+            } GROUP BY $this ?key
+        """ ;
+    ] .
+
+sub:sum-threshold
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sub:out ;
+    sh:sparql [
+        sh:message "Outputs of {$this} total {?total}, over 20." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this ?total WHERE {
+                {
+                    SELECT $this (SUM(?n) AS ?total) WHERE {
+                        $this sub:out ?o .
+                        ?o sub:amount ?n .
+                    } GROUP BY $this
+                }
+                FILTER (?total > 20)
+            }
+        """ ;
+    ] .
+
+sub:sum-unbound
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sub:out ;
+    sh:sparql [
+        sh:message "Outputs of {$this} total {?total}." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this (SUM(?n) AS ?total) WHERE {
+                $this sub:out ?o .
+                ?o sub:amount ?n .
+            } GROUP BY $this
+        """ ;
+    ] .
+
+sub:sum-difference
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sub:out ;
+    sh:sparql [
+        sh:message "Amounts of {$this} exceed their costs by {?total}." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this (SUM(?n - ?m) AS ?total) WHERE {
+                $this sub:out ?o .
+                ?o sub:amount ?n ;
+                   sub:cost ?m .
+            } GROUP BY $this
+        """ ;
+    ] .

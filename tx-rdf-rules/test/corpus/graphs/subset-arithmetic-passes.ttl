@@ -1,0 +1,8 @@
+# a=1 b=5 c=2. The values d, e, f, h are what the wrong precedence and the
+# wrong association would give, so each wrong reading would fire.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:m sub:a 1 ; sub:b 5 ; sub:c 2 ;
+      sub:d 12 ; sub:e 11 ; sub:f -2 ; sub:g 4 ;
+      sub:h -5 ; sub:i 5 ; sub:j 9 ;
+      sub:s "x" .

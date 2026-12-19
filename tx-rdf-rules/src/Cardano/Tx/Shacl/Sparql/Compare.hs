@@ -3,6 +3,8 @@ error (which makes the filter false), or lies outside the subset.
 -}
 module Cardano.Tx.Shacl.Sparql.Compare (
     compareTerms,
+    integerOf,
+    integerTerm,
 ) where
 
 import Cardano.Tx.Shacl.Rdf
@@ -24,6 +26,23 @@ data Value
       Foreign Text
     | -- | an unknown datatype or an ill-formed lexical form
       Opaque
+
+{- | The integer a term denotes, where @what@ names the operation in the
+refusal: @Nothing@ is a type error, a decimal, a floating point number
+or any other value space this subset does not implement refuses.
+-}
+integerOf :: Text -> Term -> Either Reason (Maybe Integer)
+integerOf what = \case
+    Lit literal -> case value literal of
+        Number n -> Right (Just n)
+        Foreign datatype ->
+            Left (Unsupported (what <> " <" <> datatype <> "> literals"))
+        _ -> Right Nothing
+    _ -> Right Nothing
+
+-- | The @xsd:integer@ literal of an integer, in canonical lexical form.
+integerTerm :: Integer -> Term
+integerTerm n = Lit (Literal (Text.pack (show n)) (xsd "integer") Nothing)
 
 -- | Whether the comparison holds; a type error does not hold.
 compareTerms :: Comparison -> Term -> Term -> Either Reason Bool

@@ -1,0 +1,18 @@
+# SELECT DISTINCT: a join that yields the same projected row more than
+# once reports it once.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:distinct
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sub:out ;
+    sh:sparql [
+        sh:message "Output {?value} of {$this} is paid while inputs are spent." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT DISTINCT $this ?value WHERE {
+                $this sub:out ?value .
+                $this sub:in ?spent .
+            }
+        """ ;
+    ] .

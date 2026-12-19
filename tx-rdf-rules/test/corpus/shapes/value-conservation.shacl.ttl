@@ -1,0 +1,41 @@
+# Value conservation: of one transaction, the lovelace a payment credential
+# gets back may not exceed the lovelace it spent minus the fee. One result
+# for each transaction and credential that is both spent and paid.
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix cons: <https://example.test/rules/conservation#> .
+
+cons:value-conserved
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasOutput> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Credential {?credential} of transaction {$this} gets back {?returned} lovelace after spending {?spent}, fee {?fee}." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this ?credential ?returned ?spent ?fee WHERE {
+                $this cardano:hasFee ?fee .
+                {
+                    SELECT $this ?credential (SUM(?paid) AS ?returned) WHERE {
+                        $this cardano:hasOutput ?output .
+                        ?output cardano:lovelace ?paid ;
+                                cardano:atAddress ?outAddress .
+                        ?outAddress cardano:hasPaymentCredential ?outCredential .
+                        ?outCredential cardano:hasIdentifier ?outIdentifier .
+                        ?outIdentifier cardano:bytesHex ?credential .
+                    } GROUP BY $this ?credential
+                }
+                {
+                    SELECT $this ?credential (SUM(?held) AS ?spent) WHERE {
+                        $this cardano:hasInput ?input .
+                        ?input cardano:resolvedTo ?resolved .
+                        ?resolved cardano:lovelace ?held ;
+                                  cardano:atAddress ?inAddress .
+                        ?inAddress cardano:hasPaymentCredential ?inCredential .
+                        ?inCredential cardano:hasIdentifier ?inIdentifier .
+                        ?inIdentifier cardano:bytesHex ?credential .
+                    } GROUP BY $this ?credential
+                }
+                FILTER (?returned > ?spent - ?fee)
+            }
+        """ ;
+    ] .

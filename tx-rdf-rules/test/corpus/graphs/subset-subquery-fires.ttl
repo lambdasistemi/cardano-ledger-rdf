@@ -1,0 +1,8 @@
+# o2 is big and not allowed, o1 is allowed: the constraints give 1, 2, 2, 2 and 1 rows.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:t1 sub:out sub:o1, sub:o2 ;
+       sub:in sub:i1, sub:i2 ;
+       sub:allowed sub:o1 .
+sub:o1 sub:amount 5 .
+sub:o2 sub:amount 20 .
