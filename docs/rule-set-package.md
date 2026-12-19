@@ -178,6 +178,138 @@ key or value is written between double quotes, with `"` and `\` escaped by a
 backslash and every non-printable character written as `\x{hex}`, so a name
 with repeated spaces reads back exactly and nothing can break the line.
 
+## The overlay
+
+The overlay is one Turtle file that names what the signer watches: each
+`cardano:Entity` has a label and one or more `cardano:hasIdentifier`
+references. A reference names a `cardano:Identifier` node of the same file,
+which carries one `cardano:leafType` and one `cardano:bytesHex`. The
+reference is either a **blank node** or the node's own IRI,
+`urn:cardano:id:<leaf type>:<hex>`: the IRI the transaction graph gives the
+same identifier. The two forms give the same overlay, and they can be mixed in
+one entity and one file; the order of an entity's identifiers is the order of
+its references.
+
+A blank node:
+
+```turtle
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix op:      <https://example.test/operator#> .
+
+op:order-script a cardano:Entity ;
+    rdfs:label "order script" ;
+    cardano:hasIdentifier _:order_script_id .
+
+_:order_script_id a cardano:Identifier ;
+    cardano:leafType "PaymentScript" ;
+    cardano:bytesHex "07070707070707070707070707070707070707070707070707070707" .
+```
+
+The IRI of the identifier:
+
+```turtle
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix op:      <https://example.test/operator#> .
+
+op:order-script a cardano:Entity ;
+    rdfs:label "order script" ;
+    cardano:hasIdentifier <urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707> .
+
+<urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707> a cardano:Identifier ;
+    cardano:leafType "PaymentScript" ;
+    cardano:bytesHex "07070707070707070707070707070707070707070707070707070707" .
+```
+
+Nothing in a reference is dropped silently. A reference that is not sound is
+refused with the file, the line and the reference as written:
+
+- an IRI that no subject of the file describes;
+- a node that is not typed `cardano:Identifier`, or that lacks exactly one
+  `cardano:leafType` or `cardano:bytesHex`;
+- an IRI that is not the canonical one of its own literals,
+  `urn:cardano:id:` + the `leafType` + `:` + the `bytesHex`: it would match
+  nothing in the transaction graph, so the refusal names the IRI and the
+  expected one;
+- an object that is neither a blank node nor an IRI, such as a string, a
+  number or a prefixed name.
+
+Each refusal below is the line `renderPackageRefusal` prints for the overlay
+above it.
+
+An IRI that nothing describes:
+
+```turtle refused
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix op:      <https://example.test/operator#> .
+
+op:order-script a cardano:Entity ;
+    rdfs:label "order script" ;
+    cardano:hasIdentifier <urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707> .
+```
+
+```text
+"overlay/operator.ttl": invalid content: line 5: entity :order-script references unknown identifier <urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707>
+```
+
+A node that is not typed:
+
+```turtle refused
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix op:      <https://example.test/operator#> .
+
+op:order-script a cardano:Entity ;
+    rdfs:label "order script" ;
+    cardano:hasIdentifier <urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707> .
+
+<urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707>
+    cardano:leafType "PaymentScript" ;
+    cardano:bytesHex "07070707070707070707070707070707070707070707070707070707" .
+```
+
+```text
+"overlay/operator.ttl": invalid content: line 9: identifier <urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707> (referenced by :order-script) is not typed 'cardano:Identifier'
+```
+
+An IRI that is not the canonical one of its literals:
+
+```turtle refused
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix op:      <https://example.test/operator#> .
+
+op:order-script a cardano:Entity ;
+    rdfs:label "order script" ;
+    cardano:hasIdentifier <urn:cardano:id:PaymentScript:08080808080808080808080808080808080808080808080808080808> .
+
+<urn:cardano:id:PaymentScript:08080808080808080808080808080808080808080808080808080808> a cardano:Identifier ;
+    cardano:leafType "PaymentScript" ;
+    cardano:bytesHex "07070707070707070707070707070707070707070707070707070707" .
+```
+
+```text
+"overlay/operator.ttl": invalid content: line 9: identifier <urn:cardano:id:PaymentScript:08080808080808080808080808080808080808080808080808080808> is not the canonical IRI of its cardano:leafType and cardano:bytesHex; expected <urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707>
+```
+
+An object that is not a reference:
+
+```turtle refused
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix op:      <https://example.test/operator#> .
+
+op:order-script a cardano:Entity ;
+    rdfs:label "order script" ;
+    cardano:hasIdentifier "07070707070707070707070707070707070707070707070707070707" .
+```
+
+```text
+"overlay/operator.ttl": invalid content: line 5: entity :order-script has a 'cardano:hasIdentifier' object that is neither a blank node nor an IRI reference: "07070707070707070707070707070707070707070707070707070707"
+```
+
 ## Examples
 
 `checkPackageExamples` answers, for every rule and every example of the

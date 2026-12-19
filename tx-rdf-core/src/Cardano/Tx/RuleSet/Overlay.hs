@@ -41,6 +41,7 @@ import Data.Bifunctor (first)
 import Data.ByteString (ByteString)
 import Data.Char (generalCategory, isControl)
 import Data.Char qualified as Char
+import Data.List (sort)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
@@ -168,7 +169,9 @@ cardano :: Text -> Text
 cardano = (cardanoPrefix <>)
 
 {- | The entities of the overlay, written the way the asset-flow view
-reads them.
+reads them. The identifiers of an entity are listed in the order of
+their IRIs, so the text does not depend on how an identifier node was
+spelled (a blank node label or its IRI).
 -}
 entityDeclarations :: [Triple] -> ByteString
 entityDeclarations statements =
@@ -181,7 +184,7 @@ entityDeclarations statements =
             <> identifier
             <> "> ."
         | (n, (entity, label)) <- zip [1 :: Int ..] labelled
-        , Iri identifier <- objects entity (cardano "hasIdentifier")
+        , Iri identifier <- sort (objects entity (cardano "hasIdentifier"))
         ]
   where
     labelled =
