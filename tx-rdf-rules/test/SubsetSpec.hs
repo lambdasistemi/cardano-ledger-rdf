@@ -2,7 +2,7 @@ module SubsetSpec (spec) where
 
 import Cardano.Tx.Shacl
 import Cardano.Tx.Shacl.Sparql (Query, Var, parseQuery, solutions)
-import Control.Monad (forM_, void)
+import Control.Monad (forM_, void, (>=>))
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.List (sort)
@@ -627,6 +627,31 @@ workSpec = describe "bounded work" $ do
             3
             budget
             `shouldReturn` Left (LimitExceeded Results)
+    it "counts the rows of a grouped DISTINCT after projection and duplicate removal" $ do
+        graph <- graphFrom ["ex:a ex:p 1, 2 ."]
+        let select modifier =
+                "SELECT " <> modifier <> "$this WHERE { $this ex:p ?x } GROUP BY $this ?x"
+        runWith graph (select "DISTINCT ") 1 budget `shouldReturn` Right 1
+        runWith graph (select "") 1 budget
+            `shouldReturn` Left (LimitExceeded Results)
+    it "bounds each SELECT on its own, whatever the order of the focus nodes" $ do
+        let outcome subjects = do
+                shapes <-
+                    either (fail . show) pure . loadOne $
+                        selectShape
+                            "m"
+                            ( "SELECT $this WHERE { { SELECT $this ?x WHERE "
+                                <> "{ $this ex:p ?x } } FILTER (?x = 1) }"
+                            )
+                graph <- graphFrom subjects
+                pure $
+                    length . reportResults
+                        <$> validate defaultLimits{maxResults = 1} shapes graph
+        forM_
+            [ ["ex:a ex:p 1 .", "ex:b ex:p 2 ."]
+            , ["ex:b ex:p 1 .", "ex:a ex:p 2 ."]
+            ]
+            (outcome >=> either (expectationFailure . show) (`shouldBe` 1))
     it "refuses the groups that pass the room" $ do
         graph <- graphFrom ["ex:a ex:p " <> numbers 5 <> " ."]
         let groups =

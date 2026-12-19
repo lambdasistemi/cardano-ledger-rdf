@@ -109,7 +109,7 @@ selectQuery missing room prefixes = do
         name = \case
             Plain var -> var
             Summed total -> totalAs total
-    if "this" `notElem` projection
+    if "this" `notElem` [var | Plain var <- items]
         then complain missing
         else do
             refuseWords (same ["FROM"]) <|> pure ()
@@ -130,7 +130,19 @@ selectQuery missing room prefixes = do
                     | not (null totals && null grouping) ->
                         setOffset projectionAt
                             *> complain (named var <> " is not grouped")
-                _ -> pure (Query distinct projection totals grouping body)
+                _ ->
+                    case firstClash
+                        ( "this"
+                            : [var | Plain var <- items]
+                                <> grouping
+                                <> mentioned body
+                        )
+                        (map totalAs totals) of
+                        Just alias ->
+                            setOffset projectionAt
+                                *> complain (named alias <> " is already in scope")
+                        Nothing ->
+                            pure (Query distinct projection totals grouping body)
   where
     projected = choice [aggregate, Plain <$> projectable]
     projectable = do
@@ -213,9 +225,14 @@ groupBody room prefixes
                     ]
                 )
             , do
+                start <- getOffset
                 keywordCI "SELECT"
-                found <- subquery
-                elements False (found : subqueries) patterns filters
+                -- the bare form is the whole of a group
+                if null subqueries && null patterns && null filters
+                    then (\found -> Group [found] [] []) <$> subquery
+                    else
+                        setOffset start
+                            *> complain "a subquery beside other patterns needs braces"
             , nested subqueries patterns filters
             , do
                 found <- filterClause (room - 1) prefixes
@@ -427,16 +444,21 @@ functionCall = do
     name <- try $ functionName <* symbol "("
     refuseFrom start name
 
--- | The name of a function, as written: a word, a prefixed name or an IRI.
+{- | The name of a function, as written: an IRI or a prefixed name, read
+as an operand is, or a built-in word.
+-}
 functionName :: Parser Text
 functionName =
-    lexeme $
-        (bracketed <$> (char '<' *> takeWhileP Nothing (/= '>') <* char '>'))
-            <|> takeWhile1P
+    (bracketed <$> iriRef)
+        <|> (joined <$> prefixedName)
+        <|> lexeme
+            ( takeWhile1P
                 (Just "function name")
-                (\c -> isAlphaNum c || c == '_' || c == ':')
+                (\c -> isAlphaNum c || c == '_')
+            )
   where
     bracketed written = "<" <> written <> ">"
+    joined (prefix, local) = prefix <> ":" <> local
 
 comparison :: Parser Comparison
 comparison =
@@ -526,3 +548,30 @@ absolute written =
     case resolveIri Nothing written of
         Just full -> pure full
         Nothing -> complain ("relative IRI <" <> written <> ">")
+
+-- | The first of the names that is already taken, or taken by one before.
+firstClash :: [Var] -> [Var] -> Maybe Var
+firstClash taken = \case
+    [] -> Nothing
+    name : more
+        | name `elem` taken -> Just name
+        | otherwise -> firstClash (name : taken) more
+
+{- | The variables a group mentions: its patterns, filters and what its
+subqueries project.
+-}
+mentioned :: Group -> [Var]
+mentioned (Group subqueries patterns filters) =
+    concatMap queryProjection subqueries
+        <> concat [concatMap variables [s, p, o] | Pattern s p o <- patterns]
+        <> concatMap inFilter filters
+  where
+    variables = \case
+        Variable name -> [name]
+        Fixed _ -> []
+    inFilter = \case
+        Compare _ left right -> inExpr left <> inExpr right
+        NotExists inner -> mentioned inner
+    inExpr = \case
+        Operand term -> variables term
+        Binary _ left right -> inExpr left <> inExpr right

@@ -66,26 +66,32 @@ validate limits (ShapeSet shapes) graph =
                 | target <- shapeTargets shape
                 ]
 
+    -- every SELECT is bounded by the limit on its own; the results of the
+    -- whole report are bounded by the room that is left
     step (room, steps, batches) (shape, constraint, focus) =
         case solutions
             graph
             (constraintQuery constraint)
             (Map.singleton "this" focus)
-            room
+            (maxResults limits)
             steps of
-            Left reason ->
-                Left
-                    ( Refusal
-                        reason
-                        (Just (constraintFile constraint))
-                        (Just (constraintLine constraint))
-                    )
+            Left reason -> refused reason
+            Right (found, _)
+                | length found > room -> refused (LimitExceeded Results)
             Right (found, left) ->
                 Right
                     ( room - length found
                     , left
                     , map (result shape constraint focus) found : batches
                     )
+      where
+        refused reason =
+            Left
+                ( Refusal
+                    reason
+                    (Just (constraintFile constraint))
+                    (Just (constraintLine constraint))
+                )
 
     result shape constraint focus binding =
         let projected =

@@ -14,6 +14,7 @@ import Cardano.Tx.Shacl.Sparql.Compare (
     integerTerm,
  )
 import Cardano.Tx.Shacl.Sparql.Syntax
+import Control.Monad (when)
 import Data.List (maximumBy)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
@@ -113,7 +114,9 @@ rows graph query start room = do
         found <-
             search graph room (queryWhere query) start collect (Groups Map.empty [])
         let Groups totals order = finished found
-        distinct (finish totals <$> reverse order)
+        kept <- distinct (finish totals <$> reverse order)
+        when (length kept > room) $ refuse (LimitExceeded Results)
+        pure kept
     -- a solution joins the group its grouping variables select
     collect groups binding = do
         spend
@@ -131,14 +134,11 @@ rows graph query start room = do
                                 (zipWith (liftA2 (+)) old sums)
                                 (groupTotals groups)
                         }
-            Nothing
-                | Map.size (groupTotals groups) >= room ->
-                    refuse (LimitExceeded Results)
-                | otherwise ->
-                    pure . Continue $
-                        Groups
-                            (Map.insert key sums (groupTotals groups))
-                            (key : groupOrder groups)
+            Nothing ->
+                pure . Continue $
+                    Groups
+                        (Map.insert key sums (groupTotals groups))
+                        (key : groupOrder groups)
     finish totals key =
         Map.restrictKeys
             ( foldr
