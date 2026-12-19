@@ -190,9 +190,11 @@ results, 10 000 000 evaluation steps.
 ### Supported shapes
 
 A shape has `sh:targetSubjectsOf` targets and `sh:sparql` constraints whose
-query is a `SELECT` over triple patterns with comparison filters and
-`FILTER NOT EXISTS`. Property shapes (`sh:property`), `sh:targetClass`,
-`OPTIONAL`, `UNION` and property paths are among what is refused. The
+query is a `SELECT` (optionally `DISTINCT`) over triple patterns and
+subqueries, with comparison filters over integer expressions (`+`, `-`, `*`,
+brackets), `FILTER NOT EXISTS`, and `SUM` totals with `GROUP BY`. Property shapes (`sh:property`), `sh:targetClass`,
+`OPTIONAL`, `UNION`, property paths, functions, division, the other
+aggregates and `HAVING` are among what is refused. The
 [library documentation](https://github.com/lambdasistemi/cardano-ledger-rdf/blob/main/tx-rdf-rules/README.md)
 gives the whole subset and its semantics, which agree with Apache Jena on the
 repository's test corpus.
