@@ -10,7 +10,7 @@ import Cardano.Tx.Shacl.Rdf
 import Cardano.Tx.Shacl.Refusal (Reason (..))
 import Cardano.Tx.Shacl.Sparql.Syntax
 import Control.Monad (unless, void)
-import Data.Char (isAlphaNum)
+import Data.Char (isAlphaNum, isDigit)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (catMaybes, isNothing)
@@ -170,6 +170,11 @@ groupBody room prefixes
                 refuseWords (same ["UNION"])
                     <|> unsupported "nested group"
 
+{- | A FILTER, SPARQL 1.1 production [68] @Constraint@, after the keyword.
+The expression of the constraint is read through the productions
+[110] to [120] below, one parser for each, and refuses the alternatives
+the subset leaves out where the grammar holds them.
+-}
 filterClause :: Int -> Prefixes -> Parser Filter
 filterClause room prefixes = do
     keywordCI "FILTER"
@@ -180,37 +185,166 @@ filterClause room prefixes = do
             NotExists <$> group room prefixes
         , refuseWords (same ["EXISTS"])
         , functionCall
+        , brackettedExpression prefixes >>= \case
+            Condition found -> pure found
+            Calculation _ -> unsupported "expression without a comparison"
+        ]
+
+-- | What an expression denotes: a number, or a comparison.
+data Value
+    = Calculation Expr
+    | Condition Filter
+
+-- | A value used as an operand of arithmetic or of a comparison.
+numeric :: Value -> Parser Expr
+numeric = \case
+    Calculation expr -> pure expr
+    Condition _ -> unsupported "comparison as an arithmetic operand"
+
+-- | [120] @BrackettedExpression@.
+brackettedExpression :: Prefixes -> Parser Value
+brackettedExpression prefixes =
+    symbol "(" *> expression prefixes <* symbol ")"
+
+-- | [110] @Expression@.
+expression :: Prefixes -> Parser Value
+expression = conditionalOrExpression
+
+-- | [111] @ConditionalOrExpression@: @||@ is refused.
+conditionalOrExpression :: Prefixes -> Parser Value
+conditionalOrExpression prefixes = do
+    found <- conditionalAndExpression prefixes
+    refuseSigns [("||", "||")] <|> pure found
+
+-- | [112] @ConditionalAndExpression@: @&&@ is refused.
+conditionalAndExpression :: Prefixes -> Parser Value
+conditionalAndExpression prefixes = do
+    found <- valueLogical prefixes
+    refuseSigns [("&&", "&&")] <|> pure found
+
+-- | [113] @ValueLogical@.
+valueLogical :: Prefixes -> Parser Value
+valueLogical = relationalExpression
+
+{- | [114] @RelationalExpression@: a numeric expression, and a comparison
+with another. @IN@ and @NOT IN@ are refused.
+-}
+relationalExpression :: Prefixes -> Parser Value
+relationalExpression prefixes = do
+    left <- numericExpression prefixes
+    choice
+        [ do
+            operator <- comparison
+            right <- numericExpression prefixes
+            Condition
+                <$> (Compare operator <$> numeric left <*> numeric right)
+        , refuseWords [("IN", "IN"), ("NOT", "NOT IN")]
+        , pure left
+        ]
+
+-- | [115] @NumericExpression@.
+numericExpression :: Prefixes -> Parser Value
+numericExpression = additiveExpression
+
+{- | [116] @AdditiveExpression@, left associative. A signed number after
+an operand is that number added, with the factors that follow it:
+@?a -2 * ?b@ is @?a + (-2 * ?b)@.
+-}
+additiveExpression :: Prefixes -> Parser Value
+additiveExpression prefixes =
+    multiplicativeExpression prefixes >>= more
+  where
+    more left =
+        choice
+            [ do
+                try (lookAhead signedNumber)
+                (lexical, datatype) <- numericLiteral
+                let number =
+                        Operand . Fixed . Lit $
+                            Literal lexical datatype Nothing
+                term <- factors number
+                step Add left term
+            , symbol "+" *> multiplicativeExpression prefixes >>= step Add left
+            , symbol "-"
+                *> multiplicativeExpression prefixes
+                >>= step Subtract left
+            , pure left
+            ]
+    step operator left right = do
+        a <- numeric left
+        b <- numeric right
+        more (Calculation (Binary operator a b))
+    -- the products that continue a signed number
+    factors first =
+        choice
+            [ do
+                symbol "*"
+                next <- unaryExpression prefixes >>= numeric
+                factors (Binary Multiply first next)
+            , refuseSigns [("/", "division")]
+            , pure (Calculation first)
+            ]
+    signedNumber =
+        void (oneOf ['+', '-'])
+            *> void (satisfy (\c -> isDigit c || c == '.'))
+
+{- | [117] @MultiplicativeExpression@, left associative: @/@ is refused,
+for it would give a decimal.
+-}
+multiplicativeExpression :: Prefixes -> Parser Value
+multiplicativeExpression prefixes =
+    unaryExpression prefixes >>= more
+  where
+    more left =
+        choice
+            [ do
+                symbol "*"
+                right <- unaryExpression prefixes
+                a <- numeric left
+                b <- numeric right
+                more (Calculation (Binary Multiply a b))
+            , refuseSigns [("/", "division")]
+            , pure left
+            ]
+
+{- | [118] @UnaryExpression@: @!@, and @+@ or @-@ before anything but a
+number, are refused.
+-}
+unaryExpression :: Prefixes -> Parser Value
+unaryExpression prefixes =
+    choice
+        [ refuseSigns [("!", "!")]
         , do
-            symbol "("
-            left <- filterOperand
-            operator <- refuseAfterOperand <|> comparison
-            right <- filterOperand
-            refuseAfterOperand <|> symbol ")"
-            pure (Compare operator left right)
+            try . lookAhead $
+                oneOf ['+', '-'] *> notFollowedBy (satisfy numberStart)
+            refuseSigns [("+", "unary arithmetic"), ("-", "unary arithmetic")]
+        , primaryExpression prefixes
         ]
   where
-    filterOperand =
-        refuseSigns [("!", "!"), ("(", "nested expression")]
-            <|> functionCall
-            <|> operand prefixes
-    functionCall = do
-        name <- try $ functionName <* symbol "("
-        unsupported name
+    numberStart c = isDigit c || c == '.'
+
+{- | [119] @PrimaryExpression@: a bracketted expression, a number, a
+term or a variable. A function call is refused, named.
+-}
+primaryExpression :: Prefixes -> Parser Value
+primaryExpression prefixes =
+    choice
+        [ brackettedExpression prefixes
+        , functionCall
+        , Calculation . Operand <$> operand prefixes
+        ]
+
+-- | A function call, built-in or not, which the subset refuses by name.
+functionCall :: Parser a
+functionCall = do
+    name <- try $ functionName <* symbol "("
+    unsupported name
+  where
     functionName =
         lexeme $
             takeWhile1P
                 (Just "function name")
                 (\c -> isAlphaNum c || c == '_' || c == ':')
-    refuseAfterOperand =
-        refuseSigns
-            [ ("&&", "&&")
-            , ("||", "||")
-            , ("+", "arithmetic")
-            , ("-", "arithmetic")
-            , ("*", "arithmetic")
-            , ("/", "arithmetic")
-            ]
-            <|> refuseWords [("IN", "IN"), ("NOT", "NOT IN")]
 
 comparison :: Parser Comparison
 comparison =

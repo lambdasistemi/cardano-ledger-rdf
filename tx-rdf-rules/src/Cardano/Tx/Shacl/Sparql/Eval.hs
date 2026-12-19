@@ -8,13 +8,18 @@ module Cardano.Tx.Shacl.Sparql.Eval (
 import Cardano.Tx.Shacl.Bounds (Bound (..))
 import Cardano.Tx.Shacl.Rdf
 import Cardano.Tx.Shacl.Refusal (Reason (..))
-import Cardano.Tx.Shacl.Sparql.Compare (compareTerms)
+import Cardano.Tx.Shacl.Sparql.Compare (
+    compareTerms,
+    integerOf,
+    integerTerm,
+ )
 import Cardano.Tx.Shacl.Sparql.Syntax
 import Data.List (maximumBy)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Ord (comparing)
 import Data.Set qualified as Set
+import Data.Text (Text)
 
 type Binding = Map Var Term
 
@@ -130,10 +135,12 @@ search graph (Group patterns filters) start visit = go patterns start
 holds :: Graph -> Binding -> Filter -> Eval Bool
 holds graph binding filter' =
     spend >> case filter' of
-        Compare operator left right ->
-            case (resolve binding left, resolve binding right) of
-                (Just a, Just b) ->
-                    either refuse pure (compareTerms operator a b)
+        Compare operator left right -> do
+            a <- either refuse pure (value binding left)
+            b <- either refuse pure (value binding right)
+            case (a, b) of
+                (Just x, Just y) ->
+                    either refuse pure (compareTerms operator x y)
                 _ -> pure False
         NotExists inner -> do
             found <-
@@ -160,6 +167,30 @@ choose binding patterns =
     rank (_, Pattern s p o) =
         weight 4 s + weight 3 o + weight 1 p :: Int
     weight n term = maybe 0 (const n) (resolve binding term)
+
+{- | What an expression is worth: @Nothing@ for a variable that is not
+bound and for a type error.
+-}
+value :: Binding -> Expr -> Either Reason (Maybe Term)
+value binding = \case
+    Operand term -> Right (resolve binding term)
+    expr -> fmap integerTerm <$> number "arithmetic on" binding expr
+
+{- | The integer an expression is worth, @what@ naming the operation for a
+value space that is not implemented.
+-}
+number :: Text -> Binding -> Expr -> Either Reason (Maybe Integer)
+number what binding = \case
+    Operand term -> maybe (Right Nothing) (integerOf what) (resolve binding term)
+    Binary operator left right -> do
+        a <- number "arithmetic on" binding left
+        b <- number "arithmetic on" binding right
+        pure (apply operator <$> a <*> b)
+  where
+    apply = \case
+        Add -> (+)
+        Subtract -> (-)
+        Multiply -> (*)
 
 resolve :: Binding -> PTerm -> Maybe Term
 resolve binding = \case

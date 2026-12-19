@@ -6,6 +6,8 @@ module Cardano.Tx.Shacl.Sparql.Syntax (
     Pattern (..),
     PTerm (..),
     Filter (..),
+    Expr (..),
+    Arithmetic (..),
     Comparison (..),
 ) where
 
@@ -39,7 +41,7 @@ data Group = Group
 data Pattern = Pattern PTerm PTerm PTerm
     deriving stock (Show)
 
--- | A position of a triple pattern, or an operand of a comparison.
+-- | A position of a triple pattern, or an operand of an expression.
 data PTerm
     = -- | A term written in the query.
       Fixed Term
@@ -49,11 +51,26 @@ data PTerm
 
 -- | A filter.
 data Filter
-    = -- | A comparison of two operands.
-      Compare Comparison PTerm PTerm
+    = -- | A comparison of two expressions.
+      Compare Comparison Expr Expr
     | -- | @NOT EXISTS@ over a group.
       NotExists Group
     deriving stock (Show)
+
+-- | An expression: an operand, or arithmetic over expressions.
+data Expr
+    = -- | A term or a variable.
+      Operand PTerm
+    | -- | The sum, difference or product of two expressions.
+      Binary Arithmetic Expr Expr
+    deriving stock (Show)
+
+-- | An arithmetic operator.
+data Arithmetic
+    = Add
+    | Subtract
+    | Multiply
+    deriving stock (Eq, Show)
 
 -- | A comparison operator.
 data Comparison
