@@ -197,8 +197,8 @@ brackets), `FILTER NOT EXISTS`, and `SUM` totals with `GROUP BY`. A subquery is
 (`sh:property`), `sh:targetClass`, `OPTIONAL`, `UNION`, property paths,
 functions, division, the other aggregates and `HAVING` are among what is
 refused, and so are two uses of a subquery that SPARQL answers differently: a
-subquery under `FILTER NOT EXISTS` that projects a variable the query
-mentions outside it (`correlated subquery under NOT EXISTS`), and a
+subquery under `FILTER NOT EXISTS` that projects a variable other than
+`$this` which the query mentions outside it (`correlated subquery under NOT EXISTS`), and a
 subquery whose total is a variable of a triple pattern of an enclosing group
 (`aggregate alias joined with a pattern`). The
 [library documentation](https://github.com/lambdasistemi/cardano-ledger-rdf/blob/main/tx-rdf-rules/README.md)
