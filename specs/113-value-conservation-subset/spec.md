@@ -19,8 +19,10 @@ offending payer of a transaction, with Apache Jena agreeing.
   expression over `+`, `-` and `*`, with parentheses, `*` binding tighter,
   left associative. Operands are terms or variables. Integers (with their
   derived types) give `xsd:integer`. A non-numeric or unbound operand is a
-  type error (the filter is false). A decimal, float or double operand
-  refuses the validation (value space not implemented). `/` stays refused,
+  type error (the filter is false). A decimal, float, double, date, time or duration operand refuses the
+  validation (value space not implemented; Jena defines date and duration
+  arithmetic). Expressions are parsed through the SPARQL 1.1 productions
+  [110]–[120] (amendment 2026-12-19). `/` stays refused,
   named `division`; a unary `+`/`-` before a variable or parenthesis stays
   refused, named `unary arithmetic`.
 - **subquery** `{ SELECT … WHERE { … } [GROUP BY …] }` is accepted as an
@@ -28,12 +30,20 @@ offending payer of a transaction, with Apache Jena agreeing.
   (otherwise the rule set is refused as invalid: `subquery does not project
   $this`). It is evaluated with only `$this` bound to the focus node and
   joined with its surrounding group on the variables it projects. Subquery
-  nesting counts toward the nesting-depth limit.
+  nesting counts toward the nesting-depth limit. A `.` may follow it. Refused,
+  because Jena answers them differently (amendment 2026-12-19, from a probe
+  investigation): a subquery under `FILTER NOT EXISTS` projecting a variable
+  other than `$this` that the query mentions outside that group
+  (`correlated subquery under NOT EXISTS`), and an aggregate alias that a
+  triple pattern of an enclosing group binds
+  (`aggregate alias joined with a pattern`).
 - **sum-aggregate** A `SELECT` projection may contain `(SUM(?v) AS ?w)`, with
   an optional `GROUP BY ?a ?b …` (variables only). Every projected variable
   that is not an aggregate must be grouped, otherwise invalid. With
   `GROUP BY`, one row per group and no row when there are no solutions;
-  without it, one row, and `SUM` over no solutions is `0`. A sum of integers
+  without it, one row, and `SUM` over no solutions is `0` — not delivered: a
+  `SUM` query must project `$this`, which must then be grouped, so an
+  ungrouped `SUM` is refused. A sum of integers
   is an `xsd:integer`; a decimal/float/double value refuses the validation; a
   non-numeric value makes the sum an error and leaves `?w` unbound.
   `COUNT`, `AVG`, `MIN`, `MAX`, `SAMPLE`, `GROUP_CONCAT`, `SUM(DISTINCT …)`,
