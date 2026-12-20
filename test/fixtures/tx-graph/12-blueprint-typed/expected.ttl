@@ -65,7 +65,8 @@ _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_inputTxOutRef
 
 _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1 a cardano:Datum ;
   cardano:hasHash <urn:cardano:id:DatumHash:c9bc91a9f2f9d50ce4972df3f798f41b114375b22b1829cef28e3ef94ba0675f> ;
-  :SwapOrder_recipient _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_recipient .
+  :SwapOrder_recipient _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_recipient ;
+  cardano:hasPlutusData _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data .
 
 <urn:cardano:id:DatumHash:c9bc91a9f2f9d50ce4972df3f798f41b114375b22b1829cef28e3ef94ba0675f> a cardano:Identifier ;
   cardano:leafType "DatumHash" ;
@@ -76,6 +77,23 @@ _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_
   cardano:bytesHex "64f35d26b237ad58e099041bc14c687ea7fdc58969d7d5b66e2540ef" .
 
 _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_recipient :_0_pubKeyHash _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_recipient_pubKeyHash .
+
+_:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data a cardano:PlutusConstr ;
+  cardano:constrIndex 0 ;
+  cardano:hasField _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data_f0 .
+
+_:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data_f0 cardano:fieldIndex 0 ;
+  cardano:fieldValue _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data_f0v .
+
+_:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data_f0v a cardano:PlutusConstr ;
+  cardano:constrIndex 0 ;
+  cardano:hasField _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data_f0v_f0 .
+
+_:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data_f0v_f0 cardano:fieldIndex 0 ;
+  cardano:fieldValue _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data_f0v_f0v .
+
+_:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_outputDatum1_data_f0v_f0v a cardano:PlutusBytes ;
+  cardano:bytesHex "64f35d26b237ad58e099041bc14c687ea7fdc58969d7d5b66e2540ef" .
 
 #
 # Output 2

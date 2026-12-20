@@ -76,6 +76,7 @@ import Cardano.Ledger.Api.Era (eraProtVerLow)
 import Cardano.Ledger.Api.Scripts.Data (
     Data,
     Datum (DatumHash),
+    getPlutusData,
     hashData,
  )
 import Cardano.Ledger.Api.Tx (
@@ -127,6 +128,7 @@ import Cardano.Tx.Graph.Emit.Blueprint (
 import Cardano.Tx.Graph.Emit.Lookup (BnodeName (..), LookupTable)
 import Cardano.Tx.Graph.Emit.Monad (Emit, tellTriple)
 import Cardano.Tx.Graph.Emit.NativeScript (emitNativeScriptTree)
+import Cardano.Tx.Graph.Emit.PlutusData (emitPlutusData)
 import Cardano.Tx.Graph.Emit.Project (
     clusterBlocks,
     datumValidatorPick,
@@ -528,6 +530,7 @@ emitDatumWitnessEntry lookupTbl blueprints outputs k (dHash, datum) = do
         datumValidatorPick
         decodeResult
         rawBytes
+    emitPlutusData (idDatumWitnessBnode k) datumSubj (getPlutusData datum)
 
 {- | Find a body output whose 'DatumHash'-only datum references the
 given hash. Used by 'emitDatumWitnessEntry' to recover the

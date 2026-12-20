@@ -131,6 +131,7 @@ import Cardano.Ledger.Api.Era (eraProtVerLow)
 import Cardano.Ledger.Api.Scripts.Data (
     Datum (Datum, DatumHash, NoDatum),
     binaryDataToData,
+    getPlutusData,
     hashBinaryData,
  )
 import Cardano.Ledger.Api.Tx (
@@ -283,6 +284,7 @@ import Cardano.Tx.Graph.Emit.Monad (
     tellTriple,
  )
 import Cardano.Tx.Graph.Emit.NativeScript (emitNativeScriptTree)
+import Cardano.Tx.Graph.Emit.PlutusData (emitPlutusData)
 import Cardano.Tx.Graph.Emit.Triple (
     BodySection (..),
     Object (..),
@@ -1796,6 +1798,7 @@ emitOutputDatum lookupTbl blueprints k outSubj txOut (Datum binaryData) = do
         datumValidatorPick
         decodeResult
         rawBytes
+    emitPlutusData datumBnode datumSubj (getPlutusData datumData)
 
 ----------------------------------------------------------------------
 -- Blueprint-decoded triple emission (#50 / T102)

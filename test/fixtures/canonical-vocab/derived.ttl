@@ -130,6 +130,21 @@ cardano:ParameterChange a rdfs:Class ;
 cardano:PaymentCredential a rdfs:Class ;
   rdfs:label "PaymentCredential" .
 
+cardano:PlutusBytes a rdfs:Class ;
+  rdfs:label "PlutusBytes" .
+
+cardano:PlutusConstr a rdfs:Class ;
+  rdfs:label "PlutusConstr" .
+
+cardano:PlutusInteger a rdfs:Class ;
+  rdfs:label "PlutusInteger" .
+
+cardano:PlutusList a rdfs:Class ;
+  rdfs:label "PlutusList" .
+
+cardano:PlutusMap a rdfs:Class ;
+  rdfs:label "PlutusMap" .
+
 cardano:PlutusScript a rdfs:Class ;
   rdfs:label "PlutusScript" .
 
@@ -271,6 +286,9 @@ cardano:bech32 a rdf:Property ;
 cardano:bytesHex a rdf:Property ;
   rdfs:label "bytesHex" .
 
+cardano:constrIndex a rdf:Property ;
+  rdfs:label "constrIndex" .
+
 cardano:cpuUnits a rdf:Property ;
   rdfs:label "cpuUnits" .
 
@@ -288,6 +306,18 @@ cardano:elementIndex a rdf:Property ;
 
 cardano:entryIndex a rdf:Property ;
   rdfs:label "entryIndex" .
+
+cardano:entryKey a rdf:Property ;
+  rdfs:label "entryKey" .
+
+cardano:entryValue a rdf:Property ;
+  rdfs:label "entryValue" .
+
+cardano:fieldIndex a rdf:Property ;
+  rdfs:label "fieldIndex" .
+
+cardano:fieldValue a rdf:Property ;
+  rdfs:label "fieldValue" .
 
 cardano:fromTxOutRef a rdf:Property ;
   rdfs:label "fromTxOutRef" .
@@ -402,6 +432,9 @@ cardano:hasExpansionRate a rdf:Property ;
 
 cardano:hasFee a rdf:Property ;
   rdfs:label "hasFee" .
+
+cardano:hasField a rdf:Property ;
+  rdfs:label "hasField" .
 
 cardano:hasGovAction a rdf:Property ;
   rdfs:label "hasGovAction" .
@@ -541,6 +574,9 @@ cardano:hasPaymentCredential a rdf:Property ;
 cardano:hasPledge a rdf:Property ;
   rdfs:label "hasPledge" .
 
+cardano:hasPlutusData a rdf:Property ;
+  rdfs:label "hasPlutusData" .
+
 cardano:hasPolicy a rdf:Property ;
   rdfs:label "hasPolicy" .
 
@@ -669,6 +705,9 @@ cardano:hasWithdrawal a rdf:Property ;
 
 cardano:intValue a rdf:Property ;
   rdfs:label "intValue" .
+
+cardano:integerValue a rdf:Property ;
+  rdfs:label "integerValue" .
 
 cardano:intervalEnd a rdf:Property ;
   rdfs:label "intervalEnd" .

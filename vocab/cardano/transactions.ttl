@@ -211,8 +211,8 @@ cardano:hasStakeCredential a rdf:Property ;
 
 cardano:bytesHex a rdf:Property ;
   rdfs:label "bytesHex" ;
-  dcterms:description "The canonical hex-encoded bytes of a hashed leaf." ;
-  rdfs:comment "The canonical hex-encoded bytes of a hashed leaf." .
+  dcterms:description "The canonical hex-encoded bytes of a hashed leaf, of a MetaBytes metadatum or of a PlutusBytes node: lowercase hex, a plain string literal, so equal bytes are equal literals." ;
+  rdfs:comment "The canonical hex-encoded bytes of a hashed leaf, of a MetaBytes metadatum or of a PlutusBytes node: lowercase hex, a plain string literal, so equal bytes are equal literals." .
 
 cardano:leafType a rdf:Property ;
   rdfs:label "leafType" ;
@@ -1415,13 +1415,89 @@ cardano:elementIndex a rdf:Property ; rdfs:label "elementIndex" ;
   rdfs:comment "0-based position of a MetadatumElement within its MetaList (xsd:integer)." .
 
 cardano:hasEntry a rdf:Property ; rdfs:label "hasEntry" ;
-  rdfs:comment "Relates a MetaMap to one MetadatumMapEntry per key->value pair, in order." .
+  rdfs:comment "Relates a MetaMap to one MetadatumMapEntry per key->value pair, or a PlutusMap to one entry node per key->value pair, in order." .
 
 cardano:entryIndex a rdf:Property ; rdfs:label "entryIndex" ;
-  rdfs:comment "0-based position of a MetadatumMapEntry within its MetaMap (xsd:integer)." .
+  rdfs:comment "0-based position of a MetadatumMapEntry within its MetaMap, or of an entry node within its PlutusMap (xsd:integer)." .
 
 cardano:metaKey a rdf:Property ; rdfs:label "metaKey" ;
   rdfs:comment "Links a MetadatumMapEntry to its key, itself a MetadatumValue (not assumed to be a string)." .
 
 cardano:metaValue a rdf:Property ; rdfs:label "metaValue" ;
   rdfs:comment "Links a MetadatumMapEntry to its value MetadatumValue." .
+
+# ---------------------------------------------------------------------------
+# Plutus data structure of a datum (issue 122). A datum node reaches its
+# decoded plutus data through cardano:hasPlutusData: a tree of typed nodes.
+# Constructors and lists carry cardano:hasField edges to field nodes with an
+# explicit cardano:fieldIndex; maps carry cardano:hasEntry edges to entry
+# nodes with an explicit cardano:entryIndex. No rdf:List is used. The
+# cardano:hasRawBytes of the datum and any blueprint-typed decoding stay as
+# they are. cardano:bytesHex, cardano:hasEntry and cardano:entryIndex are
+# reused from above.
+# ---------------------------------------------------------------------------
+
+cardano:hasPlutusData a rdf:Property ;
+  rdfs:label "hasPlutusData" ;
+  dcterms:description "Relates a datum node to the root value node of its decoded plutus data (PlutusConstr, PlutusInteger, PlutusBytes, PlutusList or PlutusMap)." ;
+  rdfs:comment "Relates a datum node to the root value node of its decoded plutus data (PlutusConstr, PlutusInteger, PlutusBytes, PlutusList or PlutusMap)." .
+
+cardano:PlutusConstr a rdfs:Class ;
+  rdfs:label "PlutusConstr" ;
+  dcterms:description "A plutus data constructor node; carries its cardano:constrIndex and one cardano:hasField edge per field." ;
+  rdfs:comment "A plutus data constructor node; carries its cardano:constrIndex and one cardano:hasField edge per field." .
+
+cardano:PlutusInteger a rdfs:Class ;
+  rdfs:label "PlutusInteger" ;
+  dcterms:description "A plutus data integer node; carries cardano:integerValue, an xsd:integer of any size." ;
+  rdfs:comment "A plutus data integer node; carries cardano:integerValue, an xsd:integer of any size." .
+
+cardano:PlutusBytes a rdfs:Class ;
+  rdfs:label "PlutusBytes" ;
+  dcterms:description "A plutus data byte-string node; carries cardano:bytesHex, the same lowercase hex literal the hasTxId identifier nodes carry." ;
+  rdfs:comment "A plutus data byte-string node; carries cardano:bytesHex, the same lowercase hex literal the hasTxId identifier nodes carry." .
+
+cardano:PlutusList a rdfs:Class ;
+  rdfs:label "PlutusList" ;
+  dcterms:description "A plutus data list node; carries one cardano:hasField edge per item, in order, as a constructor does; no rdf:List." ;
+  rdfs:comment "A plutus data list node; carries one cardano:hasField edge per item, in order, as a constructor does; no rdf:List." .
+
+cardano:PlutusMap a rdfs:Class ;
+  rdfs:label "PlutusMap" ;
+  dcterms:description "A plutus data map node; carries one cardano:hasEntry edge per key->value pair, in order, duplicates kept." ;
+  rdfs:comment "A plutus data map node; carries one cardano:hasEntry edge per key->value pair, in order, duplicates kept." .
+
+cardano:constrIndex a rdf:Property ;
+  rdfs:label "constrIndex" ;
+  dcterms:description "The constructor index of a PlutusConstr node (xsd:integer)." ;
+  rdfs:comment "The constructor index of a PlutusConstr node (xsd:integer)." .
+
+cardano:hasField a rdf:Property ;
+  rdfs:label "hasField" ;
+  dcterms:description "Relates a PlutusConstr or PlutusList node to one field node per field or item, in order." ;
+  rdfs:comment "Relates a PlutusConstr or PlutusList node to one field node per field or item, in order." .
+
+cardano:fieldIndex a rdf:Property ;
+  rdfs:label "fieldIndex" ;
+  dcterms:description "0-based position of a field node within its PlutusConstr or PlutusList (xsd:integer)." ;
+  rdfs:comment "0-based position of a field node within its PlutusConstr or PlutusList (xsd:integer)." .
+
+cardano:fieldValue a rdf:Property ;
+  rdfs:label "fieldValue" ;
+  dcterms:description "Links a field node to the value node of the field." ;
+  rdfs:comment "Links a field node to the value node of the field." .
+
+cardano:integerValue a rdf:Property ;
+  rdfs:label "integerValue" ;
+  dcterms:description "The integer payload of a PlutusInteger node (xsd:integer, negatives included)." ;
+  rdfs:comment "The integer payload of a PlutusInteger node (xsd:integer, negatives included)." .
+
+cardano:entryKey a rdf:Property ;
+  rdfs:label "entryKey" ;
+  dcterms:description "Links an entry node of a PlutusMap to the value node of its key." ;
+  rdfs:comment "Links an entry node of a PlutusMap to the value node of its key." .
+
+cardano:entryValue a rdf:Property ;
+  rdfs:label "entryValue" ;
+  dcterms:description "Links an entry node of a PlutusMap to the value node of its value." ;
+  rdfs:comment "Links an entry node of a PlutusMap to the value node of its value." .
