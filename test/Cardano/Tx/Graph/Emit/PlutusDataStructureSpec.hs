@@ -48,6 +48,9 @@ import Cardano.Tx.Shacl (
     Literal (..),
     Term (..),
     Triple (..),
+    defaultLimits,
+    graphTriples,
+    readTurtleGraph,
  )
 
 import Cardano.Tx.Blueprint (parseBlueprintJSON)
@@ -237,16 +240,30 @@ genData = sized go
         k <- chooseInt (0, n)
         vectorOf k g
 
-vocabularyBlocks :: IO [Text]
-vocabularyBlocks =
-    statementsOf . TextEncoding.decodeUtf8
-        <$> BS.readFile "vocab/cardano/transactions.ttl"
-
-{- | The statements of a Turtle file, one per subject: a statement starts at
-a line that begins with a non-blank character other than a comment or a
-directive, and runs over the indented lines below it. A blank line or its
-absence between two declarations does not matter.
+{- | The triples of a Turtle vocabulary, read with the repository's Turtle
+reader one subject statement at a time: a statement starts at a line that
+begins with a non-blank character other than a comment or a directive, and
+runs over the indented lines below it. A statement the reader refuses (the
+vocabulary holds a few with RDF collections, which it does not read) gives no
+triples; every term of the structure is declared in a statement it reads, and
+a term whose statement is refused is reported as undeclared.
 -}
+vocabularyTriples :: Text -> [Triple]
+vocabularyTriples text =
+    concat
+        [ graphTriples graph
+        | statement <- statementsOf text
+        , Right graph <-
+            [ readTurtleGraph
+                defaultLimits
+                "vocabulary.ttl"
+                (TextEncoding.encodeUtf8 (directives <> statement))
+            ]
+        ]
+  where
+    directives =
+        Text.unlines (filter ("@prefix" `Text.isPrefixOf`) (Text.lines text))
+
 statementsOf :: Text -> [Text]
 statementsOf = map Text.unlines . reverse . map reverse . foldl step [] . Text.lines
   where
@@ -259,19 +276,26 @@ statementsOf = map Text.unlines . reverse . map reverse . foldl step [] . Text.l
             current : rest | not (Text.null (Text.strip line)) -> (line : current) : rest
             _ -> acc
 
-{- | Whether a subject block of the vocabulary file declares a class or a
-property with a label and a comment. The file is read by the vocabulary
-gates as Turtle; this reads only its blocks.
+{- | Whether the triples declare the term of the cardano: vocabulary with the
+given local name as a class or a property and give that term, as subject,
+a label and a comment.
 -}
-declares :: Text -> Text -> Bool
-declares local block =
-    case Text.lines block of
-        (first : _) ->
-            ("cardano:" <> local <> " a ") `Text.isPrefixOf` first
-                && ("rdfs:Class" `Text.isInfixOf` first || "rdf:Property" `Text.isInfixOf` first)
-                && ("rdfs:label \"" `Text.isInfixOf` block)
-                && ("rdfs:comment \"" `Text.isInfixOf` block)
-        [] -> False
+declaredIn :: [Triple] -> Text -> Bool
+declaredIn triples local =
+    any (`elem` triples') [Triple term rdfType rdfsClass, Triple term rdfType rdfProperty]
+        && any isLiteral (objectsOfPredicate rdfsLabel)
+        && any isLiteral (objectsOfPredicate rdfsComment)
+  where
+    term = cardano local
+    triples' = [t | t@(Triple s _ _) <- triples, s == term]
+    objectsOfPredicate p = [o | Triple _ q o <- triples', q == p]
+    isLiteral = \case
+        Lit _ -> True
+        _ -> False
+    rdfsClass = Iri "http://www.w3.org/2000/01/rdf-schema#Class"
+    rdfProperty = Iri "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property"
+    rdfsLabel = Iri "http://www.w3.org/2000/01/rdf-schema#label"
+    rdfsComment = Iri "http://www.w3.org/2000/01/rdf-schema#comment"
 
 spentId :: String
 spentId = "753971c5730a87cf1845c35cf8df764bc16766ffa38bfafc85edcffde5a77c6c"
@@ -451,27 +475,59 @@ spec = describe "plutus-data-structure" $ do
             [() | d <- datums, _ <- objectsOf index d (cardano "hasHash")] `shouldBe` [()]
 
     describe "vocabulary-declared" $ do
-        it "a term is credited with its own label and comment, never a neighbour's" $ do
-            let adjacent =
-                    Text.unlines
-                        [ "cardano:PlutusList a rdfs:Class ;"
-                        , "  rdfs:label \"PlutusList\" ;"
-                        , "  rdfs:comment \"A list.\" ."
-                        , "cardano:PlutusMap a rdfs:Class ."
-                        , "cardano:PlutusBytes a rdfs:Class ;"
-                        , "  rdfs:label \"PlutusBytes\" ."
-                        ]
-                statements = statementsOf adjacent
-            length statements `shouldBe` 3
-            [declares t s | (t, s) <- zip ["PlutusList", "PlutusMap", "PlutusBytes"] statements]
-                `shouldBe` [True, False, False]
+        let declared = declaredIn . vocabularyTriples
+            header = "@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+            controls :: [(String, Text, Text)]
+            controls =
+                [
+                    ( "a neighbour's label and comment, one subject indented under another"
+                    , header
+                        <> Text.unlines
+                            [ "cardano:PlutusMap a rdfs:Class ."
+                            , "  cardano:PlutusList a rdfs:Class ;"
+                            , "    rdfs:label \"PlutusList\" ;"
+                            , "    rdfs:comment \"A list.\" ."
+                            ]
+                    , "PlutusMap"
+                    )
+                ,
+                    ( "a commented-out comment"
+                    , header
+                        <> Text.unlines
+                            [ "cardano:PlutusMap a rdfs:Class ;"
+                            , "  rdfs:label \"PlutusMap\" ;"
+                            , "  # rdfs:comment \"A map.\" ;"
+                            , "  rdfs:isDefinedBy cardano: ."
+                            ]
+                    , "PlutusMap"
+                    )
+                ,
+                    ( "a comment about another subject"
+                    , header
+                        <> Text.unlines
+                            [ "cardano:PlutusMap a rdfs:Class ;"
+                            , "  rdfs:label \"PlutusMap\" ."
+                            , "cardano:PlutusList rdfs:comment \"A list.\" ."
+                            ]
+                    , "PlutusMap"
+                    )
+                ]
+        it "a term is credited with its own label and comment only" $ do
+            forM_ controls $ \(what, text, local) ->
+                (what, declared text local) `shouldBe` (what, False)
+            declared
+                ( header
+                    <> "cardano:PlutusMap a rdfs:Class ; rdfs:label \"PlutusMap\" ; rdfs:comment \"A map.\" ."
+                )
+                "PlutusMap"
+                `shouldBe` True
         it "every cardano: term of the structure is declared with a label and a comment" $ do
             let datum =
                     PLC.Constr
                         1
                         [PLC.I 1, PLC.B "ab", PLC.List [PLC.I 2], PLC.Map [(PLC.I 3, PLC.I 4)]]
             triples <- emittedTriples (transactionOf [txInOf spentId 0] [keyOutput 1 datum])
-            vocabulary <- vocabularyBlocks
+            vocabulary <- TextEncoding.decodeUtf8 <$> BS.readFile "vocab/cardano/transactions.ttl"
             let index = indexOf triples
                 nodes = Set.toList (structureNodes triples)
                 classes = Set.fromList [c | n <- nodes, c <- objectsOf index n rdfType]
@@ -481,13 +537,17 @@ spec = describe "plutus-data-structure" $ do
                             <> [p | n <- nodes, (p, _) <- Map.findWithDefault [] n index, p /= rdfType]
                             <> Set.toList classes
                         )
+                locals = [Text.takeWhileEnd (/= '#') iri | Iri iri <- Set.toList used]
             Set.size classes `shouldSatisfy` (>= 5)
-            forM_ (Set.toList used) $ \case
-                Iri iri -> do
-                    let local = Text.takeWhileEnd (/= '#') iri
-                    (local, any (declares local) vocabulary)
-                        `shouldBe` (local, True)
-                other -> expectationFailure ("not an IRI: " <> show other)
+            length locals `shouldBe` Set.size used
+            forM_ locals $ \local ->
+                (local, declared vocabulary local) `shouldBe` (local, True)
+            -- the same vocabulary with the comment of one term made into something else
+            let marker = "rdfs:comment \"A plutus data map node;"
+                mutated = Text.replace marker "rdfs:seeAlso \"A plutus data map node;" vocabulary
+            mutated `shouldSatisfy` (/= vocabulary)
+            (declared mutated "PlutusMap", declared mutated "PlutusList")
+                `shouldBe` (False, True)
 
 {- | The blank-node names of the structure of a datum, as titles a blueprint
 could carry: whole, without the transaction scope, and without the datum's
