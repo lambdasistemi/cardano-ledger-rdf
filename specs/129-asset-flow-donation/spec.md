@@ -5,8 +5,7 @@ Issue: https://github.com/lambdasistemi/cardano-ledger-rdf/issues/129
 ## User story
 
 A consumer of the asset-flow view (cwt's signer view among them) reads the rows
-of a transaction that donates to the treasury and sees the donated lovelace, so
-the rows balance.
+of a transaction that donates to the treasury and sees the donated lovelace.
 
 ## Requirements
 
@@ -17,10 +16,10 @@ the rows balance.
 - **no-donation-no-row** — a transaction with no donation (field 22 absent) gets
   no `donation` row; every existing golden of the view stays byte-identical.
 - **rows-balance** — on a donating fixture, the lovelace of resolved inputs plus
-  withdrawals equals outputs plus fee plus donation (a test states it).
+  withdrawals equals outputs plus fee plus donation (a test states it, for that fixture: resolved inputs, no certificate; the view promises no balance in general, since it shows no deposits or refunds, https://github.com/lambdasistemi/cardano-ledger-rdf/issues/134).
 - **contract-says-it** — `views/asset-flow.rq`'s contract header lists the
   `donation` kind and its place in the order; docs that list the row kinds and
-  the CHANGELOG of tx-rdf-core name it.
+  the CHANGELOG of tx-rdf-core name it, and say what the view does not show.
 
 ## Out of scope
 
