@@ -165,16 +165,21 @@ _:01636d0d0118a8933ac167d4c448150bb325deaf7a4fdfb44adc7f2f5ae39b5f40aa85fbc121a6
 _:a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711_redeemer1 a cardano:Redeemer ;
   cardano:hasPurpose "Spend" ;
   cardano:hasIndex 0 ;
+  cardano:redeemerFor _:a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711_inputTxOutRef1 ;
   cardano:hasData _:a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711_redeemerData1 ;
   cardano:hasExUnits _:a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711_exUnits1 .
 
 _:a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711_redeemerData1 a cardano:Datum ;
   cardano:hasHash <urn:cardano:id:DatumHash:923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec> ;
-  cardano:hasRawBytes "d87980" .
+  cardano:hasRawBytes "d87980" ;
+  cardano:hasPlutusData _:a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711_plutusData_redeemerData1 .
 
 <urn:cardano:id:DatumHash:923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec> a cardano:Identifier ;
   cardano:leafType "DatumHash" ;
   cardano:bytesHex "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec" .
+
+_:a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711_plutusData_redeemerData1 a cardano:PlutusConstr ;
+  cardano:constrIndex 0 .
 
 _:a8de7b592e1ae77b92e1a2e21e41439c0721986f10f68a5126979aae4643d711_exUnits1 a cardano:ExUnits ;
   cardano:memoryUnits 200000 ;
