@@ -18,10 +18,12 @@ by name, as for a datum.
 - **redeemer-linked** — every redeemer node has one edge to the node the graph
   emits for what it drives. For a spend redeemer, that is the spent input's
   output-reference node, the same node the transaction's input list uses. For a
-  mint redeemer, it is the minted policy's node. For a withdrawal redeemer, it is
+  mint redeemer, it is the policy's shared identifier node
+  (`urn:cardano:id:Policy:<hash>`): the graph has one mint node per policy and
+  asset name, while the ledger's index counts policies. For a withdrawal redeemer, it is
   the withdrawal's node, and for a certificate redeemer, the certificate's node.
-  For a vote or proposal redeemer, it is the voter's or proposal's node when the
-  graph emits one. When the graph emits no node for that kind of item, the
+  For a vote redeemer, it is the voter's identifier node (the graph has one
+  voter node per vote). For a proposal redeemer, it is the proposal's node. When the graph emits no node for that kind of item, the
   decision record names the gap and no edge is invented. The index the ledger
   uses (input order, policy order, and so on) is the one resolved, and a test
   shows it on a transaction where the sorted order differs from the order
@@ -32,7 +34,9 @@ by name, as for a datum.
   mint, withdrawal and certificate purposes. The script hash comes from the spent
   input's payment credential, the policy id, the reward account's script
   credential or the certificate's script credential. A redeemer the blueprint
-  does not decode keeps today's failure record.
+  does not decode keeps today's failure record. A withdrawal or certificate
+  redeemer, untyped before, keeps its `cardano:hasRawBytes` beside the typed
+  fields (nothing-removed). Spend and mint redeemers keep today's behaviour.
 - **redeemer-structure** — every redeemer data node carries its plutus data
   structure (`cardano:hasPlutusData`, the tree #122 added for datums), whether
   or not a blueprint types it.

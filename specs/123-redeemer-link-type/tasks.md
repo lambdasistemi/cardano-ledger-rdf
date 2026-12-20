@@ -2,10 +2,10 @@
 
 ## Slice redeemer-link-type
 
-- [ ] redeemer-linked
-- [ ] redeemer-typed-by-package
-- [ ] redeemer-structure
-- [ ] advance-rule
-- [ ] nothing-removed
-- [ ] vocabulary-declared
-- [ ] docs
+- [x] redeemer-linked
+- [x] redeemer-typed-by-package
+- [x] redeemer-structure
+- [x] advance-rule
+- [x] nothing-removed
+- [x] vocabulary-declared
+- [x] docs
