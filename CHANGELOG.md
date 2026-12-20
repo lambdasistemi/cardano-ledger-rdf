@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## [0.6.3.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.2.0...v0.6.3.0) (2026-12-20)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.3.0
+* tx-rdf-core 0.5.4.0
+* tx-rdf-rules 0.5.0.0
+
+### Features
+
+* **tx-rdf-core:** a redeemer leads to what it drives and its data carries its plutus data ([0bfe832](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/0bfe8320e5e96811627f5bcfe65bed8eabe68ff7))
+* **tx-rdf-core:** redeemers are linked to what they drive and typed by the package's blueprints ([5970d77](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/5970d778d8c9866fe646f2d0d6e3b1d4ae788dc5))
+
 ## [0.6.2.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.1.1...v0.6.2.0) (2026-12-20)
 
 ### Packages
