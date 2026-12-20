@@ -68,6 +68,7 @@ library
     Cardano.Tx.Graph.Emit.Metadatum
     Cardano.Tx.Graph.Emit.Monad
     Cardano.Tx.Graph.Emit.NativeScript
+    Cardano.Tx.Graph.Emit.PlutusData
     Cardano.Tx.Graph.Emit.Project
     Cardano.Tx.Graph.Emit.Serialize.JsonLd
     Cardano.Tx.Graph.Emit.Serialize.Turtle

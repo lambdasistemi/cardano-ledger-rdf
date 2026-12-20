@@ -394,6 +394,25 @@ data VocabTerm
     | TermEntryIndex
     | TermMetaKey
     | TermMetaValue
+    | -- Plutus data structure of a datum (issue 122). A datum node
+      -- reaches its decoded plutus data through
+      -- @hasPlutusData@: a tree of typed nodes, constructors and
+      -- lists with explicit-index field nodes, maps with
+      -- explicit-index entries. @bytesHex@, @hasEntry@ and
+      -- @entryIndex@ are reused.
+      TermHasPlutusData
+    | TermPlutusConstr
+    | TermPlutusInteger
+    | TermPlutusBytes
+    | TermPlutusList
+    | TermPlutusMap
+    | TermConstrIndex
+    | TermHasField
+    | TermFieldIndex
+    | TermFieldValue
+    | TermIntegerValue
+    | TermEntryKey
+    | TermEntryValue
     deriving stock (Eq, Ord, Show, Enum, Bounded)
 
 {- | The full IRI for a vocab term — e.g.
@@ -653,6 +672,19 @@ vocabIri = \case
     TermEntryIndex -> cardanoPrefix <> "entryIndex"
     TermMetaKey -> cardanoPrefix <> "metaKey"
     TermMetaValue -> cardanoPrefix <> "metaValue"
+    TermHasPlutusData -> cardanoPrefix <> "hasPlutusData"
+    TermPlutusConstr -> cardanoPrefix <> "PlutusConstr"
+    TermPlutusInteger -> cardanoPrefix <> "PlutusInteger"
+    TermPlutusBytes -> cardanoPrefix <> "PlutusBytes"
+    TermPlutusList -> cardanoPrefix <> "PlutusList"
+    TermPlutusMap -> cardanoPrefix <> "PlutusMap"
+    TermConstrIndex -> cardanoPrefix <> "constrIndex"
+    TermHasField -> cardanoPrefix <> "hasField"
+    TermFieldIndex -> cardanoPrefix <> "fieldIndex"
+    TermFieldValue -> cardanoPrefix <> "fieldValue"
+    TermIntegerValue -> cardanoPrefix <> "integerValue"
+    TermEntryKey -> cardanoPrefix <> "entryKey"
+    TermEntryValue -> cardanoPrefix <> "entryValue"
 
 {- | The prefixed CURIE form, e.g. @"cardano:hasInput"@. Every
 term in this registry lives under the @cardano:@ prefix; the
@@ -911,6 +943,19 @@ vocabCurie = \case
     TermEntryIndex -> "cardano:entryIndex"
     TermMetaKey -> "cardano:metaKey"
     TermMetaValue -> "cardano:metaValue"
+    TermHasPlutusData -> "cardano:hasPlutusData"
+    TermPlutusConstr -> "cardano:PlutusConstr"
+    TermPlutusInteger -> "cardano:PlutusInteger"
+    TermPlutusBytes -> "cardano:PlutusBytes"
+    TermPlutusList -> "cardano:PlutusList"
+    TermPlutusMap -> "cardano:PlutusMap"
+    TermConstrIndex -> "cardano:constrIndex"
+    TermHasField -> "cardano:hasField"
+    TermFieldIndex -> "cardano:fieldIndex"
+    TermFieldValue -> "cardano:fieldValue"
+    TermIntegerValue -> "cardano:integerValue"
+    TermEntryKey -> "cardano:entryKey"
+    TermEntryValue -> "cardano:entryValue"
 
 {- | Every vocab term registered in 'VocabTerm', in declaration
 order.

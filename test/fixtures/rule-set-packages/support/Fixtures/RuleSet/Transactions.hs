@@ -55,11 +55,11 @@ import Cardano.Ledger.Credential (
     Credential (KeyHashObj, ScriptHashObj),
     StakeReference (StakeRefNull),
  )
-import Cardano.Ledger.Hashes (ScriptHash (..))
+import Cardano.Ledger.Hashes (ScriptHash (..), unsafeMakeSafeHash)
 import Cardano.Ledger.Keys (KeyHash (..), KeyRole (Payment))
 import Cardano.Ledger.Mary.Value (MaryValue (..), MultiAsset (..))
 import Cardano.Ledger.Plutus.Data (mkInlineDatum)
-import Cardano.Ledger.TxIn (TxIn (..))
+import Cardano.Ledger.TxIn (TxId (..), TxIn (..))
 import PlutusCore.Data qualified as PLC
 
 import Cardano.Tx.Build (collateral, output, spend)
@@ -162,7 +162,7 @@ producerOf tag lovelace =
 -- | Every transaction file of every fixture package.
 exampleFiles :: [ExampleFile]
 exampleFiles =
-    minimalFiles <> paymentsFiles <> walletFiles
+    minimalFiles <> paymentsFiles <> walletFiles <> repaymentFiles
 
 minimalFiles :: [ExampleFile]
 minimalFiles =
@@ -381,3 +381,73 @@ caseStudyFiles =
     ]
   where
     study path = ExampleFile caseStudyPackage path caseStudyRoot CborHex
+
+-- ----------------------------------------------------------------
+-- The repayment rule
+-- ----------------------------------------------------------------
+
+-- | The input at a transaction id, in hex, and an output index.
+inputAt :: String -> Integer -> TxIn
+inputAt hex ix =
+    TxIn
+        (TxId (unsafeMakeSafeHash (fromJust (hashFromStringAsHex hex))))
+        (TxIx (fromInteger ix))
+
+{- | The inputs the convict transaction of cardano-keri spends. Its CBOR is
+not in cardano-keri; these are the ids its Turtle fixture names.
+-}
+convictInputs :: [TxIn]
+convictInputs =
+    [ inputAt convictSpent 0
+    , inputAt convictSpent 1
+    , inputAt "bd29c133169d5146aceac8fdfe72e744ad9be0c8bcfcf2b9494e2a9b7e08b780" 0
+    ]
+
+convictSpent :: String
+convictSpent =
+    "753971c5730a87cf1845c35cf8df764bc16766ffa38bfafc85edcffde5a77c6c"
+
+{- | A payment to a key address whose inline datum names the input it
+repays: @Constr 3 [Constr 0 [transaction id, output index]]@.
+-}
+repaying :: String -> Integer -> TxOut ConwayEra
+repaying hex ix =
+    pay 1 2_000_000
+        & datumTxOutL
+            .~ mkInlineDatum
+                ( PLC.Constr
+                    3
+                    [PLC.Constr 0 [PLC.B (either error id (Base16.decode (BS8.pack hex))), PLC.I ix]]
+                )
+
+repaymentFiles :: [ExampleFile]
+repaymentFiles =
+    [ file "repayment" "examples/repays-a-spent-input.hex" CborHex $
+        transaction convictInputs [repaying convictSpent 1]
+    , file "repayment" "examples/repays-the-last-input.hex" CborHex $
+        transaction
+            convictInputs
+            [ repaying
+                "bd29c133169d5146aceac8fdfe72e744ad9be0c8bcfcf2b9494e2a9b7e08b780"
+                0
+            ]
+    , file "repayment" "examples/repays-an-input-it-does-not-spend.hex" CborHex $
+        transaction
+            convictInputs
+            [ repaying
+                "a543776ba5c37451da0fc347455dee2c94c6900b73bdafa32bf4a30694d90907"
+                7
+            ]
+    , file "repayment" "examples/repays-another-index-of-a-spent-id.hex" CborHex $
+        transaction convictInputs [repaying convictSpent 2]
+    , file "repayment" "examples/repays-an-index-of-another-spent-id.hex" CborHex $
+        transaction
+            convictInputs
+            [repaying "bd29c133169d5146aceac8fdfe72e744ad9be0c8bcfcf2b9494e2a9b7e08b780" 1]
+    , file "repayment" "examples/repays-a-spent-index-of-an-unspent-id.hex" CborHex $
+        transaction
+            convictInputs
+            [repaying "a543776ba5c37451da0fc347455dee2c94c6900b73bdafa32bf4a30694d90907" 0]
+    , file "repayment" "examples/repays-nothing.hex" CborHex $
+        transaction convictInputs [pay 1 2_000_000]
+    ]

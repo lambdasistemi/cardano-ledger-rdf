@@ -131,7 +131,7 @@ spec =
                               , Set.size b
                               , Set.intersection a b
                               )
-                                === (1, 1, Set.empty)
+                                === (2, 2, Set.empty)
   where
     emitted tx = case emit tx mempty [] [] of
         Right g -> g
@@ -245,7 +245,8 @@ genFieldTitle = do
 
 {- | Labels of the nodes holding the bytes of one decoded datum field,
 for a transaction whose only output carries an inline datum with that
-byte in a field of that title.
+byte in a field of that title: the typed field node and the byte node of
+the plutus data structure.
 -}
 datumFieldLabels :: Text -> Word8 -> Set Text
 datumFieldLabels title byte =
