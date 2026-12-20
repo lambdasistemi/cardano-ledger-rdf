@@ -351,11 +351,11 @@ donationSpec :: FilePath -> Spec
 donationSpec exe =
     describe "the treasury donation" $ do
         it "donation-row: a donating transaction gets one donation row after the fee" $ do
-            out <- viewOf txD
+            out <- viewWith utxoD txD
             lines' out `shouldBe` rowsD
 
         it "donation-row: the row is rendered like the fee" $ do
-            out <- viewOf txD
+            out <- viewWith utxoD txD
             [ fields
                 | line <- lines' out
                 , let fields = Text.splitOn "\t" line
@@ -379,7 +379,7 @@ donationSpec exe =
                     serializeLatticeTurtle
                         "asset-flow"
                         overlay
-                        [ (Text.pack (txIdOf tx), emitted entities utxoA tx)
+                        [ (Text.pack (txIdOf tx), emitted entities utxoD tx)
                         | tx <- [txD, txB]
                         ]
                 donations tx = do
@@ -403,23 +403,22 @@ donationSpec exe =
                 `shouldBe` []
 
         it "rows-balance: inputs plus withdrawals equal outputs plus fee plus donation" $ do
-            out <- viewOf txD
-            let ada' kind =
-                    sum
-                        [ read (Text.unpack quantity) :: Integer
-                        | line <- lines' out
-                        , [k, _, _, "ada", _, quantity, _, _] <-
-                            [Text.splitOn "\t" line]
-                        , k == kind
-                        ]
+            out <- viewWith utxoD txD
+            let ada' = adaOf out
             -- the donation is not trivially zero
             donated txD `shouldSatisfy` (> 0)
             ada' "donation" `shouldBe` donated txD
             ada' "input" + ada' "withdrawal"
                 `shouldBe` ada' "output" + ada' "fee" + ada' "donation"
 
+        it "rows-balance: an unresolved input leaves the rows unbalanced" $ do
+            out <- viewWith utxoA txD
+            let ada' = adaOf out
+            ada' "input" + ada' "withdrawal"
+                `shouldNotBe` ada' "output" + ada' "fee" + ada' "donation"
+
         it "contract-says-it: the contract header and the docs list the kinds the view renders, in order" $ do
-            out <- viewOf txD
+            out <- viewWith utxoD txD
             let kinds =
                     nub
                         [ kind
@@ -468,9 +467,10 @@ donationSpec exe =
                 , "`fee`, `input`, `donation`, `output`, `mint` or `withdrawal`"
                 ]
   where
-    viewOf tx = do
+    viewOf = viewWith utxoA
+    viewWith utxo tx = do
         (entities, overlay) <- loadRules rulesYaml
-        let graph = turtle overlay (emitted entities utxoA tx)
+        let graph = turtle overlay (emitted entities utxo tx)
         (code, out, err) <- runView exe graph []
         err `shouldBe` BS.empty
         code `shouldBe` ExitSuccess
@@ -500,28 +500,44 @@ docsKinds docs =
     , (token, True) <- zip (Text.splitOn "`" cell) (cycle [False, True])
     ]
 
+-- | The ada of the rows of one kind, summed.
+adaOf :: ByteString -> Text -> Integer
+adaOf out kind =
+    sum
+        [ read (Text.unpack quantity)
+        | line <- lines' out
+        , [k, _, _, "ada", _, quantity, _, _] <- [Text.splitOn "\t" line]
+        , k == kind
+        ]
+
 -- | The lovelace the body donates, read from the ledger value.
 donated :: ConwayTx -> Integer
 donated tx = unCoin (tx ^. bodyTxL . treasuryDonationTxBodyL)
 
-{- | 'txA' that also donates to the treasury. The resolved input
-('utxoA', 9000000 ada) and the withdrawals (110) pay for the ada
-outputs (3000000), the fee and the donation: the fixture balances.
+{- | 'txA' that also donates to the treasury. With 'utxoD' every input is
+resolved: the inputs (9000000 and 1000000 ada) and the withdrawals (110)
+pay for the ada outputs (3000000), the fee and the donation.
 -}
 txD :: ConwayTx
 txD =
     txA
         & bodyTxL . treasuryDonationTxBodyL
-            .~ Coin (9_000_000 + 110 - 3_000_000 - 170_000)
+            .~ Coin (9_000_000 + 1_000_000 + 110 - 3_000_000 - 170_000)
 
--- | 'rowsA' of 'txD': the donation row comes right after the fee row.
+-- | 'utxoA' with the first input resolved too.
+utxoD :: ResolvedUTxO
+utxoD = Map.insert (stubTxIn 1) (txOut aliceAddr 1_000_000 []) utxoA
+
+-- | The rows of 'txD' with 'utxoD': the donation right after the fee.
 rowsD :: [Text]
-rowsD = case map retarget rowsA of
-    fee : rest ->
-        fee
-            : row txD ["donation", "-", "ada", "-", showText (donated txD), "-"]
-            : rest
-    [] -> error "rowsD: no rows"
+rowsD =
+    [ feeRow txD 170_000
+    , row txD ["donation", "-", "ada", "-", showText (donated txD), "-"]
+    , inputRow txD (stubTxIn 1) "ada" "-" 1_000_000
+    , inputRow txD (stubTxIn 2) "ada" "-" 9_000_000
+    , inputRow txD (stubTxIn 2) usdmId "usdm" 42
+    ]
+        <> map retarget (drop 4 rowsA)
   where
     retarget = Text.replace (Text.pack (txIdOf txA)) (Text.pack (txIdOf txD))
 
