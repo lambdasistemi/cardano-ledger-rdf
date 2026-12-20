@@ -1,7 +1,7 @@
 module BoundsSpec (spec) where
 
 import Cardano.Tx.Shacl
-import Control.Monad (void)
+import Control.Monad (forM_, void)
 import Data.ByteString qualified as BS
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -209,7 +209,7 @@ spec = describe "bounds" $ do
                 | i <- [1 .. 40 :: Int]
                 ]
                 0
-        it "charges each operand of ||, and does not take a limit for an operand outside the subset" $
+        it "charges each operand of ||" $
             costs
                 8
                 (shaped ["ex:p"] ["$this ex:p ?o . FILTER (?o = 1 || ?o = 2)"])
@@ -235,6 +235,19 @@ spec = describe "bounds" $ do
             enough <- evaluate defaultLimits classShape chain
             fmap (map resultFocus . reportResults) enough
                 `shouldBe` Right [ex "x"]
+        -- 5 steps around the filter, then one for each filter and each operand
+        forM_
+            [ ("a chain on the left", "?v < 2 || 1 = 0 || 1 = 1")
+            , ("a disjunction on the right", "?v < 2 || (1 = 0 || 1 = 1)")
+            , ("an operand outside the subset after a true one", "1 = 1 || (?v < 2 || 1 = 0)")
+            ]
+            $ \(what, expression) ->
+                it ("charges every operand of a nested ||: " <> what) $
+                    costs
+                        10
+                        (shaped ["ex:p"] ["$this ex:p ?v . FILTER (" <> expression <> ")"])
+                        ["ex:a ex:p 1.5 ."]
+                        1
         it "charges work done inside NOT EXISTS" $
             -- 7 steps around it, then 20 statements and 20 filters inside
             costs

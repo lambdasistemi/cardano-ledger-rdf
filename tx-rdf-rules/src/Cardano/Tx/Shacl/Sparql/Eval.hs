@@ -47,20 +47,6 @@ instance Monad Eval where
 refuse :: Reason -> Eval a
 refuse reason = Eval $ const (Left reason)
 
-{- | Runs a computation that may be refused for a construct outside the
-subset, which is an answer not known and not an end of the validation. A
-limit passed is never caught. A computation that is refused is charged one
-step, whatever it spent: the work of an operand outside the subset is
-bounded by the size of the expression, not by the data.
--}
-attempt :: Eval a -> Eval (Either Reason a)
-attempt m = Eval $ \steps ->
-    case runEval m steps of
-        Right (a, left) -> Right (Right a, left)
-        Left reason@(Unsupported _)
-            | steps > 0 -> Right (Left reason, steps - 1)
-        Left reason -> Left reason
-
 {- | One unit of work: a focus node's turn at a constraint, a pattern
 looked up, a statement the lookup yields, or a filter.
 -}
@@ -237,32 +223,39 @@ search graph room (Group subqueries patterns filters) start visit initial = do
 
 holds :: Graph -> Int -> Binding -> Filter -> Eval Bool
 holds graph room binding filter' =
+    truth graph room binding filter' >>= either refuse pure
+
+{- | Whether a filter holds, or the reason it cannot be told: a value space
+the subset does not implement. Each filter and each operand of a
+disjunction spends a step, whatever it comes to; a limit passed ends the
+validation. A disjunction is true when an operand is, whatever the other
+is, and otherwise as unknown as an operand is.
+-}
+truth :: Graph -> Int -> Binding -> Filter -> Eval (Either Reason Bool)
+truth graph room binding filter' =
     spend >> case filter' of
-        Compare operator left right -> do
-            a <- either refuse pure (value binding left)
-            b <- either refuse pure (value binding right)
-            case (a, b) of
-                (Just x, Just y) ->
-                    either refuse pure (compareTerms operator x y)
-                _ -> pure False
+        Compare operator left right ->
+            pure $ do
+                a <- value binding left
+                b <- value binding right
+                case (a, b) of
+                    (Just x, Just y) -> compareTerms operator x y
+                    _ -> Right False
         NotExists inner -> do
             found <-
                 search graph room inner binding (\_ _ -> pure (Stop True)) False
-            pure $ case found of
+            pure . Right $ case found of
                 Stop exists -> not exists
                 Continue exists -> not exists
         Or left right -> do
-            -- both operands are evaluated: an operand that refuses (a value
-            -- space not implemented) is unknown, and only a true one makes
-            -- the disjunction true whatever it is
-            a <- attempt (holds graph room binding left)
-            b <- attempt (holds graph room binding right)
-            case (a, b) of
-                (Right True, _) -> pure True
-                (_, Right True) -> pure True
-                (Left reason, _) -> refuse reason
-                (_, Left reason) -> refuse reason
-                _ -> pure False
+            a <- truth graph room binding left
+            b <- truth graph room binding right
+            pure $ case (a, b) of
+                (Right True, _) -> Right True
+                (_, Right True) -> Right True
+                (Left reason, _) -> Left reason
+                (_, Left reason) -> Left reason
+                _ -> Right False
 
 allM :: (Monad m) => (a -> m Bool) -> [a] -> m Bool
 allM _ [] = pure True
