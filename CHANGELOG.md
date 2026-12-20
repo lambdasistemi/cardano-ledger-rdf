@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## [0.6.2.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.1.1...v0.6.2.0) (2026-12-20)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.2.0
+* tx-rdf-core 0.5.3.0
+* tx-rdf-rules 0.5.0.0
+
+### Features
+
+* **tx-rdf-core:** decode every datum into its plutus data structure ([26be476](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/26be4762b277d2439f6c58b7967b9651384187e7))
+* **tx-rdf-core:** every datum is decoded into its plutus data structure ([824f830](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/824f830a11c61d4d6973975b5f425af15f45472d))
+
+### Bug Fixes
+
+* **tx-rdf-core:** keep the plutus data structure apart from the typed decoding ([efabed3](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/efabed33c61f5cd106e1d532b6cfbbf6ee1f53b1))
+
 ## [0.6.1.1](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.1.0...v0.6.1.1) (2026-12-20)
 
 ### Packages
