@@ -53,19 +53,26 @@ module Cardano.Tx.Graph.Emit.Witness (
 ) where
 
 import Data.ByteString (ByteString)
+import Data.Foldable (toList)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Data.Word (Word32)
 
 import Lens.Micro ((^.))
 
 import Cardano.Crypto.DSIGN (SignedDSIGN (..))
 import Cardano.Crypto.DSIGN.Class (rawSerialiseSigDSIGN)
 import Cardano.Crypto.Hash (hashToBytes)
-import Cardano.Ledger.Address (Addr (..))
+import Cardano.Ledger.Address (
+    AccountAddress (..),
+    AccountId (..),
+    Addr (..),
+    Withdrawals (..),
+ )
 import Cardano.Ledger.Alonzo.Scripts (
     AlonzoScript (NativeScript, PlutusScript),
     AsIx (..),
@@ -86,10 +93,15 @@ import Cardano.Ledger.Api.Tx (
     witsTxL,
  )
 import Cardano.Ledger.Api.Tx.Body (
+    certsTxBodyL,
     inputsTxBodyL,
     mintTxBodyL,
     outputsTxBodyL,
+    proposalProceduresTxBodyL,
+    votingProceduresTxBodyL,
+    withdrawalsTxBodyL,
  )
+import Cardano.Ledger.Api.Tx.Cert (TxCert, getScriptWitnessTxCert)
 import Cardano.Ledger.Api.Tx.Out (TxOut, addrTxOutL, datumTxOutL)
 import Cardano.Ledger.Api.Tx.Wits (
     datsTxWitsL,
@@ -99,6 +111,7 @@ import Cardano.Ledger.Api.Tx.Wits (
  )
 import Cardano.Ledger.Binary (serialize')
 import Cardano.Ledger.Conway (ConwayEra)
+import Cardano.Ledger.Conway.Governance (Voter, VotingProcedures (..))
 import Cardano.Ledger.Conway.Scripts (ConwayPlutusPurpose (..))
 import Cardano.Ledger.Core (Script, hashScript)
 import Cardano.Ledger.Credential (Credential (ScriptHashObj))
@@ -135,12 +148,17 @@ import Cardano.Tx.Graph.Emit.Project (
     emitDecodedOrOpaque,
     hexText,
     idBootstrapWitnessBnode,
+    idCertBnode,
     idDatumWitnessBnode,
+    idInputTxOutRefBnode,
     idKeyWitnessBnode,
+    idProposalBnode,
     idRedeemerBnode,
     idScriptWitnessBnode,
+    idWithdrawalBnode,
     redeemerValidatorPick,
     resolveCredentialAndIntroduceIdent,
+    voterDiscrimination,
  )
 import Cardano.Tx.Graph.Emit.Triple (
     BodySection (..),
@@ -217,17 +235,21 @@ projectWitness _entities lookupTbl blueprints tx utxo =
         scripts = wits ^. scriptTxWitsL
         boots = wits ^. bootAddrTxWitsL
         bodyOutputs = foldr (:) [] (body ^. outputsTxBodyL)
-        inputs = Set.toAscList (body ^. inputsTxBodyL)
         MultiAsset mintMap = body ^. mintTxBodyL
-        mintPolicies = Map.keys mintMap
+        Withdrawals withdrawalMap = body ^. withdrawalsTxBodyL
+        VotingProcedures votingMap = body ^. votingProceduresTxBodyL
+        driven =
+            DrivenItems
+                { diUtxo = utxo
+                , diInputs = Set.toAscList (body ^. inputsTxBodyL)
+                , diMintPolicies = Map.keys mintMap
+                , diAccounts = Map.keys withdrawalMap
+                , diCerts = toList (body ^. certsTxBodyL)
+                , diVoters = Map.keys votingMap
+                , diProposals = length (body ^. proposalProceduresTxBodyL)
+                }
         action = do
-            emitRedeemers
-                lookupTbl
-                blueprints
-                utxo
-                inputs
-                mintPolicies
-                redeemers
+            emitRedeemers lookupTbl blueprints driven redeemers
             emitKeyWitnesses lookupTbl keyWits
             emitDatumWitnesses lookupTbl blueprints bodyOutputs datums
             emitScriptWitnesses lookupTbl scripts
@@ -260,121 +282,109 @@ idExUnitsBnode k = BnodeName ("exUnits" <> Text.pack (show k))
 emitRedeemers ::
     LookupTable ->
     [(ScriptHash, Blueprint, Text)] ->
-    Map TxIn (TxOut ConwayEra) ->
-    [TxIn] ->
-    [PolicyID] ->
+    DrivenItems ->
     Map (ConwayPlutusPurpose AsIx ConwayEra) (Data ConwayEra, ExUnits) ->
     Emit ()
-emitRedeemers lookupTbl blueprints utxo inputs mintPolicies rdmrs =
+emitRedeemers lookupTbl blueprints driven rdmrs =
     mapM_
-        ( uncurry
-            ( emitRedeemerEntry
-                lookupTbl
-                blueprints
-                utxo
-                inputs
-                mintPolicies
-            )
-        )
+        (uncurry (emitRedeemerEntry lookupTbl blueprints driven))
         (zip [1 ..] (Map.toAscList rdmrs))
 
 emitRedeemerEntry ::
     LookupTable ->
     [(ScriptHash, Blueprint, Text)] ->
-    Map TxIn (TxOut ConwayEra) ->
-    [TxIn] ->
-    [PolicyID] ->
+    DrivenItems ->
     Int ->
     (ConwayPlutusPurpose AsIx ConwayEra, (Data ConwayEra, ExUnits)) ->
     Emit ()
-emitRedeemerEntry
-    lookupTbl
-    blueprints
-    utxo
-    inputs
-    mintPolicies
-    k
-    (purpose, (datum, exUnits)) = do
-        let rdmrSubj = SBnode (idRedeemerBnode k)
-            dataSubj = SBnode (idRedeemerDataBnode k)
-            exUnitsSubj = SBnode (idExUnitsBnode k)
-            (purposeTag, purposeIx) = purposeDiscrimination purpose
-            ExUnits memUnits cpuUnits = exUnits
-            dataHashBytes = hashToBytes (extractHash (hashData datum))
-            dataBytes = serialize' (eraProtVerLow @ConwayEra) datum
-            mResolved =
-                resolveRedeemerPurposeHash
-                    utxo
-                    inputs
-                    mintPolicies
-                    purpose
-            decodeResult =
-                case mResolved of
-                    Nothing -> NoBlueprintRegistered
-                    Just (rdmrPurpose, sh) ->
-                        decodeRedeemerForPurpose
-                            blueprints
-                            rdmrPurpose
-                            sh
-                            datum
-            bnodeBase = "redeemerData" <> Text.pack (show k)
-        tellTriple (Triple rdmrSubj PRdfType (OIri (vocabCurie TermRedeemer)))
-        tellTriple
-            ( Triple
-                rdmrSubj
-                (PIri (vocabCurie TermHasPurpose))
-                (OStringLit purposeTag)
-            )
-        tellTriple
-            ( Triple
-                rdmrSubj
-                (PIri (vocabCurie TermHasIndex))
-                (OIntLit purposeIx)
-            )
-        tellTriple
-            ( Triple
-                rdmrSubj
-                (PIri (vocabCurie TermHasData))
-                (OBnode (idRedeemerDataBnode k))
-            )
-        tellTriple
-            ( Triple
-                rdmrSubj
-                (PIri (vocabCurie TermHasExUnits))
-                (OBnode (idExUnitsBnode k))
-            )
-        tellTriple (Triple dataSubj PRdfType (OIri (vocabCurie TermDatum)))
-        hashObj <-
-            resolveCredentialAndIntroduceIdent
-                lookupTbl
-                LtDatumHash
-                dataHashBytes
-        tellTriple
-            ( Triple
-                dataSubj
-                (PIri (vocabCurie TermHasHash))
-                hashObj
-            )
-        emitDecodedOrOpaque
+emitRedeemerEntry lookupTbl blueprints driven k (purpose, (datum, exUnits)) = do
+    let rdmrSubj = SBnode (idRedeemerBnode k)
+        dataSubj = SBnode (idRedeemerDataBnode k)
+        exUnitsSubj = SBnode (idExUnitsBnode k)
+        (purposeTag, purposeIx) = purposeDiscrimination purpose
+        ExUnits memUnits cpuUnits = exUnits
+        dataHashBytes = hashToBytes (extractHash (hashData datum))
+        dataBytes = serialize' (eraProtVerLow @ConwayEra) datum
+        mResolved = resolveRedeemerPurposeHash driven purpose
+        decodeResult =
+            case mResolved of
+                Nothing -> NoBlueprintRegistered
+                Just (rdmrPurpose, sh) ->
+                    decodeRedeemerForPurpose
+                        blueprints
+                        rdmrPurpose
+                        sh
+                        datum
+        bnodeBase = "redeemerData" <> Text.pack (show k)
+    tellTriple (Triple rdmrSubj PRdfType (OIri (vocabCurie TermRedeemer)))
+    tellTriple
+        ( Triple
+            rdmrSubj
+            (PIri (vocabCurie TermHasPurpose))
+            (OStringLit purposeTag)
+        )
+    tellTriple
+        ( Triple
+            rdmrSubj
+            (PIri (vocabCurie TermHasIndex))
+            (OIntLit purposeIx)
+        )
+    mapM_
+        ( tellTriple
+            . Triple rdmrSubj (PIri (vocabCurie TermRedeemerFor))
+        )
+        =<< drivenNode lookupTbl driven purpose
+    tellTriple
+        ( Triple
+            rdmrSubj
+            (PIri (vocabCurie TermHasData))
+            (OBnode (idRedeemerDataBnode k))
+        )
+    tellTriple
+        ( Triple
+            rdmrSubj
+            (PIri (vocabCurie TermHasExUnits))
+            (OBnode (idExUnitsBnode k))
+        )
+    tellTriple (Triple dataSubj PRdfType (OIri (vocabCurie TermDatum)))
+    hashObj <-
+        resolveCredentialAndIntroduceIdent
+            lookupTbl
+            LtDatumHash
+            dataHashBytes
+    tellTriple
+        ( Triple
             dataSubj
-            bnodeBase
-            redeemerValidatorPick
-            decodeResult
-            dataBytes
-        tellTriple
-            (Triple exUnitsSubj PRdfType (OIri (vocabCurie TermExUnits)))
-        tellTriple
-            ( Triple
-                exUnitsSubj
-                (PIri (vocabCurie TermMemoryUnits))
-                (OIntLit (toInteger memUnits))
-            )
-        tellTriple
-            ( Triple
-                exUnitsSubj
-                (PIri (vocabCurie TermCpuUnits))
-                (OIntLit (toInteger cpuUnits))
-            )
+            (PIri (vocabCurie TermHasHash))
+            hashObj
+        )
+    emitDecodedOrOpaque
+        dataSubj
+        bnodeBase
+        redeemerValidatorPick
+        decodeResult
+        dataBytes
+    -- a purpose no blueprint could type before keeps the raw bytes its
+    -- data node carried when a blueprint now types it
+    case (purpose, decodeResult) of
+        (ConwayRewarding _, Decoded{}) -> tellRawBytes dataSubj dataBytes
+        (ConwayCertifying _, Decoded{}) -> tellRawBytes dataSubj dataBytes
+        _ -> pure ()
+    emitPlutusData (idRedeemerDataBnode k) dataSubj (getPlutusData datum)
+    tellTriple
+        (Triple exUnitsSubj PRdfType (OIri (vocabCurie TermExUnits)))
+    tellTriple
+        ( Triple
+            exUnitsSubj
+            (PIri (vocabCurie TermMemoryUnits))
+            (OIntLit (toInteger memUnits))
+        )
+    tellTriple
+        ( Triple
+            exUnitsSubj
+            (PIri (vocabCurie TermCpuUnits))
+            (OIntLit (toInteger cpuUnits))
+        )
 
 {- | Map a Conway 'ConwayPlutusPurpose' to its @hasPurpose@ enum
 literal plus its 'AsIx' numeric component (cast to 'Integer' so
@@ -390,55 +400,130 @@ purposeDiscrimination = \case
     ConwayVoting (AsIx ix) -> ("Vote", toInteger ix)
     ConwayProposing (AsIx ix) -> ("Propose", toInteger ix)
 
+-- | The raw bytes of a data node, in hex.
+tellRawBytes :: Subject -> ByteString -> Emit ()
+tellRawBytes subj bytes =
+    tellTriple
+        ( Triple
+            subj
+            (PIri (vocabCurie TermHasRawBytes))
+            (OStringLit (hexText bytes))
+        )
+
+{- | What the body lists, in the order the ledger indexes it: a redeemer's
+index counts into one of these lists.
+-}
+data DrivenItems = DrivenItems
+    { diUtxo :: Map TxIn (TxOut ConwayEra)
+    -- ^ the resolved outputs the transaction spends
+    , diInputs :: [TxIn]
+    -- ^ the inputs, ascending
+    , diMintPolicies :: [PolicyID]
+    -- ^ the minted policies, ascending
+    , diAccounts :: [AccountAddress]
+    -- ^ the reward accounts of the withdrawals, ascending
+    , diCerts :: [TxCert ConwayEra]
+    -- ^ the certificates, in the order written
+    , diVoters :: [Voter]
+    -- ^ the voters, ascending
+    , diProposals :: Int
+    -- ^ how many proposals the body holds
+    }
+
+{- | The node the graph emits for what a redeemer drives, from the ledger
+index of its purpose; 'Nothing' when the body has no item at that index.
+
+* spend — the output reference node of the input, the one the input's
+  @cardano:fromTxOutRef@ reaches;
+* withdrawal, certificate, proposal — the node the body walker numbers
+  by position;
+* mint — the identifier node of the policy; the graph has one mint node
+  per asset, not per policy;
+* vote — the identifier node of the voter; the graph has one voter node
+  per vote, not per voter.
+-}
+drivenNode ::
+    LookupTable ->
+    DrivenItems ->
+    ConwayPlutusPurpose AsIx ConwayEra ->
+    Emit (Maybe Object)
+drivenNode lookupTbl driven = \case
+    ConwaySpending (AsIx ix) ->
+        pure (numbered idInputTxOutRefBnode ix (length (diInputs driven)))
+    ConwayMinting (AsIx ix) ->
+        traverse
+            ( \(PolicyID (ScriptHash h)) ->
+                resolveCredentialAndIntroduceIdent
+                    lookupTbl
+                    Policy
+                    (hashToBytes h)
+            )
+            (at ix (diMintPolicies driven))
+    ConwayRewarding (AsIx ix) ->
+        pure (numbered idWithdrawalBnode ix (length (diAccounts driven)))
+    ConwayCertifying (AsIx ix) ->
+        pure (numbered idCertBnode ix (length (diCerts driven)))
+    ConwayVoting (AsIx ix) ->
+        traverse
+            ( \voter ->
+                let (_, leafType, identifier) = voterDiscrimination voter
+                 in resolveCredentialAndIntroduceIdent
+                        lookupTbl
+                        leafType
+                        identifier
+            )
+            (at ix (diVoters driven))
+    ConwayProposing (AsIx ix) ->
+        pure (numbered idProposalBnode ix (diProposals driven))
+  where
+    -- the body walker numbers its nodes from 1, in ledger order
+    numbered name ix count
+        | fromIntegral ix < count = Just (OBnode (name (fromIntegral ix + 1)))
+        | otherwise = Nothing
+
+-- | The item at a ledger index, when the list has one.
+at :: Word32 -> [a] -> Maybe a
+at ix items = case drop (fromIntegral ix) items of
+    item : _ -> Just item
+    [] -> Nothing
+
 {- | Resolve a Conway 'ConwayPlutusPurpose' to the script hash the
 blueprint index keys on, paired with the 'RdmrPurpose' tag the
-T101 decoder expects. Returns 'Nothing' when the resolution
-cannot be carried out from local state alone (e.g. the spend
-purpose's input is not in the resolved-UTxO map, or the
-certificate's script credential is not extractable in T102's
-minimal walker).
+decoder expects. Returns 'Nothing' when the resolution cannot be carried
+out from local state alone.
 
-T102 minimum:
-
-* 'Spend' — read the @AsIx@-th input (in the ledger's ascending
-  input order), look it up in the resolved-UTxO map, and extract
-  the payment-credential script hash. 'Nothing' when the input
-  is not in the map or the address has a key-credential payment
-  part.
-* 'Mint' — read the @AsIx@-th policy id from the body's mint
-  multi-asset map (already a 'ScriptHash').
-* 'Cert' / 'Reward' / 'Propose' / 'Vote' — 'Nothing' for T102.
-  T105+ wires these as the corresponding fixtures demand
-  (operator-side script-credentialed certs / withdrawals / votes /
-  proposals are rare and T103's happy-path fixture exercises
-  'Spend' only).
+* 'Spend' — the payment-credential script hash of the output the
+  input of that index spends; 'Nothing' when the input is not in the
+  resolved-UTxO map or its address has a key-credential payment part.
+* 'Mint' — the policy id, already a 'ScriptHash'.
+* 'Reward' — the script credential of the withdrawal's reward account.
+* 'Cert' — the script credential of the certificate, when it has one.
+* 'Propose' / 'Vote' — 'Nothing': the blueprint index does not name
+  guardrail or voting scripts.
 -}
 resolveRedeemerPurposeHash ::
-    Map TxIn (TxOut ConwayEra) ->
-    [TxIn] ->
-    [PolicyID] ->
+    DrivenItems ->
     ConwayPlutusPurpose AsIx ConwayEra ->
     Maybe (RdmrPurpose, ScriptHash)
-resolveRedeemerPurposeHash utxo inputs mintPolicies = \case
+resolveRedeemerPurposeHash driven = \case
     ConwaySpending (AsIx ix) -> do
-        txIn <- safeIndex (fromIntegral ix) inputs
-        txOut <- Map.lookup txIn utxo
+        txIn <- at ix (diInputs driven)
+        txOut <- Map.lookup txIn (diUtxo driven)
         sh <- paymentScriptHash (txOut ^. addrTxOutL)
         pure (Spend, sh)
     ConwayMinting (AsIx ix) -> do
-        PolicyID sh <- safeIndex (fromIntegral ix) mintPolicies
+        PolicyID sh <- at ix (diMintPolicies driven)
         pure (Mint, sh)
-    -- T102 minimum: governance/cert/reward redeemer script-hash
-    -- resolution deferred to a later slice (see Haddock above).
-    ConwayCertifying _ -> Nothing
-    ConwayRewarding _ -> Nothing
+    ConwayRewarding (AsIx ix) -> do
+        AccountAddress _ (AccountId (ScriptHashObj sh)) <-
+            at ix (diAccounts driven)
+        pure (Reward, sh)
+    ConwayCertifying (AsIx ix) -> do
+        sh <- at ix (diCerts driven) >>= getScriptWitnessTxCert
+        pure (Cert, sh)
     ConwayVoting _ -> Nothing
     ConwayProposing _ -> Nothing
   where
-    safeIndex :: Int -> [a] -> Maybe a
-    safeIndex _ [] = Nothing
-    safeIndex 0 (x : _) = Just x
-    safeIndex n (_ : rest) = safeIndex (n - 1) rest
     paymentScriptHash :: Addr -> Maybe ScriptHash
     paymentScriptHash (Addr _network (ScriptHashObj sh) _stake) = Just sh
     paymentScriptHash _ = Nothing

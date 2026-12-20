@@ -1118,7 +1118,7 @@ cardano:ExUnits a rdfs:Class ;
   dcterms:description "The execution-budget pair for a Plutus script invocation: memory units (memoryUnits) + cpu units (cpuUnits). Attached to a Redeemer when the validator runs." ;
   rdfs:comment "The execution-budget pair for a Plutus script invocation: memory units (memoryUnits) + cpu units (cpuUnits). Attached to a Redeemer when the validator runs." .
 
-# ----- Properties (12) ------------------------------------------------------
+# ----- Properties (13) ------------------------------------------------------
 
 cardano:hasRedeemer a rdf:Property ;
   rdfs:label "hasRedeemer" ;
@@ -1126,6 +1126,12 @@ cardano:hasRedeemer a rdf:Property ;
   rdfs:range  cardano:Redeemer ;
   dcterms:description "Binds a transaction to a Redeemer in its witness set. One triple per redeemer entry — the redeemer's hasPurpose + hasIndex select which body item the redeemer drives (a spending input, a mint policy, a cert, a withdrawal, a vote, or a proposal)." ;
   rdfs:comment "Binds a transaction to a Redeemer in its witness set. One triple per redeemer entry — the redeemer's hasPurpose + hasIndex select which body item the redeemer drives (a spending input, a mint policy, a cert, a withdrawal, a vote, or a proposal)." .
+
+cardano:redeemerFor a rdf:Property ;
+  rdfs:label "redeemerFor" ;
+  rdfs:domain cardano:Redeemer ;
+  dcterms:description "Relates a redeemer to the node the graph emits for what it drives: the output reference node of the spent input (the one cardano:fromTxOutRef reaches), the withdrawal, certificate or proposal node, the identifier node of the minted policy, or the identifier node of the voter. One edge per redeemer; none when the transaction has no item at the redeemer index." ;
+  rdfs:comment "Relates a redeemer to the node the graph emits for what it drives: the output reference node of the spent input (the one cardano:fromTxOutRef reaches), the withdrawal, certificate or proposal node, the identifier node of the minted policy, or the identifier node of the voter. One edge per redeemer; none when the transaction has no item at the redeemer index." .
 
 cardano:hasKeyWitness a rdf:Property ;
   rdfs:label "hasKeyWitness" ;

@@ -32,6 +32,8 @@ import Cardano.Tx.Graph.Emit.PlutusDataStructureSpec qualified as GraphEmitPlutu
 import Cardano.Tx.Graph.Emit.PositionalBnodeScopeSpec qualified as GraphEmitPositionalBnodeScopeSpec
 import Cardano.Tx.Graph.Emit.ProposalSpec qualified as GraphEmitProposalSpec
 import Cardano.Tx.Graph.Emit.ProposalVariantsSpec qualified as GraphEmitProposalVariantsSpec
+import Cardano.Tx.Graph.Emit.RedeemerDocsSpec qualified as GraphEmitRedeemerDocsSpec
+import Cardano.Tx.Graph.Emit.RedeemerLinkTypeSpec qualified as GraphEmitRedeemerLinkTypeSpec
 import Cardano.Tx.Graph.Emit.ReproducibilitySpec qualified as GraphEmitReproducibilitySpec
 import Cardano.Tx.Graph.Emit.RequiredSignersSpec qualified as GraphEmitRequiredSignersSpec
 import Cardano.Tx.Graph.Emit.SubjectDeDupSpec qualified as GraphEmitSubjectDeDupSpec
@@ -60,6 +62,7 @@ import Cardano.Tx.Graph.Rules.LoadYamlSpec qualified as GraphRulesLoadYamlSpec
 import Cardano.Tx.Graph.RulesCliSpec qualified as GraphRulesCliSpec
 import Cardano.Tx.Graph.ShapesAmaruMay2026Spec qualified as GraphShapesAmaruMay2026Spec
 import Cardano.Tx.Graph.TxGraphExeSpec qualified as GraphTxGraphExeSpec
+import Cardano.Tx.RuleSetAdvanceSpec qualified as RuleSetAdvanceSpec
 import Cardano.Tx.RuleSetDocsSpec qualified as RuleSetDocsSpec
 import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
 import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
@@ -105,6 +108,8 @@ main = hspec $ do
     GraphEmitOutputScriptRefSpec.spec
     GraphEmitPlutusDataDocsSpec.spec
     GraphEmitPlutusDataStructureSpec.spec
+    GraphEmitRedeemerDocsSpec.spec
+    GraphEmitRedeemerLinkTypeSpec.spec
     GraphEmitPositionalBnodeScopeSpec.spec
     GraphEmitProposalSpec.spec
     GraphEmitProposalVariantsSpec.spec
@@ -142,6 +147,7 @@ main = hspec $ do
     RuleSetFixturesSpec.spec
     RuleSetIdentitySpec.spec
     RuleSetRefusalSpec.spec
+    RuleSetAdvanceSpec.spec
     RuleSetRepaymentSpec.spec
     RuleSetReportSpec.spec
     RuleSetValidateSpec.spec

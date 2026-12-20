@@ -145,16 +145,25 @@ _:6000000000000000000000000000000000000000000000000000000000CredPayment a cardan
 _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_redeemer1 a cardano:Redeemer ;
   cardano:hasPurpose "Mint" ;
   cardano:hasIndex 0 ;
+  cardano:redeemerFor <urn:cardano:id:Policy:00000000000000000000000000000000000000000000000000000001> ;
   cardano:hasData _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_redeemerData1 ;
   cardano:hasExUnits _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_exUnits1 .
 
+<urn:cardano:id:Policy:00000000000000000000000000000000000000000000000000000001> a cardano:Identifier ;
+  cardano:leafType "Policy" ;
+  cardano:bytesHex "00000000000000000000000000000000000000000000000000000001" .
+
 _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_redeemerData1 a cardano:Datum ;
   cardano:hasHash <urn:cardano:id:DatumHash:923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec> ;
-  cardano:hasRawBytes "d87980" .
+  cardano:hasRawBytes "d87980" ;
+  cardano:hasPlutusData _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_plutusData_redeemerData1 .
 
 <urn:cardano:id:DatumHash:923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec> a cardano:Identifier ;
   cardano:leafType "DatumHash" ;
   cardano:bytesHex "923918e403bf43c34b4ef6b48eb2ee04babed17320d8d1b9ff9ad086e86f44ec" .
+
+_:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_plutusData_redeemerData1 a cardano:PlutusConstr ;
+  cardano:constrIndex 0 .
 
 _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_exUnits1 a cardano:ExUnits ;
   cardano:memoryUnits 0 ;

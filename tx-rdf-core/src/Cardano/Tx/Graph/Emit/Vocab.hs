@@ -353,6 +353,9 @@ data VocabTerm
     | TermKeyWitness
     | TermBootstrapWitness
     | TermHasRedeemer
+    | -- Redeemer link (issue 123): a redeemer node reaches the node the
+      -- graph emits for what it drives.
+      TermRedeemerFor
     | TermHasKeyWitness
     | TermHasDatumWitness
     | TermHasScriptWitness
@@ -641,6 +644,7 @@ vocabIri = \case
     TermKeyWitness -> cardanoPrefix <> "KeyWitness"
     TermBootstrapWitness -> cardanoPrefix <> "BootstrapWitness"
     TermHasRedeemer -> cardanoPrefix <> "hasRedeemer"
+    TermRedeemerFor -> cardanoPrefix <> "redeemerFor"
     TermHasKeyWitness -> cardanoPrefix <> "hasKeyWitness"
     TermHasDatumWitness -> cardanoPrefix <> "hasDatumWitness"
     TermHasScriptWitness -> cardanoPrefix <> "hasScriptWitness"
@@ -912,6 +916,7 @@ vocabCurie = \case
     TermKeyWitness -> "cardano:KeyWitness"
     TermBootstrapWitness -> "cardano:BootstrapWitness"
     TermHasRedeemer -> "cardano:hasRedeemer"
+    TermRedeemerFor -> "cardano:redeemerFor"
     TermHasKeyWitness -> "cardano:hasKeyWitness"
     TermHasDatumWitness -> "cardano:hasDatumWitness"
     TermHasScriptWitness -> "cardano:hasScriptWitness"

@@ -67,6 +67,7 @@ nav:
       - Overview: vocab.md
       - "cardano: namespace": vocab/cardano/index.md
       - Plutus data of a datum: vocab/cardano/plutus-data.md
+      - Redeemers: vocab/cardano/redeemers.md
       - "treasury: namespace": vocab/treasury/index.md
   - Tools:
       - cq-rdf: cq-rdf.md

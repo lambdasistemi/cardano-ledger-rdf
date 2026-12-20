@@ -227,6 +227,9 @@ test-suite unit-tests
     Cardano.Tx.Graph.Emit.PositionalBnodeScopeSpec
     Cardano.Tx.Graph.Emit.ProposalSpec
     Cardano.Tx.Graph.Emit.ProposalVariantsSpec
+    Cardano.Tx.Graph.Emit.RedeemerDocsSpec
+    Cardano.Tx.Graph.Emit.RedeemerFixtures
+    Cardano.Tx.Graph.Emit.RedeemerLinkTypeSpec
     Cardano.Tx.Graph.Emit.ReproducibilitySpec
     Cardano.Tx.Graph.Emit.RequiredSignersSpec
     Cardano.Tx.Graph.Emit.SubjectDeDupSpec
@@ -256,6 +259,7 @@ test-suite unit-tests
     Cardano.Tx.Graph.RulesCliSpec
     Cardano.Tx.Graph.ShapesAmaruMay2026Spec
     Cardano.Tx.Graph.TxGraphExeSpec
+    Cardano.Tx.RuleSetAdvanceSpec
     Cardano.Tx.RuleSetDocsSpec
     Cardano.Tx.RuleSetExamplesSpec
     Cardano.Tx.RuleSetFixturesSpec

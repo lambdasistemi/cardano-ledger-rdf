@@ -13,7 +13,14 @@ read from the graph alone (node classes, explicit indices, values), so a
 datum whose structure is missing, flattened, reordered or typed with the
 wrong datatype reads differently from the data it came from.
 -}
-module Cardano.Tx.Graph.Emit.PlutusDataStructureSpec (spec) where
+module Cardano.Tx.Graph.Emit.PlutusDataStructureSpec (
+    spec,
+    Tree (..),
+    treeOf,
+    readTree,
+    declaredIn,
+    vocabularyTriples,
+) where
 
 import Control.Monad (forM_, unless)
 import Data.ByteString (ByteString)
