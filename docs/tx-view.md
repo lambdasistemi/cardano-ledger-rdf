@@ -71,7 +71,7 @@ tx-view --graph lattice.ttl --view asset-flow --tx <txid>
 
 | Column | Content |
 |---|---|
-| `kind` | `fee`, `input`, `output`, `mint` or `withdrawal`, in that order |
+| `kind` | `fee`, `donation`, `input`, `output`, `mint` or `withdrawal`, in that order |
 | `tx` | 64-hex id of the selected transaction |
 | `ref` | input: `txid#index`; output: index; withdrawal: reward account; else `-` |
 | `asset` | `ada` or `<policy hex>.<asset name hex>` |
@@ -82,8 +82,11 @@ tx-view --graph lattice.ttl --view asset-flow --tx <txid>
 
 Input values come from the UTxO map the operator supplied when the graph
 was built, not from the signed body: those rows say `resolved`. An input
-with no entry has one row marked `unresolved` and no value. No row pairs an
-input with an output. A fact the graph does not carry is printed as
+with no entry has one row marked `unresolved` and no value. The `donation` row
+appears only when the transaction donates to the treasury (body field 22): it
+is rendered like `fee`, with the donated lovelace as its quantity, so on a
+donating transaction the resolved inputs and withdrawals equal the outputs
+plus the fee plus the donation. No row pairs an input with an output. A fact the graph does not carry is printed as
 `<unknown>`.
 
 The view refuses, with one line on stderr and a non-zero exit: a graph with

@@ -16,8 +16,11 @@ Row format (tab-separated, terminated by a newline):
 kind  tx  ref  asset  label  quantity  party  trust
 @
 
-* @kind@: @fee@, @input@, @output@, @mint@ or @withdrawal@. Rows come
-  in that order, inputs and outputs in their body order.
+* @kind@: @fee@, @donation@, @input@, @output@, @mint@ or @withdrawal@.
+  Rows come in that order, inputs and outputs in their body order. The
+  @donation@ row exists only when the transaction donates to the treasury
+  (body field 22) and is rendered like @fee@: ref, label and party @-@,
+  asset @ada@, the donated lovelace, trust @body@.
 * @tx@: the 64-hex id of the selected transaction.
 * @ref@: an input's out-ref @txid#index@, an output's index, a
   withdrawal's reward account (bech32), else @-@.
