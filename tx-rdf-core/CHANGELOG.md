@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A redeemer node leads to what it drives: `cardano:redeemerFor` reaches the
+  output reference of the spent input, the withdrawal, certificate or
+  proposal node, the identifier node of the minted policy, or the identifier
+  node of the voter, by the redeemer's ledger index; no edge when the body
+  holds nothing at that index. Withdrawal and certificate redeemers are typed
+  by the blueprints of the script like spend and mint redeemers, and the data
+  of every redeemer carries its plutus data tree. See
+  `docs/vocab/cardano/redeemers.md`.
 - Every datum node carries its plutus data as a tree: `cardano:hasPlutusData`
   leads to `cardano:PlutusConstr`, `PlutusInteger`, `PlutusBytes`,
   `PlutusList` and `PlutusMap` nodes, with explicit-index `cardano:hasField`
