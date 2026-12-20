@@ -1,0 +1,60 @@
+# || in FILTER (SPARQL 1.1 section 17.2): an operand that is an error is
+# false unless the other operand is true, whichever side it is on; a chain
+# of ||; || below comparisons and arithmetic.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix or: <https://example.test/rules/or-filter#> .
+
+or:error-left
+    a sh:NodeShape ;
+    sh:targetSubjectsOf or:p ;
+    sh:sparql [
+        sh:message "{$this}: ?a = 1 || ?b = 2." ;
+        sh:select """
+            PREFIX or: <https://example.test/rules/or-filter#>
+            SELECT $this WHERE { $this or:p ?a ; or:q ?b . FILTER (?a = 1 || ?b = 2) }
+        """ ;
+    ] .
+
+or:error-right
+    a sh:NodeShape ;
+    sh:targetSubjectsOf or:p ;
+    sh:sparql [
+        sh:message "{$this}: ?b = 2 || ?a = 1." ;
+        sh:select """
+            PREFIX or: <https://example.test/rules/or-filter#>
+            SELECT $this WHERE { $this or:p ?a ; or:q ?b . FILTER (?b = 2 || ?a = 1) }
+        """ ;
+    ] .
+
+or:unbound-operand
+    a sh:NodeShape ;
+    sh:targetSubjectsOf or:p ;
+    sh:sparql [
+        sh:message "{$this}: ?gone = 1 || ?a = 1." ;
+        sh:select """
+            PREFIX or: <https://example.test/rules/or-filter#>
+            SELECT $this WHERE { $this or:p ?a . FILTER (?gone = 1 || ?a = 1) }
+        """ ;
+    ] .
+
+or:below-comparisons
+    a sh:NodeShape ;
+    sh:targetSubjectsOf or:p ;
+    sh:sparql [
+        sh:message "{$this}: ?a + 1 = 3 || ?b * 2 = 10." ;
+        sh:select """
+            PREFIX or: <https://example.test/rules/or-filter#>
+            SELECT $this WHERE { $this or:p ?a ; or:q ?b . FILTER (?a + 1 = 3 || ?b * 2 = 10) }
+        """ ;
+    ] .
+
+or:chain
+    a sh:NodeShape ;
+    sh:targetSubjectsOf or:p ;
+    sh:sparql [
+        sh:message "{$this}: ?a = 7 || ?a = 2 || ?b = 0." ;
+        sh:select """
+            PREFIX or: <https://example.test/rules/or-filter#>
+            SELECT $this WHERE { $this or:p ?a ; or:q ?b . FILTER (?a = 7 || ?a = 2 || ?b = 0) }
+        """ ;
+    ] .

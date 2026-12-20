@@ -1,0 +1,28 @@
+# sh:targetClass: the instances of a class, the instances of its subclasses
+# (rdfs:subClassOf in the data graph), and the union with other targets of
+# the same shape, each focus node judged once.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix tc:  <https://example.test/rules/target-class#> .
+
+tc:instances
+    a sh:NodeShape ;
+    sh:targetClass tc:Thing ;
+    sh:sparql [
+        sh:message "{$this} is a flagged Thing." ;
+        sh:select """
+            PREFIX tc: <https://example.test/rules/target-class#>
+            SELECT $this WHERE { $this tc:flag ?f }
+        """ ;
+    ] .
+
+tc:union
+    a sh:NodeShape ;
+    sh:targetClass tc:Thing , tc:Other ;
+    sh:targetSubjectsOf tc:marks ;
+    sh:sparql [
+        sh:message "{$this} is flagged and targeted." ;
+        sh:select """
+            PREFIX tc: <https://example.test/rules/target-class#>
+            SELECT $this WHERE { $this tc:flag ?f }
+        """ ;
+    ] .

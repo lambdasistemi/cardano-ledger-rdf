@@ -193,6 +193,41 @@ spec = describe "bounds" $ do
                 )
                 ["ex:a ex:p 1 ."]
                 1
+        it "charges each instance of a class target" $ do
+            let classShape =
+                    shapeFile
+                        [ "ex:S a sh:NodeShape ; sh:targetClass ex:C ;"
+                        , "  sh:sparql [ sh:message \"m\" ; sh:select \"SELECT $this WHERE { }\" ] ."
+                        ]
+                instances = ["ex:n" <> number i <> " a ex:C ." | i <- [1 .. 40 :: Int]]
+            few <-
+                evaluate
+                    defaultLimits{maxEvaluationSteps = 20}
+                    classShape
+                    instances
+            exceeds EvaluationSteps few
+            enough <- evaluate defaultLimits classShape instances
+            fmap (length . reportResults) enough `shouldBe` Right 40
+        it "charges each subclass a class target looks through" $ do
+            let classShape =
+                    shapeFile
+                        [ "ex:S a sh:NodeShape ; sh:targetClass ex:C0 ;"
+                        , "  sh:sparql [ sh:message \"m\" ; sh:select \"SELECT $this WHERE { }\" ] ."
+                        ]
+                chain =
+                    [ "ex:C" <> number (i + 1) <> " <http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:C" <> number i <> " ."
+                    | i <- [0 .. 39 :: Int]
+                    ]
+                        <> ["ex:x a ex:C40 ."]
+            few <-
+                evaluate
+                    defaultLimits{maxEvaluationSteps = 20}
+                    classShape
+                    chain
+            exceeds EvaluationSteps few
+            enough <- evaluate defaultLimits classShape chain
+            fmap (map resultFocus . reportResults) enough
+                `shouldBe` Right [ex "x"]
         it "charges work done inside NOT EXISTS" $
             -- 7 steps around it, then 20 statements and 20 filters inside
             costs

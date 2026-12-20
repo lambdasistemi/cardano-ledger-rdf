@@ -1,0 +1,24 @@
+# Flagged nodes: a direct instance, instances of subclasses at two levels
+# and in a cycle, a node targeted by two targets of one shape, a node
+# targeted only by tc:marks, and nodes that are not targeted by any of them
+# (a superclass instance, an unrelated class, an untyped node).
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix tc:   <https://example.test/rules/target-class#> .
+
+tc:Sub  rdfs:subClassOf tc:Mid .
+tc:Mid  rdfs:subClassOf tc:Thing .
+tc:Cyc1 rdfs:subClassOf tc:Cyc2 , tc:Thing .
+tc:Cyc2 rdfs:subClassOf tc:Cyc1 .
+tc:Thing rdfs:subClassOf tc:Super .
+tc:Child rdfs:subClassOf tc:Other .
+
+tc:direct   a tc:Thing  ; tc:flag 1 .
+tc:deep     a tc:Sub    ; tc:flag 1 .
+tc:cyclic   a tc:Cyc2   ; tc:flag 1 .
+tc:both     a tc:Thing  ; tc:marks 1 ; tc:flag 1 .
+tc:other    a tc:Child  ; tc:flag 1 .
+tc:marked   tc:marks 2  ; tc:flag 1 .
+tc:above    a tc:Super  ; tc:flag 1 .
+tc:unrelated a tc:Elsewhere ; tc:flag 1 .
+tc:untyped  tc:flag 1 .
+[] a tc:Thing ; tc:flag 1 .

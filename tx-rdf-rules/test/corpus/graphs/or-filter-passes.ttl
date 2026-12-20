@@ -1,0 +1,7 @@
+# m1: an error and a false operand, which is an error, so the filter is
+# false. m2: both operands false.
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix or:  <https://example.test/rules/or-filter#> .
+
+or:m1 or:p "x"^^xsd:integer ; or:q 3 .
+or:m2 or:p 9 ; or:q 9 .

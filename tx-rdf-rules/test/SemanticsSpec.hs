@@ -2,6 +2,7 @@ module SemanticsSpec (spec) where
 
 import Cardano.Tx.Shacl
 import Control.Monad (forM_, void)
+import Data.ByteString (ByteString)
 import Data.List (sort)
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -60,6 +61,7 @@ valuesOf results = sort [(resultFocus r, resultValue r) | r <- results]
 
 spec :: Spec
 spec = describe "subset semantics" $ do
+    targetClassSpec
     describe "term identity and datatypes" $ do
         it "matches patterns by term, not by value" $ do
             let shape = exampleShape "m" "$this" "$this ex:p 1 ."
@@ -291,3 +293,115 @@ spec = describe "subset semantics" $ do
                 it name $ do
                     got <- severityOf (shape onShape onConstraint)
                     got `shouldBe` [expected]
+
+-- | A shape that reports every focus node, with these target statements.
+targeting :: [Text] -> (FilePath, ByteString)
+targeting targets =
+    shapeFile $
+        ["ex:S a sh:NodeShape ;"]
+            <> map (\target -> "  " <> target <> " ;") targets
+            <> [ "  sh:sparql [ sh:message \"m\" ;"
+               , "    sh:select \"SELECT $this WHERE { }\" ] ."
+               ]
+
+subClassOf :: Text
+subClassOf = "<http://www.w3.org/2000/01/rdf-schema#subClassOf>"
+
+-- | The focus nodes a shape with these targets reports, in report order.
+focusOf :: [Text] -> [Text] -> IO [Term]
+focusOf targets body =
+    map resultFocus <$> resultsOf (targeting targets) (exampleData body)
+
+targetClassSpec :: Spec
+targetClassSpec = describe "target-class-targets-instances" $ do
+    let thing = "sh:targetClass ex:C"
+    it "targets the nodes typed with the class" $
+        focusOf
+            [thing]
+            ["ex:a a ex:C .", "ex:b a ex:D .", "ex:c ex:p 1 ."]
+            `shouldReturn` [ex "a"]
+    it "targets the instances of a subclass, at any depth" $
+        focusOf
+            [thing]
+            [ "ex:S1 " <> subClassOf <> " ex:S2 ."
+            , "ex:S2 " <> subClassOf <> " ex:C ."
+            , "ex:x a ex:S1 ."
+            , "ex:y a ex:S2 ."
+            ]
+            `shouldReturn` [ex "x", ex "y"]
+    it "does not target the instances of a superclass" $
+        focusOf
+            [thing]
+            [ "ex:C " <> subClassOf <> " ex:Up ."
+            , "ex:y a ex:Up ."
+            ]
+            `shouldReturn` []
+    it "does not read a subclass of the class from a node that is only its subject" $
+        focusOf
+            [thing]
+            ["ex:S1 " <> subClassOf <> " ex:C ."]
+            `shouldReturn` []
+    it "ends on a cycle of subclasses and targets its instances once" $
+        focusOf
+            [thing]
+            [ "ex:C1 " <> subClassOf <> " ex:C2 , ex:C ."
+            , "ex:C2 " <> subClassOf <> " ex:C1 ."
+            , "ex:z a ex:C1 , ex:C2 , ex:C ."
+            ]
+            `shouldReturn` [ex "z"]
+    it "targets a blank node instance" $
+        focusOf [thing] ["_:x a ex:C ."] `shouldReturn` [Blank "x"]
+    it "targets the union of its classes" $
+        focusOf
+            ["sh:targetClass ex:C , ex:D"]
+            ["ex:a a ex:C .", "ex:b a ex:D .", "ex:c a ex:E ."]
+            `shouldReturn` [ex "a", ex "b"]
+    it "combines with sh:targetSubjectsOf, each focus node judged once" $
+        focusOf
+            [thing, "sh:targetSubjectsOf ex:p"]
+            [ "ex:a a ex:C ; ex:p 1 ."
+            , "ex:b a ex:C ."
+            , "ex:c ex:p 2 ."
+            , "ex:d ex:q 3 ."
+            ]
+            `shouldReturn` [ex "a", ex "b", ex "c"]
+    it "judges a node targeted twice once for each constraint" $ do
+        let source =
+                shapeFile
+                    [ "ex:S a sh:NodeShape ; sh:targetClass ex:C ;"
+                    , "  sh:targetSubjectsOf ex:p ;"
+                    , "  sh:sparql [ sh:message \"one\" ;"
+                    , "    sh:select \"SELECT $this WHERE { }\" ] ,"
+                    , "  [ sh:message \"two\" ;"
+                    , "    sh:select \"SELECT $this WHERE { }\" ] ."
+                    ]
+        results <- resultsOf source (exampleData ["ex:a a ex:C ; ex:p 1 ."])
+        sort (map resultMessage results) `shouldBe` ["one", "two"]
+    it "needs no sh:NodeShape type and no other target" $ do
+        results <-
+            resultsOf
+                ( shapeFile
+                    [ "ex:S sh:targetClass ex:C ;"
+                    , "  sh:sparql [ sh:message \"m\" ;"
+                    , "    sh:select \"SELECT $this WHERE { }\" ] ."
+                    ]
+                )
+                (exampleData ["ex:a a ex:C ."])
+        map resultFocus results `shouldBe` [ex "a"]
+    it "takes an IRI" $ do
+        refusal <-
+            refusalOf . void . loadOne $
+                targeting ["sh:targetClass \"C\""]
+        refusalReason refusal
+            `shouldBe` Invalid "sh:targetClass takes an IRI"
+    it "reports a focus node's values like any other target" $ do
+        results <-
+            resultsOf
+                ( shapeFile
+                    [ "ex:S sh:targetClass ex:C ;"
+                    , "  sh:sparql [ sh:message \"{?v}\" ;"
+                    , "    sh:select \"PREFIX ex: <http://example.org/> SELECT $this ?v WHERE { $this ex:p ?v }\" ] ."
+                    ]
+                )
+                (exampleData ["ex:a a ex:C ; ex:p 5 ."])
+        map resultMessage results `shouldBe` ["5"]
