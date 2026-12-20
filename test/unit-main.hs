@@ -27,6 +27,8 @@ import Cardano.Tx.Graph.Emit.NoStubViewSpec qualified as GraphEmitNoStubViewSpec
 import Cardano.Tx.Graph.Emit.OutputDatumSpec qualified as GraphEmitOutputDatumSpec
 import Cardano.Tx.Graph.Emit.OutputLovelaceSpec qualified as GraphEmitOutputLovelaceSpec
 import Cardano.Tx.Graph.Emit.OutputScriptRefSpec qualified as GraphEmitOutputScriptRefSpec
+import Cardano.Tx.Graph.Emit.PlutusDataDocsSpec qualified as GraphEmitPlutusDataDocsSpec
+import Cardano.Tx.Graph.Emit.PlutusDataStructureSpec qualified as GraphEmitPlutusDataStructureSpec
 import Cardano.Tx.Graph.Emit.PositionalBnodeScopeSpec qualified as GraphEmitPositionalBnodeScopeSpec
 import Cardano.Tx.Graph.Emit.ProposalSpec qualified as GraphEmitProposalSpec
 import Cardano.Tx.Graph.Emit.ProposalVariantsSpec qualified as GraphEmitProposalVariantsSpec
@@ -63,6 +65,7 @@ import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
 import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
 import Cardano.Tx.RuleSetIdentitySpec qualified as RuleSetIdentitySpec
 import Cardano.Tx.RuleSetRefusalSpec qualified as RuleSetRefusalSpec
+import Cardano.Tx.RuleSetRepaymentSpec qualified as RuleSetRepaymentSpec
 import Cardano.Tx.RuleSetReportSpec qualified as RuleSetReportSpec
 import Cardano.Tx.RuleSetValidateSpec qualified as RuleSetValidateSpec
 import Cardano.Tx.RuleSetVocabularySpec qualified as RuleSetVocabularySpec
@@ -100,6 +103,8 @@ main = hspec $ do
     GraphEmitOutputDatumSpec.spec
     GraphEmitOutputLovelaceSpec.spec
     GraphEmitOutputScriptRefSpec.spec
+    GraphEmitPlutusDataDocsSpec.spec
+    GraphEmitPlutusDataStructureSpec.spec
     GraphEmitPositionalBnodeScopeSpec.spec
     GraphEmitProposalSpec.spec
     GraphEmitProposalVariantsSpec.spec
@@ -137,6 +142,7 @@ main = hspec $ do
     RuleSetFixturesSpec.spec
     RuleSetIdentitySpec.spec
     RuleSetRefusalSpec.spec
+    RuleSetRepaymentSpec.spec
     RuleSetReportSpec.spec
     RuleSetValidateSpec.spec
     RuleSetVocabularySpec.spec

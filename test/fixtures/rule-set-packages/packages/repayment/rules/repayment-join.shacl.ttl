@@ -1,0 +1,44 @@
+# A transaction must pay a repayment: an output whose inline datum is
+# Constr 3 [Constr 0 [transaction id, output index]] naming an input the
+# transaction spends. The datum's transaction id is joined to the input's
+# by their shared cardano:bytesHex value, its index to the input's
+# cardano:hasIndex. A transaction with no such output is reported.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix rep: <https://example.test/rules/repayment#> .
+
+rep:joins
+    a sh:NodeShape ;
+    sh:targetClass <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#Transaction> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "{$this} pays no repayment datum that names an input it spends." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this WHERE {
+                $this a cardano:Transaction .
+                FILTER NOT EXISTS {
+                    $this cardano:hasOutput ?output .
+                    ?output cardano:hasDatum ?datum .
+                    ?datum cardano:hasPlutusData ?repayment .
+                    ?repayment cardano:constrIndex 3 ;
+                        cardano:hasField ?repaymentField .
+                    ?repaymentField cardano:fieldIndex 0 ;
+                        cardano:fieldValue ?named .
+                    ?named cardano:constrIndex 0 ;
+                        cardano:hasField ?idField ;
+                        cardano:hasField ?indexField .
+                    ?idField cardano:fieldIndex 0 ;
+                        cardano:fieldValue ?idNode .
+                    ?idNode cardano:bytesHex ?hex .
+                    ?indexField cardano:fieldIndex 1 ;
+                        cardano:fieldValue ?indexNode .
+                    ?indexNode cardano:integerValue ?index .
+                    $this cardano:hasInput ?input .
+                    ?input cardano:fromTxOutRef ?ref .
+                    ?ref cardano:hasTxId ?spentId ;
+                        cardano:hasIndex ?index .
+                    ?spentId cardano:bytesHex ?hex .
+                }
+            }
+        """ ;
+    ] .

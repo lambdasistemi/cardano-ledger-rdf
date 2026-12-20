@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "name": "repayment",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": [],
+  "rules": [
+    {
+      "file": "rules/repayment-join.shacl.ttl",
+      "examples": {
+        "violating": [
+          { "transaction": "examples/repays-an-input-it-does-not-spend.hex" },
+          { "transaction": "examples/repays-another-index-of-a-spent-id.hex" },
+          { "transaction": "examples/repays-nothing.hex" }
+        ],
+        "satisfying": [
+          { "transaction": "examples/repays-a-spent-input.hex" },
+          { "transaction": "examples/repays-the-last-input.hex" }
+        ]
+      }
+    }
+  ]
+}
