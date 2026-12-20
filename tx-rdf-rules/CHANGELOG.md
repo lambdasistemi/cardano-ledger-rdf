@@ -11,6 +11,9 @@
 - Rule queries accept `||` in `FILTER` with SPARQL 1.1 section 17.2
   semantics, as a new `Or` constructor of `Filter`. `&&` stays
   refused. cardano-keri's three signer rules load.
+  **Breaking:** the exported type `Filter` of `Cardano.Tx.Shacl.Sparql` has
+  a new constructor, so code that matches every constructor of `Filter` must
+  add it.
 - Rule queries gain `SELECT DISTINCT`, integer arithmetic (`+`, `-`, `*`,
   brackets) in `FILTER`, subqueries, and `SUM` totals with `GROUP BY`.
   Each stays within the step and result limits; the other aggregates,
