@@ -95,12 +95,34 @@ localName = \case
   where
     prefix = "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#"
 
--- | The text of every fenced turtle block of a page.
+{- | The code blocks of a page, the Markdown way: an opening fence line
+(three backticks, up to three spaces of indent, an info string) up to the
+next line that holds a closing fence and nothing else. A closing fence that
+shares its line with anything, or a block never closed, is a 'Left'.
+-}
+fencedBlocks :: Text -> Either String [(Text, Text)]
+fencedBlocks = outside . zip [1 :: Int ..] . Text.lines
+  where
+    fence = "```"
+    indentOk line = Text.length (Text.takeWhile (== ' ') line) <= 3
+    isOpening line = indentOk line && fence `Text.isPrefixOf` Text.stripStart line
+    isClosing line = indentOk line && Text.stripEnd (Text.stripStart line) == fence
+    outside [] = Right []
+    outside ((_, line) : rest)
+        | isOpening line =
+            inside (Text.strip (Text.drop 3 (Text.stripStart line))) [] rest
+        | otherwise = outside rest
+    inside _ _ [] = Left "a code block is never closed"
+    inside info acc ((n, line) : rest)
+        | isClosing line = ((info, Text.strip (Text.unlines (reverse acc))) :) <$> outside rest
+        | fence `Text.isInfixOf` line =
+            Left ("line " <> show n <> ": a closing fence shares its line with other text")
+        | otherwise = inside info (line : acc) rest
+
+-- | The text of every fenced turtle block of a page; none when it is malformed.
 turtleBlocks :: Text -> [Text]
 turtleBlocks markdown =
-    map
-        (Text.strip . fst . Text.breakOn "```")
-        (drop 1 (Text.splitOn "```turtle\n" markdown))
+    either (const []) (map snd . filter ((== "turtle") . fst)) (fencedBlocks markdown)
 
 spec :: Spec
 spec = describe "redeemer docs" $ do
@@ -175,10 +197,18 @@ spec = describe "redeemer docs" $ do
                     (prefixes <> TextEncoding.encodeUtf8 block)
             wellFormed = either (const False) (const True) . parsed
             blocks = turtleBlocks markdown
+        fencedBlocks markdown `shouldSatisfy` either (const False) (not . null)
         blocks `shouldSatisfy` (not . null)
         forM_ blocks $ \block -> (block, wellFormed block) `shouldBe` (block, True)
-        -- no closing fence glued to a line, no fence opened inside a block
-        markdown `shouldSatisfy` (not . Text.isInfixOf ".```")
         -- the control: the same blocks with a sentence of prose appended are refused
         forM_ blocks $ \block ->
             wellFormed (block <> "\nThe tree is the one every datum carries.") `shouldBe` False
+
+    it "a closing fence sharing its line with text is noticed, glued or after a space" $ do
+        let pageWith closing = "```turtle\n:a :b :c" <> closing <> "\n\nProse.\n"
+        fencedBlocks (pageWith " .\n```") `shouldBe` Right [("turtle", ":a :b :c .")]
+        fencedBlocks (pageWith " .```") `shouldSatisfy` either (const True) (const False)
+        fencedBlocks (pageWith " . ```") `shouldSatisfy` either (const True) (const False)
+        fencedBlocks (pageWith " .\n   ```") `shouldBe` Right [("turtle", ":a :b :c .")]
+        -- a block never closed
+        fencedBlocks "```turtle\n:a :b :c .\n" `shouldSatisfy` either (const True) (const False)

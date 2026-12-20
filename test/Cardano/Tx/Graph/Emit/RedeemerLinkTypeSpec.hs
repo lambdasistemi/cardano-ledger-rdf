@@ -417,12 +417,21 @@ spec = describe "redeemer-link-type" $ do
             forM_ overlayPolicies $ \other ->
                 literalsOf index other "bytesHex" `shouldSatisfy` all (`notElem` mintedPolicies)
 
-        it "a redeemer of an index the transaction has no item for gets no edge" $ do
-            let tx = withRedeemer (ConwaySpending (AsIx 7)) (PLC.I 1) spendTx
-            triples <- emittedWith [] Map.empty tx
-            nodes <- orFail (redeemerNodes (indexOf triples))
-            [n | n <- nodes, rnIndex n == 7] `shouldSatisfy` ((== 1) . length)
-            [n | n <- nodes, rnIndex n == 7, not (null (rnLinks n))] `shouldBe` []
+        it "a redeemer of an index the transaction has no item for gets no edge, whatever its purpose" $ do
+            forM_
+                [ ConwaySpending (AsIx 7)
+                , ConwayMinting (AsIx 7)
+                , ConwayRewarding (AsIx 7)
+                , ConwayCertifying (AsIx 7)
+                , ConwayVoting (AsIx 7)
+                , ConwayProposing (AsIx 7)
+                ]
+                $ \purpose -> do
+                    let tx = withRedeemer purpose (PLC.I 1) spendTx
+                    triples <- emittedWith [] Map.empty tx
+                    nodes <- orFail (redeemerNodes (indexOf triples))
+                    [n | n <- nodes, rnIndex n == 7] `shouldSatisfy` ((== 1) . length)
+                    [n | n <- nodes, rnIndex n == 7, not (null (rnLinks n))] `shouldBe` []
 
     describe "redeemer-typed-by-package" $ do
         let typedAmount index node =

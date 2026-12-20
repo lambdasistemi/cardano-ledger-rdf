@@ -100,11 +100,14 @@ The script of a redeemer is found from the item it drives: the payment
 credential of the spent output, the minted policy, the credential of the
 reward account, or the credential of the certificate. A blueprint therefore
 types the redeemers of spending, minting, withdrawal and certificate scripts.
-A proposal redeemer has no script in the graph to look a blueprint up with.
-A vote redeemer has one only for a DRep script voter or a committee hot script
-voter, which carry a script hash; the other voters (DRep key, committee hot
-key, pool) carry none. This change links vote and proposal redeemers but does
-not type them: they carry the raw bytes and the tree.
+A proposal redeemer is not typed: the graph carries a guard script hash only
+for a parameter change or treasury withdrawals proposal that names one
+(`cardano:hasGuardPolicy` on its governance action node), and a blueprint is
+not looked up by it by this change.
+Of the voters, only a DRep script voter and a committee hot script voter carry
+a script hash; a DRep key, committee hot key or pool voter carries none. This
+change links vote and proposal redeemers but does not type them: they carry
+the raw bytes and the tree.
 
 Nothing a redeemer node carried before is removed: its purpose, its index, its
 hash, its execution budget, its raw bytes or typed fields all stay. The edge
