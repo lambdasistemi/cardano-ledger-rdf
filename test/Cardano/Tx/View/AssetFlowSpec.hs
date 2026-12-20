@@ -74,7 +74,7 @@ import Cardano.Ledger.Api.Tx.Body (
     treasuryDonationTxBodyL,
     withdrawalsTxBodyL,
  )
-import Cardano.Ledger.Api.Tx.Out (TxOut, mkBasicTxOut)
+import Cardano.Ledger.Api.Tx.Out (TxOut, datumTxOutL, mkBasicTxOut)
 import Cardano.Ledger.BaseTypes (
     CertIx (..),
     Network (..),
@@ -101,8 +101,18 @@ import Cardano.Ledger.Mary.Value (
     MultiAsset (..),
     PolicyID (..),
  )
+import Cardano.Ledger.Plutus.Data (mkInlineDatum)
 import Cardano.Ledger.TxIn (TxIn)
+import PlutusCore.Data qualified as PLC
 
+import Cardano.Tx.Blueprint (
+    Blueprint (..),
+    BlueprintArgument (..),
+    BlueprintPreamble (..),
+    BlueprintSchema (..),
+    BlueprintSchemaKind (..),
+    BlueprintValidator (..),
+ )
 import Cardano.Tx.Decode (ConwayTx, decodeBech32Address)
 import Cardano.Tx.Graph.Emit (
     EmitFormat (..),
@@ -133,6 +143,7 @@ spec = describe "Cardano.Tx.View — asset-flow projection" $ do
             labelSpec exe
             destinationSpec exe
             donationSpec exe
+            mismatchedDatumSpec exe
 
 ----------------------------------------------------------------------
 -- Rows
@@ -894,3 +905,98 @@ runExe prog args = do
             _ ->
                 fail $
                     "runExe: stdout/stderr pipes not created for " <> prog
+
+----------------------------------------------------------------------
+-- A datum that fails its blueprint
+----------------------------------------------------------------------
+
+{- | A transaction whose output datum does not match the blueprint
+registered for the output's script carries @cardano:decodeError@ with a
+quoted string. Its rows are still shown.
+-}
+mismatchedDatumSpec :: FilePath -> Spec
+mismatchedDatumSpec exe =
+    describe "a datum that fails its blueprint" $ do
+        it "the graph carries the decode error with escaped quotes" $
+            graphOf `shouldSatisfy` \g ->
+                BS8.pack "cardano:decodeError \"" `BS.isInfixOf` g
+                    && BS8.pack "\\\"" `BS.isInfixOf` g
+
+        it "mismatched-datum-flow-shown: the view shows the transaction's rows" $ do
+            (code, out, err) <- runView exe graphOf []
+            err `shouldBe` BS.empty
+            code `shouldBe` ExitSuccess
+            lines' out `shouldBe` rowsM
+  where
+    graphOf = turtle mempty (emittedWith mismatchBlueprints Map.empty txM)
+
+-- | The output at the script address holds an integer where bytes are due.
+txM :: ConwayTx
+txM =
+    mkBasicTx mkBasicTxBody
+        & bodyTxL . outputsTxBodyL
+            .~ StrictSeq.fromList
+                [ mkBasicTxOut scriptAddr (MaryValue (Coin 2_000_000) mempty)
+                    & datumTxOutL .~ mkInlineDatum (PLC.I 42)
+                , txOut bobAddr 1_000_000 []
+                ]
+        & bodyTxL . feeTxBodyL .~ Coin 170_000
+  where
+    scriptAddr = Addr Testnet (ScriptHashObj sameScript) StakeRefNull
+
+rowsM :: [Text]
+rowsM =
+    [ feeRow txM 170_000
+    , row
+        txM
+        [ "output"
+        , "0"
+        , "ada"
+        , "-"
+        , "2000000"
+        , address (Addr Testnet (ScriptHashObj sameScript) StakeRefNull)
+        ]
+    , row txM ["output", "1", "ada", "-", "1000000", address bobAddr]
+    ]
+
+-- | The blueprint of the script: its datum is bytes.
+mismatchBlueprints :: [(ScriptHash, Blueprint, Text)]
+mismatchBlueprints =
+    [(sameScript, bytesDatumBlueprint, "bytes-datum")]
+
+bytesDatumBlueprint :: Blueprint
+bytesDatumBlueprint =
+    Blueprint
+        { blueprintPreamble =
+            BlueprintPreamble
+                { preambleTitle = "bytes-datum"
+                , preamblePlutusVersion = "v3"
+                }
+        , blueprintValidators =
+            [ BlueprintValidator
+                { validatorTitle = Just "bytes.spend"
+                , validatorDatum =
+                    Just
+                        BlueprintArgument
+                            { argumentTitle = Just "datum"
+                            , argumentSchema =
+                                BlueprintSchema
+                                    { schemaTitle = Just "Bytes"
+                                    , schemaKind = SchemaBytes
+                                    }
+                            }
+                , validatorRedeemer = Nothing
+                }
+            ]
+        , blueprintDefinitions = Map.empty
+        }
+
+emittedWith ::
+    [(ScriptHash, Blueprint, Text)] ->
+    ResolvedUTxO ->
+    ConwayTx ->
+    EmittedGraph
+emittedWith blueprints utxo tx =
+    case emit tx utxo [] blueprints of
+        Right g -> g
+        Left err -> error ("emit: " <> show err)

@@ -10,6 +10,11 @@
   node already carried (`cardano:hasRawBytes`, the typed fields of a blueprint
   decoding, or the decode error) are unchanged. See
   `docs/vocab/cardano/plutus-data.md`.
+- The view reader reads the escapes of a string literal (`\t \b \n \r \f \" \' \\`), so a graph
+  whose `cardano:decodeError` quotes a value is read instead of refused with
+  `unexpected character: \`; the literal holds the unescaped text. An escape of any
+  other character, or a literal that ends inside one, is refused with a message
+  naming the escape ([#131](https://github.com/lambdasistemi/cardano-ledger-rdf/issues/131)).
 - The asset-flow view renders a `donation` row, right after the `fee` row, when
   the transaction donates to the treasury (body field 22). It is rendered like
   `fee`; a transaction without a donation has no such row.

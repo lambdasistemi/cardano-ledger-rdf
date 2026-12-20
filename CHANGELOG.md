@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## [0.6.1.1](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.1.0...v0.6.1.1) (2026-12-20)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.1.1
+* tx-rdf-core 0.5.2.1
+* tx-rdf-rules 0.5.0.0
+
+### Bug Fixes
+
+* **tx-rdf-core:** the view reader reads the escapes of a string literal ([8c2aea9](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/8c2aea9d446cc4a6ff26ffe71cf44e15c22d916c))
+* **tx-rdf-core:** the view reader refuses an escape it does not know ([27a981f](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/27a981f913c80943ff158d92143dad8db50a0732))
+* **tx-rdf-core:** the view reader reads escaped string literals ([92c1404](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/92c140443c97498084b5c876de5269e2f32deda1))
+
+## [0.6.1.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.0.0...v0.6.1.0) (2026-12-20)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.1.0
+* tx-rdf-core 0.5.2.0
+* tx-rdf-rules 0.5.0.0
+
+### Features
+
+* **tx-rdf-core:** asset-flow renders the treasury donation row after the fee ([d6f38de](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/d6f38def24cf1b0be66cbfb148ced6718718a765))
+* **tx-rdf-core:** the asset-flow view shows the treasury donation ([b0945bc](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/b0945bc3ce91ede635a71cb41b3d12c229fcc228))
+
 ## [0.6.0.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.5.2.0...v0.6.0.0) (2026-12-20)
 
 ### Packages
