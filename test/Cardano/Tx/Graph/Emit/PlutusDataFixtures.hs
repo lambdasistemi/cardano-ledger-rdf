@@ -27,6 +27,7 @@ module Cardano.Tx.Graph.Emit.PlutusDataFixtures (
     emittedTurtle,
     emittedTriples,
     emittedTriplesWith,
+    twoFieldBlueprint,
 
     -- * Reading a graph
     cardano,
@@ -40,12 +41,14 @@ module Cardano.Tx.Graph.Emit.PlutusDataFixtures (
 ) where
 
 import Data.ByteString (ByteString)
+import Data.ByteString.Lazy qualified as BSL
 import Data.ByteString.Short qualified as SBS
 import Data.Function ((&))
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Data.Text.Encoding qualified as TextEncoding
 import Lens.Micro ((.~))
 import PlutusCore.Data qualified as PLC
 
@@ -232,3 +235,19 @@ scriptOutputAt script datum =
         (Addr Testnet (ScriptHashObj script) StakeRefNull)
         valueOf
         & datumTxOutL .~ mkInlineDatum datum
+
+{- | A blueprint whose datum is a record of two bytes fields with the given
+titles.
+-}
+twoFieldBlueprint :: Text -> Text -> BSL.ByteString
+twoFieldBlueprint first second =
+    BSL.fromStrict . TextEncoding.encodeUtf8 . Text.concat $
+        [ "{\"preamble\":{\"title\":\"p\",\"version\":\"0\","
+        , "\"plutusVersion\":\"v3\"},"
+        , "\"validators\":[{\"title\":\"p.spend\",\"datum\":{\"title\":\"D\","
+        , "\"schema\":{\"$ref\":\"#/definitions/D\"}}}],"
+        , "\"definitions\":{\"D\":{\"title\":\"D\","
+        , "\"dataType\":\"constructor\",\"index\":0,\"fields\":["
+        , "{\"title\":\"" <> first <> "\",\"dataType\":\"bytes\"},"
+        , "{\"title\":\"" <> second <> "\",\"dataType\":\"bytes\"}]}}}"
+        ]

@@ -20,7 +20,6 @@ import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Char8 qualified as BS8
-import Data.ByteString.Lazy qualified as BSL
 import Data.List (sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
@@ -489,22 +488,6 @@ spec = describe "plutus-data-structure" $ do
                     (local, any (declares local) vocabulary)
                         `shouldBe` (local, True)
                 other -> expectationFailure ("not an IRI: " <> show other)
-
-{- | A blueprint whose datum is a record of two bytes fields with the given
-titles.
--}
-twoFieldBlueprint :: Text -> Text -> BSL.ByteString
-twoFieldBlueprint first second =
-    BSL.fromStrict . TextEncoding.encodeUtf8 . Text.concat $
-        [ "{\"preamble\":{\"title\":\"p\",\"version\":\"0\","
-        , "\"plutusVersion\":\"v3\"},"
-        , "\"validators\":[{\"title\":\"p.spend\",\"datum\":{\"title\":\"D\","
-        , "\"schema\":{\"$ref\":\"#/definitions/D\"}}}],"
-        , "\"definitions\":{\"D\":{\"title\":\"D\","
-        , "\"dataType\":\"constructor\",\"index\":0,\"fields\":["
-        , "{\"title\":\"" <> first <> "\",\"dataType\":\"bytes\"},"
-        , "{\"title\":\"" <> second <> "\",\"dataType\":\"bytes\"}]}}}"
-        ]
 
 {- | The blank-node names of the structure of a datum, as titles a blueprint
 could carry: whole, without the transaction scope, and without the datum's

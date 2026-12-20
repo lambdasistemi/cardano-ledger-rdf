@@ -7,9 +7,16 @@ reads a datum's fields with plain triple patterns, without decoding CBOR
 and without a CIP-57 blueprint.
 
 The datum node reaches the root of the tree through `cardano:hasPlutusData`.
-`cardano:hasRawBytes`, `cardano:hasHash` and the blueprint-typed decoding of
-a datum are unchanged; the tree is added to them. A datum given only by its
-hash, with no witness, has no tree.
+The tree is added to what a datum node carried before; nothing is taken
+away. A datum given only by its hash, with no witness, has no tree.
+
+The rest of the datum node depends on the blueprints given to the emitter:
+
+| case | besides `cardano:hasHash` and the tree |
+|---|---|
+| no blueprint for the script | `cardano:hasRawBytes`, the datum bytes in hex |
+| a blueprint decodes the datum | the typed field predicates of the blueprint; no `cardano:hasRawBytes` |
+| a blueprint is given and the decoding fails | `cardano:hasRawBytes` and a decode error literal |
 
 ## How the data is emitted
 
@@ -39,39 +46,39 @@ A payment to a key address whose inline datum names the input it repays,
 that spends that input. The datum node:
 
 ```turtle
-_:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_outputDatum1 a cardano:Datum ;
-  cardano:hasHash <urn:cardano:id:DatumHash:397afff87c2bdda71cfc8229358e353e743fb65b34f31b873d6118d32c5ab051> ;
-  cardano:hasRawBytes "d87c9fd8799f5820753971c5730a87cf1845c35cf8df764bc16766ffa38bfafc85edcffde5a77c6c01ffff" ;
-  cardano:hasPlutusData _:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1 .
+_:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_outputDatum1 a cardano:Datum ;
+  cardano:hasHash <urn:cardano:id:DatumHash:44581adfca38d3866cb1fceca48ccade83bb9525d840dc2f43d3cd34998c1b92> ;
+  cardano:hasRawBytes "d87c9fd8799f5820753971c5730a87cf1845c35cf8df764bc16766ffa38bfafc85edcffde5a77c6c00ffff" ;
+  cardano:hasPlutusData _:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1 .
 ```
 
 and its tree, as the emitter writes it (the blank-node names start with the
 transaction id and are derived from the path in the tree):
 
 ```turtle
-_:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1 a cardano:PlutusConstr ;
+_:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1 a cardano:PlutusConstr ;
   cardano:constrIndex 3 ;
-  cardano:hasField _:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0 .
+  cardano:hasField _:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0 .
 
-_:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0 cardano:fieldIndex 0 ;
-  cardano:fieldValue _:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v .
+_:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0 cardano:fieldIndex 0 ;
+  cardano:fieldValue _:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v .
 
-_:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v a cardano:PlutusConstr ;
+_:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v a cardano:PlutusConstr ;
   cardano:constrIndex 0 ;
-  cardano:hasField _:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v_f0 ;
-  cardano:hasField _:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v_f1 .
+  cardano:hasField _:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v_f0 ;
+  cardano:hasField _:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v_f1 .
 
-_:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v_f0 cardano:fieldIndex 0 ;
-  cardano:fieldValue _:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v_f0v .
+_:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v_f0 cardano:fieldIndex 0 ;
+  cardano:fieldValue _:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v_f0v .
 
-_:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v_f0v a cardano:PlutusBytes ;
+_:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v_f0v a cardano:PlutusBytes ;
   cardano:bytesHex "753971c5730a87cf1845c35cf8df764bc16766ffa38bfafc85edcffde5a77c6c" .
 
-_:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v_f1 cardano:fieldIndex 1 ;
-  cardano:fieldValue _:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v_f1v .
+_:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v_f1 cardano:fieldIndex 1 ;
+  cardano:fieldValue _:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v_f1v .
 
-_:a06841626008c8d46201ba384406c2dd09062de9a0ca2c43579ba86218d28333_plutusData_outputDatum1_f0v_f1v a cardano:PlutusInteger ;
-  cardano:integerValue 1 .
+_:edae9f19474a1f0886f3d77c885de8ef9aa4acab13d18a2d6cf5be99fa81a955_plutusData_outputDatum1_f0v_f1v a cardano:PlutusInteger ;
+  cardano:integerValue 0 .
 ```
 
 A rule joins the repayment to a spent input by the shared `cardano:bytesHex`

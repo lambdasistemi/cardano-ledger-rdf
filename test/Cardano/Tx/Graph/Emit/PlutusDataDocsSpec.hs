@@ -18,6 +18,7 @@ its structure.
 module Cardano.Tx.Graph.Emit.PlutusDataDocsSpec (spec) where
 
 import Control.Exception (IOException, try)
+import Control.Monad (forM_)
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Char8 qualified as BS8
 import Data.Map.Strict qualified as Map
@@ -28,6 +29,7 @@ import Data.Text.Encoding qualified as TextEncoding
 import PlutusCore.Data qualified as PLC
 import Test.Hspec (Spec, describe, it, runIO, shouldBe, shouldSatisfy)
 
+import Cardano.Tx.Blueprint (parseBlueprintJSON)
 import Cardano.Tx.Shacl (
     Term (..),
     Triple (..),
@@ -37,6 +39,7 @@ import Cardano.Tx.Shacl (
  )
 
 import Cardano.Tx.Graph.Emit.PlutusDataFixtures
+import Fixtures.TxGraph.S12BlueprintTyped (swapScriptHash)
 
 page :: FilePath
 page = "docs/vocab/cardano/plutus-data.md"
@@ -53,7 +56,7 @@ example = do
         datum =
             PLC.Constr
                 3
-                [PLC.Constr 0 [PLC.B (either error id (Base16.decode spent)), PLC.I 1]]
+                [PLC.Constr 0 [PLC.B (either error id (Base16.decode spent)), PLC.I 0]]
         tx = transactionOf [txInOf (BS8.unpack spent) 0] [keyOutput 1 datum]
     (,) <$> emittedTurtle tx <*> emittedTriples tx
 
@@ -108,6 +111,15 @@ structureTerms triples =
         _ -> ""
     cardanoPrefix = "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#"
 
+-- | The local name of a term of the cardano: vocabulary, empty for any other.
+localName :: Term -> Text
+localName = \case
+    Iri iri
+        | prefix `Text.isPrefixOf` iri -> Text.drop (Text.length prefix) iri
+    _ -> ""
+  where
+    prefix = "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#"
+
 -- | The text of every fenced turtle block of a page.
 turtleBlocks :: Text -> [Text]
 turtleBlocks markdown =
@@ -156,6 +168,24 @@ spec = describe "plutus-data docs" $ do
         Set.size expected `shouldSatisfy` (>= 15)
         fmap (Set.fromList . graphTriples) (readTurtleGraph defaultLimits "docs.ttl" quoted)
             `shouldBe` Right expected
+
+    it "what a datum node carries beside the tree is what the page says, in each of the three cases" $ do
+        let datum = PLC.Constr 0 [PLC.B "a", PLC.B "b"]
+            tx = transactionOf [txInOf (replicate 64 '7') 0] [scriptOutputAt swapScriptHash datum]
+            with title second =
+                case parseBlueprintJSON (twoFieldBlueprint title second) of
+                    Right b -> [(swapScriptHash, b, "two-fields")]
+                    Left err -> error err
+            predicatesOf ts = Set.fromList [localName p | Triple _ p _ <- ts, localName p `elem` ["hasRawBytes", "decodeError"]]
+            wholeDatum = Set.fromList ["hasRawBytes"]
+        none <- emittedTriplesWith [] tx
+        decoded <- emittedTriplesWith (with "first" "second") tx
+        failing <- emittedTriplesWith (with "first" "second") (transactionOf [txInOf (replicate 64 '7') 0] [scriptOutputAt swapScriptHash (PLC.I 5)])
+        (predicatesOf none, predicatesOf decoded) `shouldBe` (wholeDatum, Set.empty)
+        predicatesOf failing `shouldBe` Set.fromList ["hasRawBytes", "decodeError"]
+        forM_ [none, decoded, failing] $ \ts ->
+            [() | Triple _ p _ <- ts, p == cardano "hasPlutusData"] `shouldSatisfy` ((== 1) . length)
+        markdown `shouldSatisfy` \text -> all (`Text.isInfixOf` text) ["hasRawBytes", "decode error"]
 
     it "the changelog of tx-rdf-core names the edge from a datum to its structure" $ do
         let unreleased = fst (Text.breakOn "\n## 0." changelog)

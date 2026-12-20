@@ -6,8 +6,9 @@
   leads to `cardano:PlutusConstr`, `PlutusInteger`, `PlutusBytes`,
   `PlutusList` and `PlutusMap` nodes, with explicit-index `cardano:hasField`
   and `cardano:hasEntry` nodes. Inline datums (including the collateral
-  return's) and datums of the witness set are covered; `cardano:hasRawBytes` and
-  the blueprint-typed decoding are unchanged. See
+  return's) and datums of the witness set are covered. The triples a datum
+  node already carried (`cardano:hasRawBytes`, the typed fields of a blueprint
+  decoding, or the decode error) are unchanged. See
   `docs/vocab/cardano/plutus-data.md`.
 - The asset-flow view renders a `donation` row, right after the `fee` row, when
   the transaction donates to the treasury (body field 22). It is rendered like
