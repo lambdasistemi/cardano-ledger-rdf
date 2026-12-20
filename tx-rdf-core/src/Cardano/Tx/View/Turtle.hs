@@ -18,7 +18,8 @@ The reader is intentionally narrow:
 
 * It does not implement collections, RDF/XML, or full Turtle syntax.
 * It only handles ASCII identifiers, double-quoted string literals
-  without escape sequences, and integer literals.
+  with the Turtle 1.1 @ECHAR@ escapes (@\\t \\b \\n \\r \\f \\" \\' \\\\@),
+  and integer literals.
 * It accepts the @\@prefix@ / @\@base@ directives but does not resolve
   prefixes against absolute IRIs; predicate and object IRIs are kept
   in their source form (@cardano:hasInput@, @rdf:first@, @\<full-iri\>@,
@@ -352,12 +353,10 @@ tokenize = go . dropWhitespace
 
     prepend tok r = (tok :) <$> go r
 
-    readString rest = case findUnescapedQuote rest of
-        Nothing -> Left "unterminated string literal"
-        Just i ->
-            let lit = Text.take i rest
-                r = Text.drop (i + 1) rest
-                r' = dropWhitespace r
+    readString rest = case readLiteral rest of
+        Left err -> Left err
+        Right (lit, r) ->
+            let r' = dropWhitespace r
              in case Text.stripPrefix "^^xsd:boolean" r' of
                     Just after
                         | lit == "true" ->
@@ -367,8 +366,6 @@ tokenize = go . dropWhitespace
                         | otherwise ->
                             Left $ "bad xsd:boolean literal: " <> lit
                     Nothing -> prepend (TStringLit lit) r'
-
-    findUnescapedQuote = Text.findIndex (== '"')
 
     readAbsIri rest = case Text.findIndex (== '>') rest of
         Nothing -> Left "unterminated absolute IRI"
@@ -382,3 +379,34 @@ tokenize = go . dropWhitespace
     isNameStart c = isAlphaNum c || c == '_'
     isNameChar c = isAlphaNum c || c == '_' || c == '-' || c == '.'
     numChar c = isDigit c || c == '-' || c == '+'
+
+{- | Read a string literal's body, after its opening quote: the text
+up to the first quote that no backslash escapes, unescaped, and what
+follows that quote. A backslash takes the next character through the
+Turtle 1.1 @ECHAR@ table.
+-}
+readLiteral :: Text -> Either Text (Text, Text)
+readLiteral = go []
+  where
+    go acc t =
+        let (plain, rest) = Text.break (\c -> c == '"' || c == '\\') t
+            acc' = plain : acc
+         in case Text.uncons rest of
+                Nothing -> Left "unterminated string literal"
+                Just ('"', after) ->
+                    Right (Text.concat (reverse acc'), after)
+                Just (_, escaped) -> case Text.uncons escaped of
+                    Nothing -> Left "unterminated string literal"
+                    Just (c, after) ->
+                        go (unescape c : acc') after
+
+    unescape = \case
+        't' -> "\t"
+        'b' -> "\b"
+        'n' -> "\n"
+        'r' -> "\r"
+        'f' -> "\f"
+        '"' -> "\""
+        '\'' -> "'"
+        '\\' -> "\\"
+        c -> Text.pack ['\\', c]
