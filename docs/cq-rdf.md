@@ -189,14 +189,22 @@ results, 10 000 000 evaluation steps.
 
 ### Supported shapes
 
-A shape has `sh:targetSubjectsOf` targets and `sh:sparql` constraints whose
-query is a `SELECT` (optionally `DISTINCT`) over triple patterns and
-subqueries, with comparison filters over integer expressions (`+`, `-`, `*`,
-brackets), `FILTER NOT EXISTS`, and `SUM` totals with `GROUP BY`. A subquery is
-`{ SELECT ... }`, optionally followed by a `.`. Property shapes
-(`sh:property`), `sh:targetClass`, `OPTIONAL`, `UNION`, property paths,
-functions, division, the other aggregates and `HAVING` are among what is
-refused, and so are two uses of a subquery that SPARQL answers differently: a
+A shape has `sh:targetSubjectsOf` or `sh:targetClass` targets and `sh:sparql`
+constraints whose query is a `SELECT` (optionally `DISTINCT`) over triple
+patterns and subqueries, with comparison filters over integer expressions
+(`+`, `-`, `*`, brackets) that may be joined by `||`, `FILTER NOT EXISTS`, and
+`SUM` totals with `GROUP BY`. A subquery is `{ SELECT ... }`, optionally
+followed by a `.`.
+
+`sh:targetClass C` targets every node typed with `C` or with a subclass of
+`C` (`rdfs:subClassOf`, read from the data graph), together with the other
+targets of its shape, each node judged once. `||` follows SPARQL 1.1
+section 17.2: an operand that is an error is false unless the other operand
+is true.
+
+Property shapes (`sh:property`), the other targets (`sh:targetNode`,
+`sh:targetObjectsOf`), `OPTIONAL`, `UNION`, property paths, functions, `&&`,
+division, the other aggregates and `HAVING` are among what is refused, and so are two uses of a subquery that SPARQL answers differently: a
 subquery under `FILTER NOT EXISTS` that projects a variable other than
 `$this` which the query mentions outside it (`correlated subquery under NOT EXISTS`), and a
 subquery whose total is a variable of a triple pattern of an enclosing group

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A shape may target a class with `sh:targetClass`: its focus nodes are the
+  nodes typed with the class or a subclass of it (`rdfs:subClassOf` in the
+  data graph), in union with the shape's other targets. `Shape` gains a
+  `shapeClasses` field beside `shapeTargets`.
+- Rule queries accept `||` in `FILTER` with SPARQL 1.1 section 17.2
+  semantics, as a new `Or` constructor of `Filter`. `&&` stays
+  refused. cardano-keri's three signer rules load.
 - Rule queries gain `SELECT DISTINCT`, integer arithmetic (`+`, `-`, `*`,
   brackets) in `FILTER`, subqueries, and `SUM` totals with `GROUP BY`.
   Each stays within the step and result limits; the other aggregates,
