@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## [0.5.2.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.5.1.0...v0.5.2.0) (2026-12-20)
+
+### Packages
+
+* cardano-ledger-rdf 0.5.2.0
+* tx-rdf-core 0.5.1.1
+* tx-rdf-rules 0.4.3.0
+
+### Features
+
+* **rules:** accept SELECT DISTINCT in rule queries ([169f8ae](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/169f8aec51a9703369b675a0678656ba1a315a23))
+* **rules:** integer arithmetic in FILTER, through the SPARQL expression grammar ([fb5bc0a](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/fb5bc0a942d868baf11a7af8e27a1f56da5c6e0f))
+* **rules:** subqueries and SUM with GROUP BY in rule queries ([9c1945a](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/9c1945a05f52aff09464b33b2a065d9eb94a0c5f))
+
+### Bug Fixes
+
+* overlay loader accepts cardano:hasIdentifier IRIs ([7e5f90b](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/7e5f90b7ee66f9d4f88ab9f0fde39dde08988694))
+* **rules:** name IRI function calls and report refusals where they start ([61a8771](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/61a8771b10d47083668af14a5414d58e33d2ea44))
+* **rules:** scope of totals, bounds per SELECT, call names, bare subqueries ([30f2e38](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/30f2e388ccc120817862a1453392ebe876e730cf))
+* **rules:** refuse the subqueries SPARQL would answer differently ([df3d1e3](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/df3d1e37368a5adaf708a571edaa0b871e645664))
+
 ## [0.5.1.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.5.0.0...v0.5.1.0) (2026-12-18)
 
 ### Packages
