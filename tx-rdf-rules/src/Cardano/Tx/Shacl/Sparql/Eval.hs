@@ -47,6 +47,20 @@ instance Monad Eval where
 refuse :: Reason -> Eval a
 refuse reason = Eval $ const (Left reason)
 
+{- | Runs a computation that may be refused for a construct outside the
+subset, which is an answer not known and not an end of the validation. A
+limit passed is never caught. A computation that is refused is charged one
+step, whatever it spent: the work of an operand outside the subset is
+bounded by the size of the expression, not by the data.
+-}
+attempt :: Eval a -> Eval (Either Reason a)
+attempt m = Eval $ \steps ->
+    case runEval m steps of
+        Right (a, left) -> Right (Right a, left)
+        Left reason@(Unsupported _)
+            | steps > 0 -> Right (Left reason, steps - 1)
+        Left reason -> Left reason
+
 {- | One unit of work: a focus node's turn at a constraint, a pattern
 looked up, a statement the lookup yields, or a filter.
 -}
@@ -237,6 +251,18 @@ holds graph room binding filter' =
             pure $ case found of
                 Stop exists -> not exists
                 Continue exists -> not exists
+        Or left right -> do
+            -- both operands are evaluated: an operand that refuses (a value
+            -- space not implemented) is unknown, and only a true one makes
+            -- the disjunction true whatever it is
+            a <- attempt (holds graph room binding left)
+            b <- attempt (holds graph room binding right)
+            case (a, b) of
+                (Right True, _) -> pure True
+                (_, Right True) -> pure True
+                (Left reason, _) -> refuse reason
+                (_, Left reason) -> refuse reason
+                _ -> pure False
 
 allM :: (Monad m) => (a -> m Bool) -> [a] -> m Bool
 allM _ [] = pure True
