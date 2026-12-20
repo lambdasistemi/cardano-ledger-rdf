@@ -135,9 +135,19 @@ escapedLiteralSpec =
                 )
                 ["\\q", "\\u0041", "\\x", "\\0", "\\ ", "\\."]
 
-        it "bad-escape-refused: a literal ending inside an escape is refused" $
-            literalOf (mkTtl [":subject cardano:decodeError \"abc\\ ."])
-                `shouldSatisfy` either ("escape" `Text.isInfixOf`) (const False)
+        it
+            ( "bad-escape-refused: a graph ending right after a "
+                <> "backslash is refused, the message showing where it stopped"
+            )
+            $ literalOf (mkTtl [":subject cardano:decodeError \"abc\\"])
+                `shouldSatisfy` either ("abc\\" `Text.isInfixOf`) (const False)
+
+        it
+            ( "bad-escape-refused: an escape that swallows the "
+                <> "statement's terminator is refused, naming it"
+            )
+            $ literalOf (mkTtl [":subject cardano:decodeError \"abc\\."])
+                `shouldSatisfy` either ("\\." `Text.isInfixOf`) (const False)
 
         it "bad-escape-refused: an unterminated literal is still refused" $
             literalOf (mkTtl [":subject cardano:decodeError \"abc ."])
