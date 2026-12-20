@@ -15,6 +15,7 @@ module Cardano.Tx.Graph.Emit.PlutusDataFixtures (
     transactionOf,
     keyOutput,
     scriptOutput,
+    scriptOutputAt,
     keyOutputWithBytes,
     keyOutputWithHash,
     keyOutputNamingDatum,
@@ -25,6 +26,7 @@ module Cardano.Tx.Graph.Emit.PlutusDataFixtures (
     -- * The emitted graph
     emittedTurtle,
     emittedTriples,
+    emittedTriplesWith,
 
     -- * Reading a graph
     cardano,
@@ -68,6 +70,7 @@ import Cardano.Ledger.Mary.Value (MaryValue (..), MultiAsset (..))
 import Cardano.Ledger.Plutus.Data (Data (..), hashData, makeBinaryData, mkInlineDatum)
 import Cardano.Ledger.TxIn (TxId (..), TxIn (..))
 
+import Cardano.Tx.Blueprint (Blueprint)
 import Cardano.Tx.Build (output, spend)
 import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit (
@@ -143,14 +146,24 @@ withCollateralReturn out tx = tx & bodyTxL . collateralReturnTxBodyL .~ SJust ou
 
 -- | The Turtle text the emitter writes for a transaction.
 emittedTurtle :: ConwayTx -> IO ByteString
-emittedTurtle tx =
+emittedTurtle = emittedTurtleWith []
+
+-- | The Turtle text the emitter writes under the given blueprints.
+emittedTurtleWith ::
+    [(ScriptHash, Blueprint, Text)] -> ConwayTx -> IO ByteString
+emittedTurtleWith blueprints tx =
     either (fail . renderEmitError) (pure . serialize Turtle "tx") $
-        emit tx Map.empty [] []
+        emit tx Map.empty [] blueprints
 
 -- | The triples of the Turtle the emitter writes for a transaction.
 emittedTriples :: ConwayTx -> IO [Triple]
-emittedTriples tx = do
-    turtle <- emittedTurtle tx
+emittedTriples = emittedTriplesWith []
+
+-- | The triples of the Turtle the emitter writes under the given blueprints.
+emittedTriplesWith ::
+    [(ScriptHash, Blueprint, Text)] -> ConwayTx -> IO [Triple]
+emittedTriplesWith blueprints tx = do
+    turtle <- emittedTurtleWith blueprints tx
     either
         (fail . Text.unpack . renderRefusal)
         (pure . graphTriples)
@@ -211,3 +224,11 @@ withDatumWitness datum tx =
             .~ TxDats (Map.singleton (hashData witnessed) witnessed)
   where
     witnessed = Data datum :: Data ConwayEra
+
+-- | An output at the address of the given script with an inline datum.
+scriptOutputAt :: ScriptHash -> PLC.Data -> TxOut ConwayEra
+scriptOutputAt script datum =
+    mkBasicTxOut
+        (Addr Testnet (ScriptHashObj script) StakeRefNull)
+        valueOf
+        & datumTxOutL .~ mkInlineDatum datum

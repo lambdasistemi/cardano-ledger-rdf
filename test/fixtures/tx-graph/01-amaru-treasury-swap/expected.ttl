@@ -671,13 +671,13 @@ _:4418c14b525598859616d738391cacbbeb9fc0732838ad640514fbd331d1687c_inputTxOutRef
 _:4418c14b525598859616d738391cacbbeb9fc0732838ad640514fbd331d1687c_outputDatum1 a cardano:Datum ;
   cardano:hasHash <urn:cardano:id:DatumHash:9e1199a988ba72ffd6e9c269cadb3b53b5f360ff99f112d9b2ee30c4d74ad88b> ;
   cardano:hasRawBytes "182a" ;
-  cardano:hasPlutusData _:4418c14b525598859616d738391cacbbeb9fc0732838ad640514fbd331d1687c_outputDatum1_data .
+  cardano:hasPlutusData _:4418c14b525598859616d738391cacbbeb9fc0732838ad640514fbd331d1687c_plutusData_outputDatum1 .
 
 <urn:cardano:id:DatumHash:9e1199a988ba72ffd6e9c269cadb3b53b5f360ff99f112d9b2ee30c4d74ad88b> a cardano:Identifier ;
   cardano:leafType "DatumHash" ;
   cardano:bytesHex "9e1199a988ba72ffd6e9c269cadb3b53b5f360ff99f112d9b2ee30c4d74ad88b" .
 
-_:4418c14b525598859616d738391cacbbeb9fc0732838ad640514fbd331d1687c_outputDatum1_data a cardano:PlutusInteger ;
+_:4418c14b525598859616d738391cacbbeb9fc0732838ad640514fbd331d1687c_plutusData_outputDatum1 a cardano:PlutusInteger ;
   cardano:integerValue 42 .
 
 <urn:cardano:id:ScriptHash:5334c8c55ec6518f2e262da617d3170bf0722f43813d64dbaf0ff0b9> a cardano:Identifier ;

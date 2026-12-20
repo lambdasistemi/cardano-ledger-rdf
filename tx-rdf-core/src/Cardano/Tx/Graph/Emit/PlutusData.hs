@@ -30,15 +30,21 @@ carries its 0-based @cardano:entryIndex@, a @cardano:entryKey@ edge and
 a @cardano:entryValue@ edge, both to value nodes. Order and arity are
 exactly the data's; nothing is joined or coerced.
 
-== Determinism
+== Determinism, and no collision with the typed decoding
 
 Blank-node names are a pure function of the path in the tree, starting
 from the datum's own name @d@:
 
-* root value node            → @d_data@
+* root value node            → @plutusData_d@
 * field @i@ of the node @X@   → @X_f\<i\>@, its value @X_f\<i\>v@
 * map entry @i@ of the node @X@ → @X_e\<i\>@, its key @X_e\<i\>k@, its
   value @X_e\<i\>v@
+
+Every name starts with @plutusData_@. The names of the blueprint-typed
+decoding start with the datum's own name (@outputDatum\<k\>_@,
+@datumWitness\<k\>_@, @redeemerData\<k\>_@) followed by field titles taken
+from the blueprint, so no title, however chosen, can produce a name of this
+module: the two trees never share a node.
 -}
 module Cardano.Tx.Graph.Emit.PlutusData (
     emitPlutusData,
@@ -66,7 +72,7 @@ node whose blank-node name is the root of the path names.
 -}
 emitPlutusData :: BnodeName -> Subject -> PLC.Data -> Emit ()
 emitPlutusData datum datumSubj value = do
-    let root = BnodeName (unBnodeName datum <> "_data")
+    let root = BnodeName ("plutusData_" <> unBnodeName datum)
     tellTriple
         ( Triple
             datumSubj

@@ -7,9 +7,13 @@ Description : The documentation of the plutus data structure says what the emitt
 License     : Apache-2.0
 
 The page @docs\/vocab\/cardano\/plutus-data.md@ names every class and
-property the emitter writes for a datum and quotes, as its example,
-Turtle that the emitter writes for a repayment datum, byte for byte. The
-changelog of @tx-rdf-core@ names the edge from a datum to its structure.
+property the emitter writes for a datum of each shape (constructor,
+field, integer, bytes, list, map) and quotes, as its example, Turtle that
+the emitter writes for a repayment datum, byte for byte. The quoted
+blocks, read as Turtle, are exactly the triples of the datum node and of
+its structure: a block cut short, or one that holds no triple, differs
+from them. The changelog of @tx-rdf-core@ names the edge from a datum to
+its structure.
 -}
 module Cardano.Tx.Graph.Emit.PlutusDataDocsSpec (spec) where
 
@@ -22,9 +26,15 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 import PlutusCore.Data qualified as PLC
-import Test.Hspec (Spec, describe, it, runIO, shouldSatisfy)
+import Test.Hspec (Spec, describe, it, runIO, shouldBe, shouldSatisfy)
 
-import Cardano.Tx.Shacl (Term (..), Triple (..))
+import Cardano.Tx.Shacl (
+    Term (..),
+    Triple (..),
+    defaultLimits,
+    graphTriples,
+    readTurtleGraph,
+ )
 
 import Cardano.Tx.Graph.Emit.PlutusDataFixtures
 
@@ -47,46 +57,87 @@ example = do
         tx = transactionOf [txInOf (BS8.unpack spent) 0] [keyOutput 1 datum]
     (,) <$> emittedTurtle tx <*> emittedTriples tx
 
--- | The local names of the cardano: terms below the datum nodes.
-structureTerms :: [Triple] -> [Text]
-structureTerms triples =
-    Set.toList . Set.fromList $
-        [ local t
-        | t <- [p | Triple _ p _ <- triples, p == cardano "hasPlutusData"]
+{- | A datum with a node of every shape: constructor, field, integer,
+bytes, list and map with its entries.
+-}
+everyShape :: IO [Triple]
+everyShape =
+    emittedTriples . transactionOf [txInOf (replicate 64 '7') 0] $
+        [ keyOutput
+            1
+            ( PLC.Constr
+                1
+                [ PLC.I 1
+                , PLC.B "ab"
+                , PLC.List [PLC.I 2]
+                , PLC.Map [(PLC.I 3, PLC.I 4)]
+                ]
+            )
         ]
-            <> [ local t
-               | n <- Set.toList nodes
-               , t <- objectsOf index n rdfType <> [p | (p, _) <- Map.findWithDefault [] n index, p /= rdfType]
-               ]
+
+-- | The datum nodes and the value nodes below them.
+datumAndStructure :: [Triple] -> Set.Set Term
+datumAndStructure triples =
+    Set.fromList [s | Triple s p _ <- triples, p == cardano "hasPlutusData"]
+        <> reach Set.empty [o | Triple _ p o <- triples, p == cardano "hasPlutusData"]
   where
     index = indexOf triples
-    nodes =
-        reach
-            Set.empty
-            [o | Triple _ p o <- triples, p == cardano "hasPlutusData"]
     reach seen [] = seen
     reach seen (n : rest)
         | n `Set.member` seen = reach seen rest
         | otherwise =
             reach (Set.insert n seen) ([o | (_, o) <- Map.findWithDefault [] n index] <> rest)
+
+-- | The local names of the cardano: terms of the datum nodes and their structure.
+structureTerms :: [Triple] -> [Text]
+structureTerms triples =
+    Set.toList . Set.fromList $
+        [ local t
+        | Triple s p o <- triples
+        , s `Set.member` nodes
+        , t <- [p] <> [o | p == rdfType]
+        , t /= rdfType
+        , local t /= ""
+        ]
+            <> ["hasPlutusData"]
+  where
+    nodes = datumAndStructure triples
     local = \case
-        Iri iri -> Text.takeWhileEnd (/= '#') iri
+        Iri iri
+            | cardanoPrefix `Text.isPrefixOf` iri -> Text.drop (Text.length cardanoPrefix) iri
         _ -> ""
+    cardanoPrefix = "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#"
 
 -- | The text of every fenced turtle block of a page.
 turtleBlocks :: Text -> [Text]
 turtleBlocks markdown =
-    map (Text.strip . fst . Text.breakOn "```") (drop 1 (Text.splitOn "```turtle\n" markdown))
+    map
+        (Text.strip . fst . Text.breakOn "```")
+        (drop 1 (Text.splitOn "```turtle\n" markdown))
 
 spec :: Spec
 spec = describe "plutus-data docs" $ do
     markdown <- runIO (readOrEmpty page)
     changelog <- runIO (readOrEmpty "tx-rdf-core/CHANGELOG.md")
     (turtle, triples) <- runIO example
+    shapes <- runIO everyShape
 
-    it "the page names every class and property the emitter writes for a datum" $ do
-        let terms = structureTerms triples
-        length terms `shouldSatisfy` (>= 10)
+    it "the page names every class and property the emitter writes, for a datum of every shape" $ do
+        let terms = structureTerms shapes
+        -- one class per shape, and the edges and indices between them
+        terms
+            `shouldSatisfy` \found ->
+                all
+                    (`elem` found)
+                    [ "PlutusConstr"
+                    , "PlutusInteger"
+                    , "PlutusBytes"
+                    , "PlutusList"
+                    , "PlutusMap"
+                    , "hasField"
+                    , "hasEntry"
+                    ]
+        length terms `shouldSatisfy` (>= 16)
         terms `shouldSatisfy` all (`Text.isInfixOf` markdown)
 
     it "its examples are Turtle the emitter writes, byte for byte" $ do
@@ -95,8 +146,23 @@ spec = describe "plutus-data docs" $ do
         blocks `shouldSatisfy` (not . any Text.null)
         map TextEncoding.encodeUtf8 blocks `shouldSatisfy` all (`BS8.isInfixOf` turtle)
 
+    it "its examples hold the triples of the datum node and of its structure, all of them" $ do
+        let prefixes =
+                BS8.unlines [l | l <- BS8.lines turtle, "@prefix" `BS8.isPrefixOf` l]
+            quoted =
+                prefixes <> TextEncoding.encodeUtf8 (Text.unlines (turtleBlocks markdown))
+            nodes = datumAndStructure triples
+            expected = Set.fromList [t | t@(Triple s _ _) <- triples, s `Set.member` nodes]
+        Set.size expected `shouldSatisfy` (>= 15)
+        fmap (Set.fromList . graphTriples) (readTurtleGraph defaultLimits "docs.ttl" quoted)
+            `shouldBe` Right expected
+
     it "the changelog of tx-rdf-core names the edge from a datum to its structure" $ do
         let unreleased = fst (Text.breakOn "\n## 0." changelog)
-            edge = [Text.takeWhileEnd (/= '#') iri | Triple _ (Iri iri) _ <- triples, Iri iri == cardano "hasPlutusData"]
+            edge =
+                [ Text.takeWhileEnd (/= '#') iri
+                | Triple _ (Iri iri) _ <- triples
+                , Iri iri == cardano "hasPlutusData"
+                ]
         edge `shouldSatisfy` (not . null)
         edge `shouldSatisfy` all (`Text.isInfixOf` unreleased)

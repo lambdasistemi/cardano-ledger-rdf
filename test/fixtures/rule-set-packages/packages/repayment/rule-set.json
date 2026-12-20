@@ -14,6 +14,8 @@
         "violating": [
           { "transaction": "examples/repays-an-input-it-does-not-spend.hex" },
           { "transaction": "examples/repays-another-index-of-a-spent-id.hex" },
+          { "transaction": "examples/repays-an-index-of-another-spent-id.hex" },
+          { "transaction": "examples/repays-a-spent-index-of-an-unspent-id.hex" },
           { "transaction": "examples/repays-nothing.hex" }
         ],
         "satisfying": [

@@ -20,6 +20,7 @@ import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Char8 qualified as BS8
+import Data.ByteString.Lazy qualified as BSL
 import Data.List (sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
@@ -50,7 +51,9 @@ import Cardano.Tx.Shacl (
     Triple (..),
  )
 
+import Cardano.Tx.Blueprint (parseBlueprintJSON)
 import Cardano.Tx.Graph.Emit.PlutusDataFixtures
+import Fixtures.TxGraph.S12BlueprintTyped (swapScriptHash)
 
 -- | What a datum's graph says, read without looking at the data.
 data Tree
@@ -236,9 +239,26 @@ genData = sized go
         vectorOf k g
 
 vocabularyBlocks :: IO [Text]
-vocabularyBlocks = do
-    bytes <- BS.readFile "vocab/cardano/transactions.ttl"
-    pure (Text.splitOn "\n\n" (TextEncoding.decodeUtf8 bytes))
+vocabularyBlocks =
+    statementsOf . TextEncoding.decodeUtf8
+        <$> BS.readFile "vocab/cardano/transactions.ttl"
+
+{- | The statements of a Turtle file, one per subject: a statement starts at
+a line that begins with a non-blank character other than a comment or a
+directive, and runs over the indented lines below it. A blank line or its
+absence between two declarations does not matter.
+-}
+statementsOf :: Text -> [Text]
+statementsOf = map Text.unlines . reverse . map reverse . foldl step [] . Text.lines
+  where
+    starts line = case Text.uncons line of
+        Just (c, _) -> c `notElem` [' ', '\t', '#', '@']
+        Nothing -> False
+    step acc line
+        | starts line = [line] : acc
+        | otherwise = case acc of
+            current : rest | not (Text.null (Text.strip line)) -> (line : current) : rest
+            _ -> acc
 
 {- | Whether a subject block of the vocabulary file declares a class or a
 property with a label and a comment. The file is read by the vocabulary
@@ -246,11 +266,12 @@ gates as Turtle; this reads only its blocks.
 -}
 declares :: Text -> Text -> Bool
 declares local block =
-    case dropWhile (not . Text.isPrefixOf ("cardano:" <> local <> " a ")) (Text.lines block) of
+    case Text.lines block of
         (first : _) ->
-            ("rdfs:Class" `Text.isInfixOf` first || "rdf:Property" `Text.isInfixOf` first)
-                && "rdfs:label" `Text.isInfixOf` block
-                && "rdfs:comment" `Text.isInfixOf` block
+            ("cardano:" <> local <> " a ") `Text.isPrefixOf` first
+                && ("rdfs:Class" `Text.isInfixOf` first || "rdf:Property" `Text.isInfixOf` first)
+                && ("rdfs:label \"" `Text.isInfixOf` block)
+                && ("rdfs:comment \"" `Text.isInfixOf` block)
         [] -> False
 
 spentId :: String
@@ -384,6 +405,38 @@ spec = describe "plutus-data-structure" $ do
             trees <- orFail (mapM (\w -> objectOf index w (cardano "hasPlutusData") >>= readTree index) witnesses)
             trees `shouldBe` [treeOf datum]
 
+    describe "the structure never shares a node with the blueprint-typed decoding" $
+        it "whatever the titles of the blueprint, taken from the names of the structure" $ do
+            let datum = PLC.Constr 0 [PLC.B (BS.singleton 1), PLC.B (BS.singleton 2)]
+                tx = transactionOf [txInOf spentId 0] [scriptOutputAt swapScriptHash datum]
+            plain <- emittedTriples tx
+            let structureOf triples =
+                    let nodes = structureNodes triples
+                     in Set.fromList [t | t@(Triple s _ _) <- triples, s `Set.member` nodes]
+                titles = ["data", "data_f0v", "data_f0", "f0v", "plutusData"] <> structureNames plain
+            length titles `shouldSatisfy` (> 10)
+            forM_ (filter (/= "first") titles) $ \title -> do
+                blueprint <-
+                    either
+                        (\e -> expectationFailure e >> fail e)
+                        (\b -> pure (swapScriptHash, b, "two-fields"))
+                        (parseBlueprintJSON (twoFieldBlueprint "first" title))
+                typed <- emittedTriplesWith [blueprint] tx
+                -- the structure is what it is without a blueprint
+                (title, structureOf typed) `shouldBe` (title, structureOf plain)
+                trees <- orFail (outputTrees typed)
+                (title, Map.elems trees) `shouldBe` (title, [treeOf datum])
+                -- and the typed decoding still has its two byte strings
+                let index = indexOf typed
+                    typedBytes =
+                        Set.fromList
+                            [ literalLexical l
+                            | (s, _) <- Map.toList index
+                            , objectsOf index s (cardano "leafType") == [Lit (Literal "Bytes" stringType Nothing)]
+                            , Lit l <- objectsOf index s (cardano "bytesHex")
+                            ]
+                (title, typedBytes) `shouldBe` (title, Set.fromList ["01", "02"])
+
     describe "nothing-removed" $
         it "an inline datum keeps its hash and its raw bytes" $ do
             let raw = BS.pack [0xd8, 0x79, 0x9f, 0x01, 0xff]
@@ -398,7 +451,21 @@ spec = describe "plutus-data-structure" $ do
                 `shouldBe` [hexOf raw]
             [() | d <- datums, _ <- objectsOf index d (cardano "hasHash")] `shouldBe` [()]
 
-    describe "vocabulary-declared" $
+    describe "vocabulary-declared" $ do
+        it "a term is credited with its own label and comment, never a neighbour's" $ do
+            let adjacent =
+                    Text.unlines
+                        [ "cardano:PlutusList a rdfs:Class ;"
+                        , "  rdfs:label \"PlutusList\" ;"
+                        , "  rdfs:comment \"A list.\" ."
+                        , "cardano:PlutusMap a rdfs:Class ."
+                        , "cardano:PlutusBytes a rdfs:Class ;"
+                        , "  rdfs:label \"PlutusBytes\" ."
+                        ]
+                statements = statementsOf adjacent
+            length statements `shouldBe` 3
+            [declares t s | (t, s) <- zip ["PlutusList", "PlutusMap", "PlutusBytes"] statements]
+                `shouldBe` [True, False, False]
         it "every cardano: term of the structure is declared with a label and a comment" $ do
             let datum =
                     PLC.Constr
@@ -422,3 +489,33 @@ spec = describe "plutus-data-structure" $ do
                     (local, any (declares local) vocabulary)
                         `shouldBe` (local, True)
                 other -> expectationFailure ("not an IRI: " <> show other)
+
+{- | A blueprint whose datum is a record of two bytes fields with the given
+titles.
+-}
+twoFieldBlueprint :: Text -> Text -> BSL.ByteString
+twoFieldBlueprint first second =
+    BSL.fromStrict . TextEncoding.encodeUtf8 . Text.concat $
+        [ "{\"preamble\":{\"title\":\"p\",\"version\":\"0\","
+        , "\"plutusVersion\":\"v3\"},"
+        , "\"validators\":[{\"title\":\"p.spend\",\"datum\":{\"title\":\"D\","
+        , "\"schema\":{\"$ref\":\"#/definitions/D\"}}}],"
+        , "\"definitions\":{\"D\":{\"title\":\"D\","
+        , "\"dataType\":\"constructor\",\"index\":0,\"fields\":["
+        , "{\"title\":\"" <> first <> "\",\"dataType\":\"bytes\"},"
+        , "{\"title\":\"" <> second <> "\",\"dataType\":\"bytes\"}]}}}"
+        ]
+
+{- | The blank-node names of the structure of a datum, as titles a blueprint
+could carry: whole, without the transaction scope, and without the datum's
+own name.
+-}
+structureNames :: [Triple] -> [Text]
+structureNames triples =
+    Set.toList . Set.fromList $
+        concat
+            [ [whole, unscoped, unnamed]
+            | Blank whole <- Set.toList (structureNodes triples)
+            , let unscoped = Text.drop 1 (Text.dropWhile (/= '_') whole)
+            , let unnamed = Text.drop 1 (Text.dropWhile (/= '_') unscoped)
+            ]

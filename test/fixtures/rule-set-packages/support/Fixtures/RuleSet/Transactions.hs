@@ -440,6 +440,14 @@ repaymentFiles =
             ]
     , file "repayment" "examples/repays-another-index-of-a-spent-id.hex" CborHex $
         transaction convictInputs [repaying convictSpent 2]
+    , file "repayment" "examples/repays-an-index-of-another-spent-id.hex" CborHex $
+        transaction
+            convictInputs
+            [repaying "bd29c133169d5146aceac8fdfe72e744ad9be0c8bcfcf2b9494e2a9b7e08b780" 1]
+    , file "repayment" "examples/repays-a-spent-index-of-an-unspent-id.hex" CborHex $
+        transaction
+            convictInputs
+            [repaying "a543776ba5c37451da0fc347455dee2c94c6900b73bdafa32bf4a30694d90907" 0]
     , file "repayment" "examples/repays-nothing.hex" CborHex $
         transaction convictInputs [pay 1 2_000_000]
     ]
