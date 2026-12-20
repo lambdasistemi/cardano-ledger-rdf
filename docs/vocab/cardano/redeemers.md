@@ -42,7 +42,8 @@ _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_redeemer1 a c
   cardano:hasIndex 0 ;
   cardano:redeemerFor _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_inputTxOutRef1 ;
   cardano:hasData _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_redeemerData1 ;
-  cardano:hasExUnits _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_exUnits1 .```
+  cardano:hasExUnits _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_exUnits1 .
+```
 
 Its data node carries the typed field the blueprint gives the argument, and
 the root of the plutus data tree:
@@ -55,7 +56,8 @@ _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_redeemerData1
 
 <urn:cardano:id:DatumHash:fcaa61fb85676101d9e3398a484674e71c45c3fd41b492682f3b0054f4cf3273> a cardano:Identifier ;
   cardano:leafType "DatumHash" ;
-  cardano:bytesHex "fcaa61fb85676101d9e3398a484674e71c45c3fd41b492682f3b0054f4cf3273" .```
+  cardano:bytesHex "fcaa61fb85676101d9e3398a484674e71c45c3fd41b492682f3b0054f4cf3273" .
+```
 
 The tree is the one every datum carries (see
 [Plutus data of a datum](plutus-data.md)): a constructor node, its field, the
@@ -70,7 +72,8 @@ _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_plutusData_re
   cardano:fieldValue _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_plutusData_redeemerData1_f0v .
 
 _:9ddfb80fc2d6d217b378088a19481e8440af576a06840b08d686aeefc91194f8_plutusData_redeemerData1_f0v a cardano:PlutusInteger ;
-  cardano:integerValue 42 .```
+  cardano:integerValue 42 .
+```
 
 The execution budget is as it was:
 
@@ -97,8 +100,11 @@ The script of a redeemer is found from the item it drives: the payment
 credential of the spent output, the minted policy, the credential of the
 reward account, or the credential of the certificate. A blueprint therefore
 types the redeemers of spending, minting, withdrawal and certificate scripts.
-Proposal and vote redeemers have no script in the graph to look a blueprint
-up with, so they carry the raw bytes and the tree.
+A proposal redeemer has no script in the graph to look a blueprint up with.
+A vote redeemer has one only for a DRep script voter or a committee hot script
+voter, which carry a script hash; the other voters (DRep key, committee hot
+key, pool) carry none. This change links vote and proposal redeemers but does
+not type them: they carry the raw bytes and the tree.
 
 Nothing a redeemer node carried before is removed: its purpose, its index, its
 hash, its execution budget, its raw bytes or typed fields all stay. The edge

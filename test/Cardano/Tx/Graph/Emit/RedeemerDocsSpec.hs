@@ -164,3 +164,21 @@ spec = describe "redeemer docs" $ do
     it "the changelog of tx-rdf-core names the edge from a redeemer to what it drives" $ do
         let unreleased = fst (Text.breakOn "\n## 0." changelog)
         unreleased `shouldSatisfy` Text.isInfixOf "redeemerFor"
+
+    it "every example of the page is well-formed Turtle, and prose inside one is noticed" $ do
+        let prefixes =
+                BS8.unlines [l | l <- BS8.lines turtle, "@prefix" `BS8.isPrefixOf` l]
+            parsed block =
+                readTurtleGraph
+                    defaultLimits
+                    "docs.ttl"
+                    (prefixes <> TextEncoding.encodeUtf8 block)
+            wellFormed = either (const False) (const True) . parsed
+            blocks = turtleBlocks markdown
+        blocks `shouldSatisfy` (not . null)
+        forM_ blocks $ \block -> (block, wellFormed block) `shouldBe` (block, True)
+        -- no closing fence glued to a line, no fence opened inside a block
+        markdown `shouldSatisfy` (not . Text.isInfixOf ".```")
+        -- the control: the same blocks with a sentence of prose appended are refused
+        forM_ blocks $ \block ->
+            wellFormed (block <> "\nThe tree is the one every datum carries.") `shouldBe` False
