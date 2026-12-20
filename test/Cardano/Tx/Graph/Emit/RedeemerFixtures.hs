@@ -30,6 +30,7 @@ module Cardano.Tx.Graph.Emit.RedeemerFixtures (
 
     -- * The emitted graph
     emittedWith,
+    emittedWithEntities,
 
     -- * Reading redeemers from a graph
     RedeemerNode (..),
@@ -89,6 +90,7 @@ import Cardano.Tx.Graph.Emit (
     renderEmitError,
     serialize,
  )
+import Cardano.Tx.Graph.Rules.Load.Types (EntityDecl)
 import Cardano.Tx.Shacl (
     Literal (..),
     Term (..),
@@ -192,8 +194,17 @@ the given blueprints and resolved inputs.
 -}
 emittedWith ::
     [(ScriptHash, Blueprint, Text)] -> ResolvedUTxO -> ConwayTx -> IO [Triple]
-emittedWith blueprints utxo tx =
-    either (fail . renderEmitError) pure (emit tx utxo [] blueprints)
+emittedWith = emittedWithEntities []
+
+-- | The graph of a transaction under operator-declared entities.
+emittedWithEntities ::
+    [EntityDecl] ->
+    [(ScriptHash, Blueprint, Text)] ->
+    ResolvedUTxO ->
+    ConwayTx ->
+    IO [Triple]
+emittedWithEntities entities blueprints utxo tx =
+    either (fail . renderEmitError) pure (emit tx utxo entities blueprints)
         >>= either (fail . Text.unpack . renderRefusal) (pure . graphTriples)
             . readTurtleGraph defaultLimits "transaction.ttl"
             . serialize Turtle "tx"
