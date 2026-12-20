@@ -50,6 +50,7 @@ import Cardano.Tx.Graph.Rules.LoadEntitiesSpec qualified as GraphRulesLoadEntiti
 import Cardano.Tx.Graph.Rules.LoadExeSpec qualified as GraphRulesLoadExeSpec
 import Cardano.Tx.Graph.Rules.LoadGoldenSpec qualified as GraphRulesLoadGoldenSpec
 import Cardano.Tx.Graph.Rules.LoadImportsSpec qualified as GraphRulesLoadImportsSpec
+import Cardano.Tx.Graph.Rules.LoadIriIdentifierSpec qualified as GraphRulesLoadIriIdentifierSpec
 import Cardano.Tx.Graph.Rules.LoadSmokeSpec qualified as GraphRulesLoadSmokeSpec
 import Cardano.Tx.Graph.Rules.LoadTurtleSpec qualified as GraphRulesLoadTurtleSpec
 import Cardano.Tx.Graph.Rules.LoadValidationSpec qualified as GraphRulesLoadValidationSpec
@@ -120,6 +121,7 @@ main = hspec $ do
     GraphRulesLoadExeSpec.spec
     GraphRulesLoadGoldenSpec.spec
     GraphRulesLoadImportsSpec.spec
+    GraphRulesLoadIriIdentifierSpec.spec
     GraphRulesLoadSmokeSpec.spec
     GraphRulesLoadTurtleSpec.spec
     GraphRulesLoadValidationSpec.spec
