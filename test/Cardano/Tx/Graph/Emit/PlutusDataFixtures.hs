@@ -17,6 +17,8 @@ module Cardano.Tx.Graph.Emit.PlutusDataFixtures (
     scriptOutput,
     keyOutputWithBytes,
     keyOutputWithHash,
+    keyOutputNamingDatum,
+    withDatumWitness,
     withCollateralReturn,
     txInOf,
 
@@ -47,10 +49,12 @@ import PlutusCore.Data qualified as PLC
 
 import Cardano.Crypto.Hash (hashFromStringAsHex)
 import Cardano.Ledger.Address (Addr (..))
+import Cardano.Ledger.Alonzo.TxWits (TxDats (..))
 import Cardano.Ledger.Api.Scripts.Data (Datum (Datum, DatumHash))
-import Cardano.Ledger.Api.Tx (bodyTxL)
+import Cardano.Ledger.Api.Tx (bodyTxL, witsTxL)
 import Cardano.Ledger.Api.Tx.Body (collateralReturnTxBodyL)
 import Cardano.Ledger.Api.Tx.Out (TxOut, datumTxOutL, mkBasicTxOut)
+import Cardano.Ledger.Api.Tx.Wits (datsTxWitsL)
 import Cardano.Ledger.BaseTypes (Network (Testnet), StrictMaybe (SJust), TxIx (..))
 import Cardano.Ledger.Coin (Coin (..))
 import Cardano.Ledger.Conway (ConwayEra)
@@ -61,7 +65,7 @@ import Cardano.Ledger.Credential (
 import Cardano.Ledger.Hashes (ScriptHash (..), unsafeMakeSafeHash)
 import Cardano.Ledger.Keys (KeyHash (..), KeyRole (Payment))
 import Cardano.Ledger.Mary.Value (MaryValue (..), MultiAsset (..))
-import Cardano.Ledger.Plutus.Data (makeBinaryData, mkInlineDatum)
+import Cardano.Ledger.Plutus.Data (Data (..), hashData, makeBinaryData, mkInlineDatum)
 import Cardano.Ledger.TxIn (TxId (..), TxIn (..))
 
 import Cardano.Tx.Build (output, spend)
@@ -192,3 +196,18 @@ keyOutputWithHash :: Int -> String -> TxOut ConwayEra
 keyOutputWithHash n hex =
     mkBasicTxOut (keyAddr n) valueOf
         & datumTxOutL .~ DatumHash (unsafeMakeSafeHash (fromJust (hashFromStringAsHex hex)))
+
+-- | An output at a key address naming a datum by the hash of the given data.
+keyOutputNamingDatum :: Int -> PLC.Data -> TxOut ConwayEra
+keyOutputNamingDatum n datum =
+    mkBasicTxOut (keyAddr n) valueOf
+        & datumTxOutL .~ DatumHash (hashData (Data datum :: Data ConwayEra))
+
+-- | The transaction, carrying the given data as a datum of its witness set.
+withDatumWitness :: PLC.Data -> ConwayTx -> ConwayTx
+withDatumWitness datum tx =
+    tx
+        & witsTxL . datsTxWitsL
+            .~ TxDats (Map.singleton (hashData witnessed) witnessed)
+  where
+    witnessed = Data datum :: Data ConwayEra

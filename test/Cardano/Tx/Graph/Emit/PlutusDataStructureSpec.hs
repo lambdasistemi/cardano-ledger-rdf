@@ -372,6 +372,18 @@ spec = describe "plutus-data-structure" $ do
             [() | Triple _ p _ <- triples, p == cardano "hasPlutusData"] `shouldBe` []
             [() | Triple _ p _ <- triples, p == cardano "hasDatum"] `shouldBe` [()]
 
+        it "a datum of the witness set, named by hash by an output, carries the structure" $ do
+            let datum = PLC.Constr 3 [PLC.Constr 0 [PLC.B (bytesOfHex spentId), PLC.I (-4)]]
+                tx =
+                    withDatumWitness datum $
+                        transactionOf [txInOf spentId 0] [keyOutputNamingDatum 1 datum]
+            triples <- emittedTriples tx
+            let index = indexOf triples
+                witnesses = [w | Triple _ p w <- triples, p == cardano "hasDatumWitness"]
+            length witnesses `shouldBe` 1
+            trees <- orFail (mapM (\w -> objectOf index w (cardano "hasPlutusData") >>= readTree index) witnesses)
+            trees `shouldBe` [treeOf datum]
+
     describe "nothing-removed" $
         it "an inline datum keeps its hash and its raw bytes" $ do
             let raw = BS.pack [0xd8, 0x79, 0x9f, 0x01, 0xff]
