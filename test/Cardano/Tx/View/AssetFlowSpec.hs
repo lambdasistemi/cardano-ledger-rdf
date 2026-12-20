@@ -21,6 +21,7 @@ import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Char8 qualified as BS8
 import Data.ByteString.Short qualified as SBS
+import Data.List (nub)
 import Data.Map.Strict qualified as Map
 import Data.Sequence.Strict qualified as StrictSeq
 import Data.Set qualified as Set
@@ -70,6 +71,7 @@ import Cardano.Ledger.Api.Tx.Body (
     mintTxBodyL,
     mkBasicTxBody,
     outputsTxBodyL,
+    treasuryDonationTxBodyL,
     withdrawalsTxBodyL,
  )
 import Cardano.Ledger.Api.Tx.Out (TxOut, mkBasicTxOut)
@@ -130,6 +132,7 @@ spec = describe "Cardano.Tx.View — asset-flow projection" $ do
             selectionSpec exe
             labelSpec exe
             destinationSpec exe
+            donationSpec exe
 
 ----------------------------------------------------------------------
 -- Rows
@@ -339,6 +342,161 @@ rowsB =
     , inputRow txB (stubTxIn 2) usdmId "usdm" 42
     , row txB ["output", "0", "ada", "-", "3333333", address bobAddr]
     ]
+
+----------------------------------------------------------------------
+-- Treasury donation
+----------------------------------------------------------------------
+
+donationSpec :: FilePath -> Spec
+donationSpec exe =
+    describe "the treasury donation" $ do
+        it "donation-row: a donating transaction gets one donation row after the fee" $ do
+            out <- viewOf txD
+            lines' out `shouldBe` rowsD
+
+        it "donation-row: the row is rendered like the fee" $ do
+            out <- viewOf txD
+            [ fields
+                | line <- lines' out
+                , let fields = Text.splitOn "\t" line
+                , take 1 fields == ["donation"]
+                ]
+                `shouldBe` [
+                               [ "donation"
+                               , Text.pack (txIdOf txD)
+                               , "-"
+                               , "ada"
+                               , "-"
+                               , showText (donated txD)
+                               , "-"
+                               , "body"
+                               ]
+                           ]
+
+        it "donation-row: in a merged graph only the donating transaction has the row" $ do
+            (entities, overlay) <- loadRules rulesYaml
+            let graph =
+                    serializeLatticeTurtle
+                        "asset-flow"
+                        overlay
+                        [ (Text.pack (txIdOf tx), emitted entities utxoA tx)
+                        | tx <- [txD, txB]
+                        ]
+                donations tx = do
+                    (code, out, _) <- runView exe graph ["--tx", txIdOf tx]
+                    code `shouldBe` ExitSuccess
+                    pure (filter ("donation\t" `Text.isPrefixOf`) (lines' out))
+            donations txB >>= (`shouldBe` [])
+            donations txD
+                >>= (`shouldBe` [Text.intercalate "\t" ["donation", Text.pack (txIdOf txD), "-", "ada", "-", showText (donated txD), "-", "body"]])
+
+        it "no-donation-no-row: a transaction without field 22 has no donation row" $ do
+            out <- viewOf txA
+            filter ("donation\t" `Text.isPrefixOf`) (lines' out)
+                `shouldBe` []
+            lines' out `shouldBe` rowsA
+
+        it "no-donation-no-row: a zero donation is no donation" $ do
+            let zero = txA & bodyTxL . treasuryDonationTxBodyL .~ Coin 0
+            out <- viewOf zero
+            filter ("donation\t" `Text.isPrefixOf`) (lines' out)
+                `shouldBe` []
+
+        it "rows-balance: inputs plus withdrawals equal outputs plus fee plus donation" $ do
+            out <- viewOf txD
+            let ada' kind =
+                    sum
+                        [ read (Text.unpack quantity) :: Integer
+                        | line <- lines' out
+                        , [k, _, _, "ada", _, quantity, _, _] <-
+                            [Text.splitOn "\t" line]
+                        , k == kind
+                        ]
+            -- the donation is not trivially zero
+            donated txD `shouldSatisfy` (> 0)
+            ada' "donation" `shouldBe` donated txD
+            ada' "input" + ada' "withdrawal"
+                `shouldBe` ada' "output" + ada' "fee" + ada' "donation"
+
+        it "contract-says-it: the contract header and the docs list the kinds the view renders, in order" $ do
+            out <- viewOf txD
+            let kinds =
+                    nub
+                        [ kind
+                        | line <- lines' out
+                        , kind : _ <- [Text.splitOn "\t" line]
+                        ]
+            -- the fixture exercises every kind the view has
+            kinds
+                `shouldBe` [ "fee"
+                           , "donation"
+                           , "input"
+                           , "output"
+                           , "mint"
+                           , "withdrawal"
+                           ]
+            header <- Text.pack <$> readFile "views/asset-flow.rq"
+            docs <- Text.pack <$> readFile "docs/tx-view.md"
+            let kindLine =
+                    Text.unwords
+                        . takeWhile (not . Text.isInfixOf "tx:")
+                        . dropWhile (not . Text.isInfixOf "kind:")
+                        $ Text.lines header
+                kindCell =
+                    Text.concat
+                        [ line
+                        | line <- Text.lines docs
+                        , "| `kind` |" `Text.isPrefixOf` line
+                        ]
+                -- where each kind is first named; absent is -1
+                placesIn text =
+                    [ case Text.breakOn k text of
+                        (before, rest)
+                            | Text.null rest -> -1
+                            | otherwise -> Text.length before
+                    | k <- kinds
+                    ]
+                ascending xs = and (zipWith (<) xs (drop 1 xs))
+            mapM_
+                ( \(name, text) -> do
+                    let places = placesIn text
+                    (name, all (>= 0) places) `shouldBe` (name, True)
+                    (name, ascending places) `shouldBe` (name, True)
+                )
+                [("views/asset-flow.rq" :: String, kindLine), ("docs/tx-view.md", kindCell)]
+  where
+    viewOf tx = do
+        (entities, overlay) <- loadRules rulesYaml
+        let graph = turtle overlay (emitted entities utxoA tx)
+        (code, out, err) <- runView exe graph []
+        err `shouldBe` BS.empty
+        code `shouldBe` ExitSuccess
+        pure out
+
+-- | The lovelace the body donates, read from the ledger value.
+donated :: ConwayTx -> Integer
+donated tx = unCoin (tx ^. bodyTxL . treasuryDonationTxBodyL)
+
+{- | 'txA' that also donates to the treasury. The resolved input
+('utxoA', 9000000 ada) and the withdrawals (110) pay for the ada
+outputs (3000000), the fee and the donation: the fixture balances.
+-}
+txD :: ConwayTx
+txD =
+    txA
+        & bodyTxL . treasuryDonationTxBodyL
+            .~ Coin (9_000_000 + 110 - 3_000_000 - 170_000)
+
+-- | 'rowsA' of 'txD': the donation row comes right after the fee row.
+rowsD :: [Text]
+rowsD = case map retarget rowsA of
+    fee : rest ->
+        fee
+            : row txD ["donation", "-", "ada", "-", showText (donated txD), "-"]
+            : rest
+    [] -> error "rowsD: no rows"
+  where
+    retarget = Text.replace (Text.pack (txIdOf txA)) (Text.pack (txIdOf txD))
 
 ----------------------------------------------------------------------
 -- Destinations
