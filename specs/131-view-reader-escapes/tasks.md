@@ -2,9 +2,9 @@
 
 ## Slice view-reader-escapes
 
-- [ ] escaped-quote-read
-- [ ] every-echar-read
-- [ ] emitter-round-trip
-- [ ] bad-escape-refused
-- [ ] mismatched-datum-flow-shown
-- [ ] changelog
+- [x] escaped-quote-read
+- [x] every-echar-read
+- [x] emitter-round-trip
+- [x] bad-escape-refused
+- [x] mismatched-datum-flow-shown
+- [x] changelog
