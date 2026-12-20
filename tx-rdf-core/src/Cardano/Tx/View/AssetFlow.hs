@@ -16,8 +16,11 @@ Row format (tab-separated, terminated by a newline):
 kind  tx  ref  asset  label  quantity  party  trust
 @
 
-* @kind@: @fee@, @input@, @output@, @mint@ or @withdrawal@. Rows come
-  in that order, inputs and outputs in their body order.
+* @kind@: @fee@, @donation@, @input@, @output@, @mint@ or @withdrawal@.
+  Rows come in that order, inputs and outputs in their body order. The
+  @donation@ row exists only when the transaction donates to the treasury
+  (body field 22) and is rendered like @fee@: ref, label and party @-@,
+  asset @ada@, the donated lovelace, trust @body@.
 * @tx@: the 64-hex id of the selected transaction.
 * @ref@: an input's out-ref @txid#index@, an output's index, a
   withdrawal's reward account (bech32), else @-@.
@@ -35,7 +38,8 @@ kind  tx  ref  asset  label  quantity  party  trust
   with asset @-@ and no value.
 
 No row pairs an input with an output: input rows name no destination
-and output rows name no source. A fact the graph does not carry is
+and output rows name no source. Certificate and proposal
+deposits and their refunds are not shown. A fact the graph does not carry is
 printed as @\<unknown\>@.
 -}
 module Cardano.Tx.View.AssetFlow (
@@ -209,7 +213,8 @@ renderRow txid Row{..} =
 rows :: Map Subject Text -> Graph -> Subject -> [Row]
 rows labels g tx =
     feeRow g tx
-        : concatMap (inputRows labels g) (edges "cardano:hasInput")
+        : donationRows g tx
+            <> concatMap (inputRows labels g) (edges "cardano:hasInput")
             <> concatMap
                 (outputRows labels g)
                 (sortOn outputIndex (edges "cardano:hasOutput"))
@@ -223,6 +228,13 @@ rows labels g tx =
 feeRow :: Graph -> Subject -> Row
 feeRow g tx =
     Row "fee" none ada none (amount g "cardano:hasFee" tx) none body
+
+-- | The treasury donation, rendered like the fee; none when the body has none.
+donationRows :: Graph -> Subject -> [Row]
+donationRows g tx =
+    [ Row "donation" none ada none (showText lovelace) none body
+    | lovelace <- maybe [] pure (integer g "cardano:hasDonation" tx)
+    ]
 
 inputRows :: Map Subject Text -> Graph -> Subject -> [Row]
 inputRows labels g input =
