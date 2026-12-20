@@ -2,8 +2,8 @@
 
 ## Slice plutus-data-structure
 
-- [ ] structure-on-every-datum
-- [ ] nothing-removed
-- [ ] repayment-join-rule
-- [ ] vocabulary-declared
-- [ ] docs
+- [x] structure-on-every-datum
+- [x] nothing-removed
+- [x] repayment-join-rule
+- [x] vocabulary-declared
+- [x] docs

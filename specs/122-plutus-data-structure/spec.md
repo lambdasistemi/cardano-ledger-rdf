@@ -14,8 +14,10 @@ functions.
 
 ## Requirements
 
-- **structure-on-every-datum** — every datum node the graph emits (an output's
-  inline datum, whatever its address, and the collateral return's) carries its
+- **structure-on-every-datum** — every datum node the graph emits that holds plutus
+  data (an output's inline datum, whatever its address, the collateral
+  return's, and a datum the witness set supplies for an output that names it
+  by hash; not a proposal's datum node, which holds no plutus data) carries its
   plutus data as a tree of nodes. A constructor node has its constructor index
   and one field node per field. A field node has an explicit field index and
   the field's value node, with no `rdf:List`. An integer node has an
