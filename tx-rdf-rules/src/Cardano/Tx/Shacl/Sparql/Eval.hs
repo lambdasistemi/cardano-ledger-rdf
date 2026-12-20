@@ -223,20 +223,39 @@ search graph room (Group subqueries patterns filters) start visit initial = do
 
 holds :: Graph -> Int -> Binding -> Filter -> Eval Bool
 holds graph room binding filter' =
+    truth graph room binding filter' >>= either refuse pure
+
+{- | Whether a filter holds, or the reason it cannot be told: a value space
+the subset does not implement. Each filter and each operand of a
+disjunction spends a step, whatever it comes to; a limit passed ends the
+validation. A disjunction is true when an operand is, whatever the other
+is, and otherwise as unknown as an operand is.
+-}
+truth :: Graph -> Int -> Binding -> Filter -> Eval (Either Reason Bool)
+truth graph room binding filter' =
     spend >> case filter' of
-        Compare operator left right -> do
-            a <- either refuse pure (value binding left)
-            b <- either refuse pure (value binding right)
-            case (a, b) of
-                (Just x, Just y) ->
-                    either refuse pure (compareTerms operator x y)
-                _ -> pure False
+        Compare operator left right ->
+            pure $ do
+                a <- value binding left
+                b <- value binding right
+                case (a, b) of
+                    (Just x, Just y) -> compareTerms operator x y
+                    _ -> Right False
         NotExists inner -> do
             found <-
                 search graph room inner binding (\_ _ -> pure (Stop True)) False
-            pure $ case found of
+            pure . Right $ case found of
                 Stop exists -> not exists
                 Continue exists -> not exists
+        Or left right -> do
+            a <- truth graph room binding left
+            b <- truth graph room binding right
+            pure $ case (a, b) of
+                (Right True, _) -> Right True
+                (_, Right True) -> Right True
+                (Left reason, _) -> Left reason
+                (_, Left reason) -> Left reason
+                _ -> Right False
 
 allM :: (Monad m) => (a -> m Bool) -> [a] -> m Bool
 allM _ [] = pure True

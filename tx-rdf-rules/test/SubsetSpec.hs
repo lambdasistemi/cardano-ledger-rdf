@@ -86,6 +86,7 @@ spec :: Spec
 spec = describe "the value conservation subset" $ do
     distinctSpec
     arithmeticSpec
+    disjunctionSpec
     subquerySpec
     sumSpec
     conservationSpec
@@ -675,3 +676,74 @@ workSpec = describe "bounded work" $ do
         runWith graph groups 4 budget `shouldReturn` Left (LimitExceeded Results)
   where
     numberNames n = map (Text.pack . show) [1 .. n :: Int]
+
+disjunctionSpec :: Spec
+disjunctionSpec = describe "or-in-filter" $ do
+    let holds expression operands =
+            not . null
+                <$> rowsOf (operandQuery expression) (operandData operands)
+        case' expression operands expected =
+            it
+                ( Text.unpack expression
+                    <> " over "
+                    <> Text.unpack (Text.unwords operands)
+                )
+                $ holds expression operands `shouldReturn` expected
+        illFormed = "\"x\"^^xsd:integer"
+    describe "holds when either operand does" $ do
+        case' "?a = 1 || ?b = 2" ["1", "9", "0"] True
+        case' "?a = 1 || ?b = 2" ["9", "2", "0"] True
+        case' "?a = 1 || ?b = 2" ["1", "2", "0"] True
+        case' "?a = 1 || ?b = 2" ["9", "9", "0"] False
+    describe "an operand that is an error is false unless the other is true" $ do
+        case' "?a = 1 || ?b = 2" [illFormed, "2", "0"] True
+        case' "?b = 2 || ?a = 1" [illFormed, "2", "0"] True
+        case' "?a = 1 || ?b = 1" [illFormed, "2", "0"] False
+        case' "?b = 1 || ?a = 1" [illFormed, "2", "0"] False
+        case' "?a = 1 || ?b = 2" [illFormed, illFormed, "0"] False
+        case' "?a != 1 || ?b = 2" ["\"s\"", "9", "0"] True
+        case' "?d = 1 || ?b = 2" ["1", "2", "3"] True
+        case' "?b = 2 || ?d = 1" ["1", "2", "3"] True
+        case' "?d = 1 || ?b = 9" ["1", "2", "3"] False
+        case' "?d = 1 || ?e = 1" ["1", "2", "3"] False
+    describe "associates to the left over any number of operands" $ do
+        case' "?a = 1 || ?b = 2 || ?c = 3" ["9", "9", "3"] True
+        case' "?a = 1 || ?b = 2 || ?c = 3" ["9", "2", "9"] True
+        case' "?a = 1 || ?b = 2 || ?c = 3" ["1", "9", "9"] True
+        case' "?a = 1 || ?b = 2 || ?c = 3" ["9", "9", "9"] False
+        case' "?a = 1 || ?b = 2 || ?c = 3 || ?d = 4" ["9", "9", "9"] False
+    describe "binds looser than arithmetic and comparison" $ do
+        case' "?a + 1 = 2 || ?b * 2 = 8" ["1", "9", "0"] True
+        case' "?a + 1 = 2 || ?b * 2 = 8" ["9", "4", "0"] True
+        case' "?a + 1 = 2 || ?b * 2 = 8" ["9", "3", "0"] False
+        case' "?a < ?b - 1 || ?b + ?c > 100" ["1", "9", "0"] True
+        case' "?a < ?b - 1 || ?b + ?c > 100" ["9", "1", "0"] False
+    describe "stands in brackets, alone or nested" $ do
+        case' "(?a = 1 || ?b = 2)" ["1", "9", "0"] True
+        case' "((?a = 1) || (?b = 2))" ["9", "2", "0"] True
+        case' "((?a = 1 || ?b = 2))" ["9", "9", "0"] False
+        case' "(?a = 1 || ?b = 2) || ?c = 3" ["9", "9", "3"] True
+        case' "?a = 1 || (?b = 2 || ?c = 3)" ["9", "9", "3"] True
+    describe "does not hide a value space this subset does not implement" $ do
+        -- true or anything is true; false or unknown is unknown
+        case' "?a = 1 || ?b < 2" ["1", "1.5", "0"] True
+        case' "?b < 2 || ?a = 1" ["1", "1.5", "0"] True
+        forM_ ["?a = 1 || ?b < 2", "?b < 2 || ?a = 1"] $ \expression ->
+            it (Text.unpack expression <> " over 9 1.5 0 refuses") $ do
+                reason <-
+                    refusalOfRun
+                        (operandQuery expression)
+                        (operandData ["9", "1.5", "0"])
+                reason `shouldSatisfy` unsupportedNaming ["decimal"]
+    it "gives a focus node one result, whichever operand holds" $ do
+        kept <-
+            rowsOf
+                (operandQuery "?a = 1 || ?b = 2")
+                (operandData ["1", "2", "0"])
+        length kept `shouldBe` 1
+    it "filters a NOT EXISTS group beside others" $ do
+        kept <-
+            rowsOf
+                "SELECT $this WHERE { $this ex:p ?a . FILTER NOT EXISTS { $this ex:q ?b . FILTER (?b = 1 || ?b = 2) } }"
+                ["ex:n ex:p 1 ; ex:q 2 .", "ex:m ex:p 1 ; ex:q 3 ."]
+        map resultFocus kept `shouldBe` [ex "m"]

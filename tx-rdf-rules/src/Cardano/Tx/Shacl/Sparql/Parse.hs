@@ -316,11 +316,21 @@ brackettedExpression prefixes =
 expression :: Prefixes -> Parser Value
 expression = conditionalOrExpression
 
--- | [111] @ConditionalOrExpression@: @||@ is refused.
+{- | [111] @ConditionalOrExpression@, left associative. Each operand of a
+@||@ must be a comparison, or another disjunction.
+-}
 conditionalOrExpression :: Prefixes -> Parser Value
 conditionalOrExpression prefixes = do
-    found <- conditionalAndExpression prefixes
-    refuseSigns [("||", "||")] <|> pure found
+    first <- operandAt
+    rest <- many (symbol "||" *> operandAt)
+    case rest of
+        [] -> pure (snd first)
+        _ -> Condition . foldl1 Or <$> traverse condition (first : rest)
+  where
+    operandAt = (,) <$> getOffset <*> conditionalAndExpression prefixes
+    condition = \case
+        (_, Condition found) -> pure found
+        (at, Calculation _) -> refuseFrom at "expression without a comparison"
 
 -- | [112] @ConditionalAndExpression@: @&&@ is refused.
 conditionalAndExpression :: Prefixes -> Parser Value
@@ -572,6 +582,7 @@ mentioned (Group subqueries patterns filters) =
     inFilter = \case
         Compare _ left right -> exprVariables left <> exprVariables right
         NotExists inner -> mentioned inner
+        Or left right -> inFilter left <> inFilter right
 
 patternVariables :: [Pattern] -> [Var]
 patternVariables patterns =
@@ -604,6 +615,7 @@ inGroup (Group subqueries patterns filters) =
     inFilter = \case
         Compare _ left right -> exprVariables left <> exprVariables right
         NotExists inner -> inGroup inner
+        Or left right -> inFilter left <> inFilter right
 
 {- | What a whole query does that evaluating its subqueries one by one, with
 only the focus node bound, cannot answer as SPARQL does.

@@ -1,7 +1,7 @@
 module BoundsSpec (spec) where
 
 import Cardano.Tx.Shacl
-import Control.Monad (void)
+import Control.Monad (forM_, void)
 import Data.ByteString qualified as BS
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -193,6 +193,61 @@ spec = describe "bounds" $ do
                 )
                 ["ex:a ex:p 1 ."]
                 1
+        it "charges each class looked up, and each instance of it" $
+            -- 1 class, 40 instances, 1 look-up for subclasses; 40 turns
+            costs
+                82
+                (classShaped "ex:C")
+                ["ex:n" <> number i <> " a ex:C ." | i <- [1 .. 40 :: Int]]
+                40
+        it "charges each subclass a class target looks through, and each statement naming one" $
+            -- 41 classes looked up twice, 40 subclass statements; no instance
+            costs
+                122
+                (classShaped "ex:C")
+                [ "ex:D" <> number i <> " <http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:C ."
+                | i <- [1 .. 40 :: Int]
+                ]
+                0
+        it "charges each operand of ||" $
+            costs
+                8
+                (shaped ["ex:p"] ["$this ex:p ?o . FILTER (?o = 1 || ?o = 2)"])
+                ["ex:a ex:p 1 ."]
+                1
+        it "charges each subclass a class target looks through" $ do
+            let classShape =
+                    shapeFile
+                        [ "ex:S a sh:NodeShape ; sh:targetClass ex:C0 ;"
+                        , "  sh:sparql [ sh:message \"m\" ; sh:select \"SELECT $this WHERE { }\" ] ."
+                        ]
+                chain =
+                    [ "ex:C" <> number (i + 1) <> " <http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:C" <> number i <> " ."
+                    | i <- [0 .. 39 :: Int]
+                    ]
+                        <> ["ex:x a ex:C40 ."]
+            few <-
+                evaluate
+                    defaultLimits{maxEvaluationSteps = 20}
+                    classShape
+                    chain
+            exceeds EvaluationSteps few
+            enough <- evaluate defaultLimits classShape chain
+            fmap (map resultFocus . reportResults) enough
+                `shouldBe` Right [ex "x"]
+        -- 5 steps around the filter, then one for each filter and each operand
+        forM_
+            [ ("a chain on the left", "?v < 2 || 1 = 0 || 1 = 1")
+            , ("a disjunction on the right", "?v < 2 || (1 = 0 || 1 = 1)")
+            , ("an operand outside the subset after a true one", "1 = 1 || (?v < 2 || 1 = 0)")
+            ]
+            $ \(what, expression) ->
+                it ("charges every operand of a nested ||: " <> what) $
+                    costs
+                        10
+                        (shaped ["ex:p"] ["$this ex:p ?v . FILTER (" <> expression <> ")"])
+                        ["ex:a ex:p 1.5 ."]
+                        1
         it "charges work done inside NOT EXISTS" $
             -- 7 steps around it, then 20 statements and 20 filters inside
             costs
@@ -214,6 +269,12 @@ spec = describe "bounds" $ do
         within <-
             evaluate defaultLimits{maxEvaluationSteps = steps} source body
         fmap (length . reportResults) within `shouldBe` Right results
+
+    classShaped target =
+        shapeFile
+            [ "ex:S a sh:NodeShape ; sh:targetClass " <> target <> " ;"
+            , "  sh:sparql [ sh:message \"m\" ; sh:select \"SELECT $this WHERE { }\" ] ."
+            ]
 
     shaped targets groups =
         shapeFile $

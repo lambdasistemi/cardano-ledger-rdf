@@ -184,14 +184,14 @@ spec = describe "cq-rdf shacl" $ withCqRdf $ \cqRdf -> do
                         Left (_ :: IOException) ->
                             refusesShapes cqRdf work rules ["cannot read"]
 
-        it "refuses the whole set when one shape uses sh:targetClass" $
+        it "refuses the whole set when one shape uses sh:property, beside a sh:targetClass" $
             withRules violationRules $ \rules work -> do
                 BS.writeFile (rules </> "class.shacl.ttl") classRules
                 refusesShapes
                     cqRdf
                     work
                     rules
-                    ["class.shacl.ttl", "sh:targetClass"]
+                    ["class.shacl.ttl", "sh:property"]
 
         it "refuses a shape file that declares no shape" $
             withRules "@prefix ex: <https://example.test/> .\n" $ \rules work ->

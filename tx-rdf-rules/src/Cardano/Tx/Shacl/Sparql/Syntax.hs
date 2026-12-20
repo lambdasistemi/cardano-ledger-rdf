@@ -73,6 +73,10 @@ data Filter
       Compare Comparison Expr Expr
     | -- | @NOT EXISTS@ over a group.
       NotExists Group
+    | -- | The disjunction of two filters, with SPARQL 1.1 section 17.2
+      -- semantics: an operand that is an error is false unless the
+      -- other operand is true.
+      Or Filter Filter
     deriving stock (Show)
 
 -- | An expression: an operand, or arithmetic over expressions.

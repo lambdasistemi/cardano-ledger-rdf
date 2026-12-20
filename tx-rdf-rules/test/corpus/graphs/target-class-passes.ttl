@@ -1,0 +1,13 @@
+# Targeted nodes that are not flagged, and flagged nodes that are not targeted.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix tc:   <https://example.test/rules/target-class#> .
+
+tc:Sub rdfs:subClassOf tc:Thing .
+tc:Thing rdfs:subClassOf tc:Super .
+
+tc:direct a tc:Thing .
+tc:deep   a tc:Sub .
+tc:other  a tc:Other .
+tc:marked tc:marks 2 .
+tc:above  a tc:Super ; tc:flag 1 .
+tc:untyped tc:flag 1 .

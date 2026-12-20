@@ -25,3 +25,13 @@ movement-pays-neither.shacl.ttl	https://example.test/rules/movement#pays-neither
 movement-pays-neither-all.shacl.ttl	https://example.test/rules/movement#pays-neither-all	vendor-payment.ttl	internal-movement.ttl
 subset-sum.shacl.ttl	https://example.test/rules/subset#sum-unbound	subset-sum-error.ttl	subset-sum-empty.ttl
 subset-sum.shacl.ttl	https://example.test/rules/subset#sum-difference	subset-sum-fires.ttl	subset-sum-empty.ttl
+target-class.shacl.ttl	https://example.test/rules/target-class#instances	target-class-fires.ttl	target-class-passes.ttl
+target-class.shacl.ttl	https://example.test/rules/target-class#union	target-class-fires.ttl	target-class-passes.ttl
+or-filter.shacl.ttl	https://example.test/rules/or-filter#error-left	or-filter-fires.ttl	or-filter-passes.ttl
+or-filter.shacl.ttl	https://example.test/rules/or-filter#error-right	or-filter-fires.ttl	or-filter-passes.ttl
+or-filter.shacl.ttl	https://example.test/rules/or-filter#unbound-operand	or-filter-fires.ttl	or-filter-passes.ttl
+or-filter.shacl.ttl	https://example.test/rules/or-filter#below-comparisons	or-filter-fires.ttl	or-filter-passes.ttl
+or-filter.shacl.ttl	https://example.test/rules/or-filter#chain	or-filter-fires.ttl	or-filter-passes.ttl
+ckeri-attestation-burn-only-chosen.shacl.ttl	urn:ckeri:rule#AttestationBurnOnlyChosen	ckeri-burn-rule-another.ttl	ckeri-burn-rule-chosen.ttl
+ckeri-no-foreign-script-carried.shacl.ttl	urn:ckeri:rule#NoForeignScriptCarried	ckeri-burn-altered.ttl	ckeri-burn-unaltered.ttl
+ckeri-nothing-but-payments.shacl.ttl	urn:ckeri:rule#NothingButPayments	ckeri-burn-altered.ttl	ckeri-burn-unaltered.ttl
