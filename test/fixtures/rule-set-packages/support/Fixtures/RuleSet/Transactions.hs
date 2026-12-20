@@ -62,7 +62,10 @@ import Cardano.Ledger.Plutus.Data (mkInlineDatum)
 import Cardano.Ledger.TxIn (TxId (..), TxIn (..))
 import PlutusCore.Data qualified as PLC
 
-import Cardano.Tx.Build (collateral, output, spend)
+import PlutusTx.Builtins.Internal (BuiltinData (..))
+import PlutusTx.IsData.Class (ToData (..))
+
+import Cardano.Tx.Build (collateral, output, spend, spendScript)
 import Cardano.Tx.Decode (ConwayTx)
 
 import Fixtures.RuleSet.Support (packagesRoot)
@@ -162,7 +165,7 @@ producerOf tag lovelace =
 -- | Every transaction file of every fixture package.
 exampleFiles :: [ExampleFile]
 exampleFiles =
-    minimalFiles <> paymentsFiles <> walletFiles <> repaymentFiles
+    minimalFiles <> paymentsFiles <> walletFiles <> repaymentFiles <> advanceFiles
 
 minimalFiles :: [ExampleFile]
 minimalFiles =
@@ -451,3 +454,83 @@ repaymentFiles =
     , file "repayment" "examples/repays-nothing.hex" CborHex $
         transaction convictInputs [pay 1 2_000_000]
     ]
+
+-- | Plutus data as the redeemer of the transaction DSL, unchanged.
+newtype RawData = RawData PLC.Data
+
+instance ToData RawData where
+    toBuiltinData (RawData d) = BuiltinData d
+
+{- | The script hash of the @checkpoint_register@ validator of the preprod
+registry of cardano-keri (@deploy/preprod/m1-manifest.json@, field
+@checkpoint.policyId@).
+-}
+registerScript :: ScriptHash
+registerScript =
+    ScriptHash
+        ( fromJust
+            ( hashFromStringAsHex
+                "0c16c12ce8ca60872cadd545d1282f07dc93b5d22a134e4425355734"
+            )
+        )
+
+-- | An output at the register script address.
+registerOutput :: Integer -> TxOut ConwayEra
+registerOutput lovelace =
+    mkBasicTxOut
+        (Addr Testnet (ScriptHashObj registerScript) StakeRefNull)
+        (MaryValue (Coin lovelace) (MultiAsset mempty))
+
+{- | The transaction that holds the checkpoint an advance spends: its
+first output is at the register script address.
+-}
+registerProducer :: ConwayTx
+registerProducer = transaction [stubTxIn 41] [registerOutput 25_000_000]
+
+{- | An advance of the register: it spends the checkpoint with the given
+spend redeemer, a wallet input, and pays the given outputs.
+-}
+advanceWith :: PLC.Data -> [TxOut ConwayEra] -> ConwayTx
+advanceWith redeemer outputs = mkTx . TxBuilder $ do
+    _ <- spendScript (firstOutputOf registerProducer) (RawData redeemer)
+    _ <- spend (stubTxIn 44)
+    mapM_ output outputs
+
+{- | The @Advance { payee_output_index, bond, successor_index }@ spend
+redeemer of the register.
+-}
+advanceRedeemer :: Integer -> PLC.Data -> Integer -> PLC.Data
+advanceRedeemer payee bond successor =
+    PLC.Constr 0 [PLC.I payee, bond, PLC.I successor]
+
+-- | The bond options of an advance: @Keep@ and @Deposit { signatures }@.
+keepBond, depositBond :: PLC.Data
+keepBond = PLC.Constr 0 []
+depositBond = PLC.Constr 1 [PLC.List []]
+
+{- | The register package: an advance pays its premium to the output its
+redeemer names, which is not the successor checkpoint.
+-}
+advanceFiles :: [ExampleFile]
+advanceFiles =
+    [ file "register-advance" "producers/register-output.hex" CborHex registerProducer
+    , -- satisfying
+      file "register-advance" "examples/keep-pays-the-payee.hex" CborHex $
+        advanceWith (advanceRedeemer 1 keepBond 0) layout
+    , file "register-advance" "examples/deposit-needs-no-payee.hex" CborHex $
+        advanceWith (advanceRedeemer 9 depositBond 0) layout
+    , file "register-advance" "examples/convict-is-not-an-advance.hex" CborHex $
+        advanceWith (PLC.Constr 1 [PLC.B "convictor", PLC.I 9]) layout
+    , -- violating
+      file "register-advance" "examples/keep-names-the-successor.hex" CborHex $
+        advanceWith (advanceRedeemer 0 keepBond 0) layout
+    , file "register-advance" "examples/keep-names-a-missing-index.hex" CborHex $
+        advanceWith (advanceRedeemer 9 keepBond 0) layout
+    , file "register-advance" "examples/keep-pays-less-than-the-premium.hex" CborHex $
+        advanceWith
+            (advanceRedeemer 1 keepBond 0)
+            [registerOutput 25_000_000, pay 1 500_000, pay 2 300_000_000]
+    ]
+  where
+    -- the successor checkpoint, the payee, and the change
+    layout = [registerOutput 25_000_000, pay 1 2_000_000, pay 2 300_000_000]
