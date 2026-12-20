@@ -437,33 +437,36 @@ donationSpec exe =
                            ]
             header <- Text.pack <$> readFile "views/asset-flow.rq"
             docs <- Text.pack <$> readFile "docs/tx-view.md"
-            let kindLine =
-                    Text.unwords
-                        . takeWhile (not . Text.isInfixOf "tx:")
-                        . dropWhile (not . Text.isInfixOf "kind:")
-                        $ Text.lines header
-                kindCell =
-                    Text.concat
-                        [ line
-                        | line <- Text.lines docs
-                        , "| `kind` |" `Text.isPrefixOf` line
-                        ]
-                -- where each kind is first named; absent is -1
-                placesIn text =
-                    [ case Text.breakOn k text of
-                        (before, rest)
-                            | Text.null rest -> -1
-                            | otherwise -> Text.length before
-                    | k <- kinds
-                    ]
-                ascending xs = and (zipWith (<) xs (drop 1 xs))
+            -- whole tokens, in order: a wrong or extra kind is a difference
+            headerKinds header `shouldBe` kinds
+            docsKinds docs `shouldBe` kinds
+
+        it "contract-says-it: the kind lists are read as whole tokens, in order" $ do
+            let header kindList =
+                    "# * kind: " <> kindList <> ". Rows come in that order;\n# * tx: x\n"
+                docs cell = "| `kind` | " <> cell <> " |\n| `tx` | 64-hex |\n"
+                right = ["fee", "donation", "input", "output", "mint", "withdrawal"]
+            headerKinds (header "fee, donation, input, output, mint or withdrawal")
+                `shouldBe` right
+            headerKinds (header "fee, donation,\n# input, output, mint or withdrawal")
+                `shouldBe` right
+            docsKinds (docs "`fee`, `donation`, `input`, `output`, `mint` or `withdrawal`, in that order")
+                `shouldBe` right
+            -- each of these must differ from the right list
             mapM_
-                ( \(name, text) -> do
-                    let places = placesIn text
-                    (name, all (>= 0) places) `shouldBe` (name, True)
-                    (name, ascending places) `shouldBe` (name, True)
-                )
-                [("views/asset-flow.rq" :: String, kindLine), ("docs/tx-view.md", kindCell)]
+                (\wrong -> headerKinds (header wrong) `shouldNotBe` right)
+                [ "fee, donationTotal, input, output, mint or withdrawal"
+                , "fee, input, output, mint or withdrawal"
+                , "fee, input, donation, output, mint or withdrawal"
+                , "fee, donation, donation, input, output, mint or withdrawal"
+                , "fee, donation, input, output, mint, withdrawal or burn"
+                ]
+            mapM_
+                (\wrong -> docsKinds (docs wrong) `shouldNotBe` right)
+                [ "`fee`, `donationTotal`, `input`, `output`, `mint` or `withdrawal`"
+                , "`fee`, `input`, `output`, `mint` or `withdrawal`"
+                , "`fee`, `input`, `donation`, `output`, `mint` or `withdrawal`"
+                ]
   where
     viewOf tx = do
         (entities, overlay) <- loadRules rulesYaml
@@ -472,6 +475,30 @@ donationSpec exe =
         err `shouldBe` BS.empty
         code `shouldBe` ExitSuccess
         pure out
+
+{- | The kinds the contract header names after @kind:@, as whole words in
+the order written; the list ends at the first full stop.
+-}
+headerKinds :: Text -> [Text]
+headerKinds =
+    filter (`notElem` ["or", "#", "*"])
+        . Text.words
+        . Text.map (\c -> if c == ',' then ' ' else c)
+        . fst
+        . Text.breakOn "."
+        . Text.drop (Text.length "kind:")
+        . snd
+        . Text.breakOn "kind:"
+
+-- | The backquoted kinds in the @kind@ row of the docs table, in order.
+docsKinds :: Text -> [Text]
+docsKinds docs =
+    [ token
+    | line <- Text.lines docs
+    , "| `kind` |" `Text.isPrefixOf` line
+    , cell <- take 1 (drop 2 (Text.splitOn "|" line))
+    , (token, True) <- zip (Text.splitOn "`" cell) (cycle [False, True])
+    ]
 
 -- | The lovelace the body donates, read from the ledger value.
 donated :: ConwayTx -> Integer
