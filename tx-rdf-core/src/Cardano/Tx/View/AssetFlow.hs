@@ -209,7 +209,8 @@ renderRow txid Row{..} =
 rows :: Map Subject Text -> Graph -> Subject -> [Row]
 rows labels g tx =
     feeRow g tx
-        : concatMap (inputRows labels g) (edges "cardano:hasInput")
+        : donationRows g tx
+            <> concatMap (inputRows labels g) (edges "cardano:hasInput")
             <> concatMap
                 (outputRows labels g)
                 (sortOn outputIndex (edges "cardano:hasOutput"))
@@ -223,6 +224,13 @@ rows labels g tx =
 feeRow :: Graph -> Subject -> Row
 feeRow g tx =
     Row "fee" none ada none (amount g "cardano:hasFee" tx) none body
+
+-- | The treasury donation, rendered like the fee; none when the body has none.
+donationRows :: Graph -> Subject -> [Row]
+donationRows g tx =
+    [ Row "donation" none ada none (showText lovelace) none body
+    | lovelace <- maybe [] pure (integer g "cardano:hasDonation" tx)
+    ]
 
 inputRows :: Map Subject Text -> Graph -> Subject -> [Row]
 inputRows labels g input =
