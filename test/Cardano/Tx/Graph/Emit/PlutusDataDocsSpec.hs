@@ -73,12 +73,10 @@ structureTerms triples =
         Iri iri -> Text.takeWhileEnd (/= '#') iri
         _ -> ""
 
--- | The text of the first fenced turtle block of a page.
-turtleBlock :: Text -> Text
-turtleBlock markdown =
-    case Text.splitOn "```turtle\n" markdown of
-        (_ : block : _) -> fst (Text.breakOn "```" block)
-        _ -> ""
+-- | The text of every fenced turtle block of a page.
+turtleBlocks :: Text -> [Text]
+turtleBlocks markdown =
+    map (Text.strip . fst . Text.breakOn "```") (drop 1 (Text.splitOn "```turtle\n" markdown))
 
 spec :: Spec
 spec = describe "plutus-data docs" $ do
@@ -91,10 +89,11 @@ spec = describe "plutus-data docs" $ do
         length terms `shouldSatisfy` (>= 10)
         terms `shouldSatisfy` all (`Text.isInfixOf` markdown)
 
-    it "its example is Turtle the emitter writes, byte for byte" $ do
-        let block = Text.strip (turtleBlock markdown)
-        Text.length block `shouldSatisfy` (> 0)
-        TextEncoding.encodeUtf8 block `shouldSatisfy` (`BS8.isInfixOf` turtle)
+    it "its examples are Turtle the emitter writes, byte for byte" $ do
+        let blocks = turtleBlocks markdown
+        blocks `shouldSatisfy` (not . null)
+        blocks `shouldSatisfy` (not . any Text.null)
+        map TextEncoding.encodeUtf8 blocks `shouldSatisfy` all (`BS8.isInfixOf` turtle)
 
     it "the changelog of tx-rdf-core names the edge from a datum to its structure" $ do
         let unreleased = fst (Text.breakOn "\n## 0." changelog)

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Every datum node carries its plutus data as a tree: `cardano:hasPlutusData`
+  leads to `cardano:PlutusConstr`, `PlutusInteger`, `PlutusBytes`,
+  `PlutusList` and `PlutusMap` nodes, with explicit-index `cardano:hasField`
+  and `cardano:hasEntry` nodes. Inline datums (including the collateral
+  return's) and datums of the witness set are covered; `cardano:hasRawBytes` and
+  the blueprint-typed decoding are unchanged. See
+  `docs/vocab/cardano/plutus-data.md`.
 - The asset-flow view renders a `donation` row, right after the `fee` row, when
   the transaction donates to the treasury (body field 22). It is rendered like
   `fee`; a transaction without a donation has no such row.
