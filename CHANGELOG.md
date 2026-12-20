@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## [0.6.0.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.5.2.0...v0.6.0.0) (2026-12-20)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.0.0
+* tx-rdf-core 0.5.1.1
+* tx-rdf-rules 0.5.0.0
+
+### Breaking Changes
+
+* name the new Filter constructor as breaking ([cc185ff](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/cc185ff019542938c2bbdc1206fbc1e1c7037115))
+
+### Features
+
+* **rules:** sh:targetClass selects the instances of a class ([3682588](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/36825887183569e667dc402fe8e3e310d7e978a6))
+* **rules:** || in FILTER ([c730d6a](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/c730d6a1d33748b68d00842baedb353fbac36bc4))
+* rule subset reads sh:targetClass and || in FILTER ([08f1afd](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/08f1afdd9d62762aeca843cff31dddabf9581089))
+
+### Bug Fixes
+
+* **rules:** charge every operand of a nested || ([9d59539](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/9d595398eff833b9b0766126ef2d450d656ae592))
+
 ## [0.5.2.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.5.1.0...v0.5.2.0) (2026-12-20)
 
 ### Packages

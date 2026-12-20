@@ -1,6 +1,6 @@
 cabal-version:   3.4
 name:            cardano-ledger-rdf
-version:         0.5.2.0
+version:         0.6.0.0
 synopsis:        Cardano transaction RDF graph tooling
 description:
   Library and executables for emitting Cardano Conway transactions as RDF and
@@ -170,7 +170,7 @@ executable cq-rdf
     , optparse-applicative   >=0.19 && <0.20
     , text                   >=2.1  && <2.2
     , tx-rdf-core            >=0.5  && <0.6
-    , tx-rdf-rules           >=0.4  && <0.5
+    , tx-rdf-rules           >=0.5  && <0.6
 
 executable tx-view
   import:           warnings
@@ -346,7 +346,7 @@ test-suite unit-tests
     , text                       >=2.1  && <2.2
     , time                       >=1.12 && <2
     , tx-rdf-core                >=0.5  && <0.6
-    , tx-rdf-rules               >=0.4  && <0.5
+    , tx-rdf-rules               >=0.5  && <0.6
 
   -- Cabal places tx-view on PATH for `cabal test`, so
   -- Cardano.Tx.View.CliTreeGoldenSpec can spawn it as a subprocess
