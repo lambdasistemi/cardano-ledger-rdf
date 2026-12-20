@@ -193,21 +193,28 @@ spec = describe "bounds" $ do
                 )
                 ["ex:a ex:p 1 ."]
                 1
-        it "charges each instance of a class target" $ do
-            let classShape =
-                    shapeFile
-                        [ "ex:S a sh:NodeShape ; sh:targetClass ex:C ;"
-                        , "  sh:sparql [ sh:message \"m\" ; sh:select \"SELECT $this WHERE { }\" ] ."
-                        ]
-                instances = ["ex:n" <> number i <> " a ex:C ." | i <- [1 .. 40 :: Int]]
-            few <-
-                evaluate
-                    defaultLimits{maxEvaluationSteps = 20}
-                    classShape
-                    instances
-            exceeds EvaluationSteps few
-            enough <- evaluate defaultLimits classShape instances
-            fmap (length . reportResults) enough `shouldBe` Right 40
+        it "charges each class looked up, and each instance of it" $
+            -- 1 class, 40 instances, 1 look-up for subclasses; 40 turns
+            costs
+                82
+                (classShaped "ex:C")
+                ["ex:n" <> number i <> " a ex:C ." | i <- [1 .. 40 :: Int]]
+                40
+        it "charges each subclass a class target looks through, and each statement naming one" $
+            -- 41 classes looked up twice, 40 subclass statements; no instance
+            costs
+                122
+                (classShaped "ex:C")
+                [ "ex:D" <> number i <> " <http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:C ."
+                | i <- [1 .. 40 :: Int]
+                ]
+                0
+        it "charges each operand of ||, and does not take a limit for an operand outside the subset" $
+            costs
+                8
+                (shaped ["ex:p"] ["$this ex:p ?o . FILTER (?o = 1 || ?o = 2)"])
+                ["ex:a ex:p 1 ."]
+                1
         it "charges each subclass a class target looks through" $ do
             let classShape =
                     shapeFile
@@ -249,6 +256,12 @@ spec = describe "bounds" $ do
         within <-
             evaluate defaultLimits{maxEvaluationSteps = steps} source body
         fmap (length . reportResults) within `shouldBe` Right results
+
+    classShaped target =
+        shapeFile
+            [ "ex:S a sh:NodeShape ; sh:targetClass " <> target <> " ;"
+            , "  sh:sparql [ sh:message \"m\" ; sh:select \"SELECT $this WHERE { }\" ] ."
+            ]
 
     shaped targets groups =
         shapeFile $

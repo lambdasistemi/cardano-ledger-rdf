@@ -27,8 +27,10 @@ extra-doc-files:
 extra-source-files:
   checks/haddock-documented.py
   differential/compare.py
+  test/corpus/graphs/*.held
   test/corpus/graphs/*.ttl
   test/corpus/manifest.tsv
+  test/corpus/PROVENANCE.md
   test/corpus/refusals/*.shacl.ttl
   test/corpus/shapes/*.shacl.ttl
 
