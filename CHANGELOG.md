@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## [0.6.1.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.0.0...v0.6.1.0) (2026-12-20)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.1.0
+* tx-rdf-core 0.5.2.0
+* tx-rdf-rules 0.5.0.0
+
+### Features
+
+* **tx-rdf-core:** asset-flow renders the treasury donation row after the fee ([d6f38de](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/d6f38def24cf1b0be66cbfb148ced6718718a765))
+* **tx-rdf-core:** the asset-flow view shows the treasury donation ([b0945bc](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/b0945bc3ce91ede635a71cb41b3d12c229fcc228))
+
 ## [0.6.0.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.5.2.0...v0.6.0.0) (2026-12-20)
 
 ### Packages
