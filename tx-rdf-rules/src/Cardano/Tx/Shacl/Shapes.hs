@@ -5,10 +5,10 @@ License     : Apache-2.0
 
 = Supported shapes
 
-A shape has one or more @sh:targetSubjectsOf@ targets and one or more
-@sh:sparql@ constraints; it may carry @sh:severity@ (@sh:Violation@,
-@sh:Warning@ or @sh:Info@), the type @sh:NodeShape@, @rdfs:label@ and
-@rdfs:comment@. A constraint has exactly one @sh:select@ and one plain
+A shape has one or more targets, each an @sh:targetSubjectsOf@ predicate or
+an @sh:targetClass@ class, and one or more @sh:sparql@ constraints; it may
+carry @sh:severity@ (@sh:Violation@, @sh:Warning@ or @sh:Info@), the type
+@sh:NodeShape@, @rdfs:label@ and @rdfs:comment@. A constraint has exactly one @sh:select@ and one plain
 string @sh:message@, in which @{?var}@ and @{$this}@ are replaced by the
 projected values; it may carry @sh:prefixes@, the type
 @sh:SPARQLConstraint@ and @sh:severity@.
@@ -56,7 +56,10 @@ data Shape = Shape
     { shapeNode :: Term
     -- ^ the shape's IRI or blank node
     , shapeTargets :: [Term]
-    -- ^ predicates whose subjects are the focus nodes
+    -- ^ predicates whose subjects are focus nodes
+    , shapeClasses :: [Term]
+    -- ^ classes whose instances, and those of their subclasses, are focus
+    -- nodes; the focus nodes of a shape are the union of its targets
     , shapeSeverity :: Severity
     -- ^ the severity of its results
     , shapeConstraints :: [Constraint]
@@ -164,6 +167,7 @@ roleList =
   where
     roles (Triple s p o)
         | p == sh "targetSubjectsOf" = [(s, ShapeNode)]
+        | p == sh "targetClass" = [(s, ShapeNode)]
         | p == sh "sparql" = [(s, ShapeNode), (o, ConstraintNode)]
         | p == rdfType, o == sh "NodeShape" = [(s, ShapeNode)]
         | p == sh "prefixes" = [(o, PrefixSet)]
@@ -192,7 +196,11 @@ allows role predicate object
         Declaration -> sh "PrefixDeclaration"
     predicatesOf = \case
         ShapeNode ->
-            [sh "targetSubjectsOf", sh "sparql", sh "severity"]
+            [ sh "targetSubjectsOf"
+            , sh "targetClass"
+            , sh "sparql"
+            , sh "severity"
+            ]
         ConstraintNode ->
             [sh "select", sh "message", sh "severity", sh "prefixes"]
         PrefixSet -> [sh "declare"]
@@ -258,17 +266,20 @@ readShape limits graph statements node = do
         second : _ ->
             refuseAt (site second) (Invalid "the same shape in two files")
         [] -> pure ()
-    let targets = valuesOf graph node (sh "targetSubjectsOf")
+    let predicates = valuesOf graph node (sh "targetSubjectsOf")
+        classes = valuesOf graph node (sh "targetClass")
         constraints = valuesOf graph node (sh "sparql")
-    when (null targets) $
+    when (null predicates && null classes) $
         refuseAt here (Invalid "a shape without a target")
-    unless (all isIri targets) $
+    unless (all isIri predicates) $
         refuseAt here (Invalid "sh:targetSubjectsOf takes an IRI")
+    unless (all isIri classes) $
+        refuseAt here (Invalid "sh:targetClass takes an IRI")
     when (null constraints) $
         refuseAt here (Invalid "a shape without a constraint")
     severity <- severityAt here (valuesOf graph node (sh "severity"))
     let effective = fromMaybe Violation severity
-    Shape node targets effective
+    Shape node predicates classes effective
         <$> mapM
             (readConstraint limits graph statements here effective)
             constraints

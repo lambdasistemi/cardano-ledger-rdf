@@ -57,14 +57,8 @@ validate limits (ShapeSet shapes) graph =
                 (nubOrd (sort (catMaybes matched)), steps - length matched)
       where
         matched =
-            concat
-                [ Nothing
-                    : [ Just s
-                      | Triple s _ _ <-
-                            matchTriples Nothing (Just target) Nothing graph
-                      ]
-                | target <- shapeTargets shape
-                ]
+            concatMap (subjectsOf graph) (shapeTargets shape)
+                <> concatMap (instancesOf graph) (shapeClasses shape)
 
     -- every SELECT is bounded by the limit on its own; the results of the
     -- whole report are bounded by the room that is left
@@ -118,3 +112,34 @@ fill binding = Text.concat . map piece
     spoken = \case
         Lit literal -> literalLexical literal
         other -> renderTerm other
+
+{- | What a @sh:targetSubjectsOf@ target walks over, lazily and in order:
+@Nothing@ for the lookup, and @Just@ for each focus node it selects.
+-}
+subjectsOf :: Graph -> Term -> [Maybe Term]
+subjectsOf graph predicate =
+    Nothing
+        : [ Just s
+          | Triple s _ _ <- matchTriples Nothing (Just predicate) Nothing graph
+          ]
+
+{- | What a @sh:targetClass@ target walks over, lazily and in order:
+@Nothing@ for a lookup, or for a statement that only leads on to another
+class, and @Just@ for each focus node it selects. A class is looked up for
+its instances and for its subclasses; each subclass is looked up in turn,
+once, whatever the cycles of the data graph.
+-}
+instancesOf :: Graph -> Term -> [Maybe Term]
+instancesOf graph class' = through (Set.singleton class') [class']
+  where
+    through seen = \case
+        [] -> []
+        c : queue ->
+            let instances = matchTriples Nothing (Just rdfType) (Just c) graph
+                below = matchTriples Nothing (Just subClassOf) (Just c) graph
+                new = nubOrd [s | Triple s _ _ <- below, s `Set.notMember` seen]
+             in Nothing
+                    : [Just s | Triple s _ _ <- instances]
+                        <> (Nothing : map (const Nothing) below)
+                        <> through (foldr Set.insert seen new) (queue <> new)
+    subClassOf = Iri "http://www.w3.org/2000/01/rdf-schema#subClassOf"
