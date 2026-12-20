@@ -2,8 +2,9 @@
 
 Every `cardano:Datum` node the emitter writes for an inline datum (an
 output's, a collateral return's) or for a datum of the witness set
-carries its plutus data as a tree of nodes, next to the raw bytes. A rule
-reads a datum's fields with plain triple patterns, without decoding CBOR
+carries its plutus data as a tree of nodes, always, whatever blueprints
+the emitter was given. The table below says what else the datum node carries,
+the raw bytes included. A rule reads a datum's fields with plain triple patterns, without decoding CBOR
 and without a CIP-57 blueprint.
 
 The datum node reaches the root of the tree through `cardano:hasPlutusData`.
