@@ -124,7 +124,7 @@ escapedLiteralSpec =
             $ mapM_
                 ( \bad -> case literalOf (literalTtl ("a" <> bad <> "b")) of
                     Left err ->
-                        err `shouldSatisfy` Text.isInfixOf bad
+                        err `shouldSatisfy` Text.isInfixOf (Text.take 2 bad)
                     Right got ->
                         expectationFailure
                             ( "expected a refusal of "

@@ -383,7 +383,8 @@ tokenize = go . dropWhitespace
 {- | Read a string literal's body, after its opening quote: the text
 up to the first quote that no backslash escapes, unescaped, and what
 follows that quote. A backslash takes the next character through the
-Turtle 1.1 @ECHAR@ table.
+Turtle 1.1 @ECHAR@ table; any other escape, and a literal that ends
+inside one, is refused with a message naming the escape.
 -}
 readLiteral :: Text -> Either Text (Text, Text)
 readLiteral = go []
@@ -396,17 +397,22 @@ readLiteral = go []
                 Just ('"', after) ->
                     Right (Text.concat (reverse acc'), after)
                 Just (_, escaped) -> case Text.uncons escaped of
-                    Nothing -> Left "unterminated string literal"
-                    Just (c, after) ->
-                        go (unescape c : acc') after
+                    Nothing ->
+                        Left "string literal ends inside an escape: \\"
+                    Just (c, after) -> case unescape c of
+                        Just u -> go (Text.singleton u : acc') after
+                        Nothing ->
+                            Left $
+                                "unknown escape in string literal: \\"
+                                    <> Text.singleton c
 
     unescape = \case
-        't' -> "\t"
-        'b' -> "\b"
-        'n' -> "\n"
-        'r' -> "\r"
-        'f' -> "\f"
-        '"' -> "\""
-        '\'' -> "'"
-        '\\' -> "\\"
-        c -> Text.pack ['\\', c]
+        't' -> Just '\t'
+        'b' -> Just '\b'
+        'n' -> Just '\n'
+        'r' -> Just '\r'
+        'f' -> Just '\f'
+        '"' -> Just '"'
+        '\'' -> Just '\''
+        '\\' -> Just '\\'
+        _ -> Nothing
