@@ -38,7 +38,8 @@ kind  tx  ref  asset  label  quantity  party  trust
   with asset @-@ and no value.
 
 No row pairs an input with an output: input rows name no destination
-and output rows name no source. A fact the graph does not carry is
+and output rows name no source. Certificate and proposal
+deposits and their refunds are not shown. A fact the graph does not carry is
 printed as @\<unknown\>@.
 -}
 module Cardano.Tx.View.AssetFlow (

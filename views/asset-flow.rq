@@ -12,6 +12,7 @@
 #   exists only when the transaction donates to the treasury (body
 #   field 22); it is rendered like the fee: ref "-", asset "ada", label
 #   "-", quantity the donated lovelace, party "-", trust "body".
+#   Certificate and proposal deposits and their refunds are not shown.
 # * tx: the 64-hex id of the selected transaction.
 # * ref: an input's out-ref txid#index; an output's index; a
 #   withdrawal's reward account (bech32); else "-".
