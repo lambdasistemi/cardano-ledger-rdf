@@ -754,6 +754,9 @@ cardano:onCredential a rdf:Property ;
 cardano:quantity a rdf:Property ;
   rdfs:label "quantity" .
 
+cardano:redeemerFor a rdf:Property ;
+  rdfs:label "redeemerFor" .
+
 cardano:removesMember a rdf:Property ;
   rdfs:label "removesMember" .
 
