@@ -1,0 +1,4 @@
+# An output with neither key nor amount: no solution, so no group.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:t2 sub:out sub:o4 .

@@ -1,0 +1,4 @@
+# An output and no input: the join has no solution.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:t2 sub:out sub:o3 .

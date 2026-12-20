@@ -8,12 +8,19 @@ module Cardano.Tx.Shacl.Sparql.Eval (
 import Cardano.Tx.Shacl.Bounds (Bound (..))
 import Cardano.Tx.Shacl.Rdf
 import Cardano.Tx.Shacl.Refusal (Reason (..))
-import Cardano.Tx.Shacl.Sparql.Compare (compareTerms)
+import Cardano.Tx.Shacl.Sparql.Compare (
+    compareTerms,
+    integerOf,
+    integerTerm,
+ )
 import Cardano.Tx.Shacl.Sparql.Syntax
+import Control.Monad (when)
 import Data.List (maximumBy)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Ord (comparing)
+import Data.Set qualified as Set
+import Data.Text (Text)
 
 type Binding = Map Var Term
 
@@ -52,43 +59,143 @@ spend = Eval $ \steps ->
 -- | Whether the search for solutions goes on.
 data Search a = Continue a | Stop a
 
-{- | Every solution of the query with the given bindings already made, one
-per way the patterns match, duplicates included, and the steps of work
-left. More solutions than there is room for, or more work than the steps
-allow, is refused.
+{- | The solutions of the query with the given bindings already made, one
+per way the patterns match, duplicates included; under @DISTINCT@, one per
+distinct row of the projected variables, each restricted to them, every
+solution examined spending a step. A grouped query gives one row per
+group, binding the variables it groups by and its totals. The steps of
+work left are returned. More rows kept than there is room for, or more
+work than the steps allow, is refused.
 -}
 solutions ::
     Graph ->
     Query ->
-    Map Var Term ->
+    Binding ->
     -- | room for solutions
     Int ->
-    -- | steps of work left
+    -- | steps of work
     Int ->
     Either Reason ([Map Var Term], Int)
-solutions graph query start room = runEval $ do
+solutions graph query start room =
+    runEval (rows graph query start room)
+
+-- | The groups met so far: their totals, and the order they appeared in.
+data Groups = Groups
+    { groupTotals :: Map Binding [Maybe Integer]
+    , groupOrder :: [Binding]
+    }
+
+-- | The rows of a query. A total is @Nothing@ once a solution is an error.
+rows :: Graph -> Query -> Binding -> Int -> Eval [Map Var Term]
+rows graph query start room = do
     spend
-    found <- search graph (queryWhere query) start keep (0, [])
-    pure . reverse . snd $ case found of
-        Continue kept -> kept
-        Stop kept -> kept
+    if null (queryTotals query) && null (queryGrouping query)
+        then plain
+        else grouped
   where
-    keep (count, kept) binding
+    projected = Set.fromList (queryProjection query)
+    plain = do
+        found <-
+            search graph room (queryWhere query) start keep (0, Set.empty, [])
+        let (_, _, kept) = finished found
+        pure (reverse kept)
+    keep (count, seen, kept) binding
+        | queryDistinct query = do
+            spend
+            let row = Map.restrictKeys binding projected
+            if Set.member row seen
+                then pure (Continue (count, seen, kept))
+                else admit row (count, Set.insert row seen, kept)
+        | otherwise = admit binding (count, seen, kept)
+    admit row (count, seen, kept)
         | count >= room = refuse (LimitExceeded Results)
-        | otherwise = pure (Continue (count + 1 :: Int, binding : kept))
+        | otherwise = pure (Continue (count + 1 :: Int, seen, row : kept))
+    grouped = do
+        found <-
+            search graph room (queryWhere query) start collect (Groups Map.empty [])
+        let Groups totals order = finished found
+        kept <- distinct (finish totals <$> reverse order)
+        when (length kept > room) $ refuse (LimitExceeded Results)
+        pure kept
+    -- a solution joins the group its grouping variables select
+    collect groups binding = do
+        spend
+        let key = Map.restrictKeys binding (Set.fromList (queryGrouping query))
+        sums <-
+            either refuse pure $
+                traverse (number "SUM" binding . totalOf) (queryTotals query)
+        case Map.lookup key (groupTotals groups) of
+            Just old ->
+                pure . Continue $
+                    groups
+                        { groupTotals =
+                            Map.insert
+                                key
+                                (zipWith (liftA2 (+)) old sums)
+                                (groupTotals groups)
+                        }
+            Nothing ->
+                pure . Continue $
+                    Groups
+                        (Map.insert key sums (groupTotals groups))
+                        (key : groupOrder groups)
+    finish totals key =
+        Map.restrictKeys
+            ( foldr
+                (\(Total _ name, sum') -> maybe id (Map.insert name . integerTerm) sum')
+                key
+                (zip (queryTotals query) (Map.findWithDefault [] key totals))
+            )
+            projected
+    distinct found
+        | queryDistinct query = dropSeen Set.empty found
+        | otherwise = pure found
+    dropSeen _ [] = pure []
+    dropSeen seen (row : more) = do
+        spend
+        if Set.member row seen
+            then dropSeen seen more
+            else (row :) <$> dropSeen (Set.insert row seen) more
+
+finished :: Search a -> a
+finished = \case
+    Continue done -> done
+    Stop done -> done
 
 -- | Folds over the solutions of a group until told to stop.
 search ::
     Graph ->
+    -- | room for the rows of a subquery
+    Int ->
     Group ->
     Binding ->
     (a -> Binding -> Eval (Search a)) ->
     a ->
     Eval (Search a)
-search graph (Group patterns filters) start visit = go patterns start
+search graph room (Group subqueries patterns filters) start visit initial = do
+    tables <- mapM table subqueries
+    joinAll tables start initial
   where
+    -- a subquery is evaluated once, with only the focus node bound, and
+    -- joined on the variables it projects
+    table sub = do
+        let projected = Set.fromList (queryProjection sub)
+        map (`Map.restrictKeys` projected)
+            <$> rows graph sub (Map.restrictKeys start (Set.singleton "this")) room
+    joinAll [] binding found = go patterns binding found
+    joinAll (candidates : more) binding found = each candidates found
+      where
+        each [] done = pure (Continue done)
+        each (row : others) done = do
+            spend
+            if and (Map.intersectionWith (==) binding row)
+                then
+                    joinAll more (Map.union binding row) done >>= \case
+                        Continue next -> each others next
+                        Stop done' -> pure (Stop done')
+                else each others done
     go [] binding found = do
-        kept <- allM (holds graph binding) filters
+        kept <- allM (holds graph room binding) filters
         if kept then visit found binding else pure (Continue found)
     go remaining binding found =
         let (chosen, rest) = choose binding remaining
@@ -114,17 +221,19 @@ search graph (Group patterns filters) start visit = go patterns start
                         Continue next -> each more next
                         Stop done -> pure (Stop done)
 
-holds :: Graph -> Binding -> Filter -> Eval Bool
-holds graph binding filter' =
+holds :: Graph -> Int -> Binding -> Filter -> Eval Bool
+holds graph room binding filter' =
     spend >> case filter' of
-        Compare operator left right ->
-            case (resolve binding left, resolve binding right) of
-                (Just a, Just b) ->
-                    either refuse pure (compareTerms operator a b)
+        Compare operator left right -> do
+            a <- either refuse pure (value binding left)
+            b <- either refuse pure (value binding right)
+            case (a, b) of
+                (Just x, Just y) ->
+                    either refuse pure (compareTerms operator x y)
                 _ -> pure False
         NotExists inner -> do
             found <-
-                search graph inner binding (\_ _ -> pure (Stop True)) False
+                search graph room inner binding (\_ _ -> pure (Stop True)) False
             pure $ case found of
                 Stop exists -> not exists
                 Continue exists -> not exists
@@ -147,6 +256,30 @@ choose binding patterns =
     rank (_, Pattern s p o) =
         weight 4 s + weight 3 o + weight 1 p :: Int
     weight n term = maybe 0 (const n) (resolve binding term)
+
+{- | What an expression is worth: @Nothing@ for a variable that is not
+bound and for a type error.
+-}
+value :: Binding -> Expr -> Either Reason (Maybe Term)
+value binding = \case
+    Operand term -> Right (resolve binding term)
+    expr -> fmap integerTerm <$> number "arithmetic on" binding expr
+
+{- | The integer an expression is worth, @what@ naming the operation for a
+value space that is not implemented.
+-}
+number :: Text -> Binding -> Expr -> Either Reason (Maybe Integer)
+number what binding = \case
+    Operand term -> maybe (Right Nothing) (integerOf what) (resolve binding term)
+    Binary operator left right -> do
+        a <- number "arithmetic on" binding left
+        b <- number "arithmetic on" binding right
+        pure (apply operator <$> a <*> b)
+  where
+    apply = \case
+        Add -> (+)
+        Subtract -> (-)
+        Multiply -> (*)
 
 resolve :: Binding -> PTerm -> Maybe Term
 resolve binding = \case

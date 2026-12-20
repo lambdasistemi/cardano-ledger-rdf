@@ -1,0 +1,32 @@
+# Transaction t1 spends 100 and 100 from credential aa and pays 95 and 96
+# back to it, fee 10: every output is under every input, yet 191 > 190.
+# Credential bb is only paid. Transaction t2 is balanced.
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix tx:      <https://example.test/rules/conservation/tx#> .
+
+tx:t1 a cardano:Transaction ;
+    cardano:hasFee 10 ;
+    cardano:hasInput tx:t1-in1, tx:t1-in2 ;
+    cardano:hasOutput tx:t1-out1, tx:t1-out2, tx:t1-out3 .
+tx:t1-in1 cardano:resolvedTo tx:t1-spent1 .
+tx:t1-in2 cardano:resolvedTo tx:t1-spent2 .
+tx:t1-spent1 cardano:lovelace 100 ; cardano:atAddress tx:addr-aa .
+tx:t1-spent2 cardano:lovelace 100 ; cardano:atAddress tx:addr-aa .
+tx:t1-out1 cardano:lovelace 95 ; cardano:atAddress tx:addr-aa .
+tx:t1-out2 cardano:lovelace 96 ; cardano:atAddress tx:addr-aa .
+tx:t1-out3 cardano:lovelace 50 ; cardano:atAddress tx:addr-bb .
+
+tx:t2 a cardano:Transaction ;
+    cardano:hasFee 10 ;
+    cardano:hasInput tx:t2-in1 ;
+    cardano:hasOutput tx:t2-out1 .
+tx:t2-in1 cardano:resolvedTo tx:t2-spent1 .
+tx:t2-spent1 cardano:lovelace 100 ; cardano:atAddress tx:addr-aa .
+tx:t2-out1 cardano:lovelace 90 ; cardano:atAddress tx:addr-aa .
+
+tx:addr-aa cardano:hasPaymentCredential tx:cred-aa .
+tx:cred-aa cardano:hasIdentifier tx:id-aa .
+tx:id-aa cardano:bytesHex "aa" .
+tx:addr-bb cardano:hasPaymentCredential tx:cred-bb .
+tx:cred-bb cardano:hasIdentifier tx:id-bb .
+tx:id-bb cardano:bytesHex "bb" .

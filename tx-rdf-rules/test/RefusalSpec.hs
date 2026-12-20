@@ -49,6 +49,13 @@ query select =
 group :: Text -> Text
 group body = "SELECT $this WHERE { " <> body <> " }"
 
+-- | A grouped SELECT whose one aggregate is the given expression.
+aggregate :: Text -> Text
+aggregate expression =
+    "SELECT $this ("
+        <> expression
+        <> " AS ?n) WHERE { $this ex:p ?o } GROUP BY $this"
+
 mentions :: Text -> Refusal -> Expectation
 mentions name refusal =
     case refusalReason refusal of
@@ -182,7 +189,7 @@ spec = describe "refusals" $ do
             [ (group "OPTIONAL { $this ex:p ?o }", "OPTIONAL")
             , (group "{ $this ex:p ?o } UNION { $this ex:q ?o }", "UNION")
             , (group "{ $this ex:p ?o }", "nested group")
-            , (group "{ SELECT ?o WHERE { } }", "subquery")
+            , (group "{ SELECT ?o WHERE { } }", "subquery does not project $this")
             , (group "MINUS { $this ex:p ?o }", "MINUS")
             , (group "BIND (1 AS ?x)", "BIND")
             , (group "VALUES ?x { 1 }", "VALUES")
@@ -193,7 +200,49 @@ spec = describe "refusals" $ do
             , (group "$this ex:p ?o FILTER (bound(?o))", "bound")
             , (group "$this ex:p ?o FILTER (?o = 1 && ?o = 2)", "&&")
             , (group "$this ex:p ?o FILTER (!(?o = 1))", "!")
-            , (group "$this ex:p ?o FILTER (?o + 1 = 2)", "arithmetic")
+            , (group "$this ex:p ?o FILTER (?o / 1 = 2)", "division")
+            , (group "$this ex:p ?o FILTER (-?o > 0)", "unary arithmetic")
+            , (group "$this ex:p ?o FILTER (+?o > 0)", "unary arithmetic")
+            , (group "$this ex:p ?o FILTER (?o > -(1))", "unary arithmetic")
+            , (group "$this ex:p ?o FILTER (?o + (?o > 1) = 2)", "comparison as an arithmetic operand")
+            , (group "$this ex:p ?o FILTER (?o)", "expression without a comparison")
+            , (group "$this ex:p ?o FILTER ((?o))", "expression without a comparison")
+            , (group "$this ex:p ?o FILTER (?o + 1)", "expression without a comparison")
+            , (group "$this ex:p ?o FILTER (?o = 1 || ?o = 2)", "||")
+            , (group "$this ex:p ?o FILTER (?o NOT IN (1))", "NOT IN")
+            , (group "$this ex:p ?o FILTER (ex:f(?o) > 1)", "ex:f")
+            , (group "$this ex:p ?o FILTER (<urn:ex:f>(?o) > 1)", "<urn:ex:f>")
+            , (group "$this ex:p ?o FILTER <urn:ex:f>(?o)", "<urn:ex:f>")
+            , (group "$this ex:p ?o FILTER ex:f(?o)", "ex:f")
+            , (group "$this ex:p ?o FILTER (STR(?o) = \"a\")", "STR")
+            , (group "$this ex:p ?o FILTER (ex:net-fee(?o) > 1)", "ex:net-fee")
+            , (group "$this ex:p ?o FILTER (ex:a.b(?o) > 1)", "ex:a.b")
+            , (group "$this ex:p ?o FILTER (ex:a\\\\-b(?o) > 1)", "ex:a-b")
+            , (group "$this ex:p ?o FILTER ex:net-fee(?o)", "ex:net-fee")
+            , ("SELECT $this WHERE { } GROUP BY $this <urn:ex:f>(?v)", "GROUP BY expression")
+            , ("SELECT $this WHERE { } GROUP BY $this ex:net-fee(?v)", "GROUP BY expression")
+            , ("SELECT $this WHERE { } GROUP BY $this ex:a.b(?v)", "GROUP BY expression")
+            , ("SELECT $this WHERE { } GROUP BY $this ex:a\\\\-b(?v)", "GROUP BY expression")
+            , (aggregate "SUM(STR(?o))", "STR")
+            , (aggregate "SUM(<urn:ex:f>(?o))", "<urn:ex:f>")
+            , (aggregate "SUM(ex:net-fee(?o))", "ex:net-fee")
+            , (group "$this ex:p ?v . SELECT $this WHERE { }", "braces")
+            , ("SELECT $this WHERE { { SELECT (SUM(?v) AS $this) WHERE { $this ex:p ?v } } }", "$this")
+            , ("SELECT $this (SUM(?o) AS $this) WHERE { $this ex:p ?o } GROUP BY $this", "already in scope")
+            , ("SELECT $this (SUM(?o) AS ?n) (SUM(?o) AS ?n) WHERE { $this ex:p ?o } GROUP BY $this", "already in scope")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . FILTER NOT EXISTS { { SELECT $this ?value WHERE { FILTER NOT EXISTS { FILTER (?value = 1) } } } } }", "correlated subquery under NOT EXISTS")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . FILTER NOT EXISTS { { SELECT $this ?value WHERE { FILTER NOT EXISTS { $this ex:q ?n . FILTER (?n = ?value) } } } } }", "correlated subquery under NOT EXISTS")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . FILTER NOT EXISTS { { SELECT $this ?value WHERE { FILTER (?value = 1) } } } }", "correlated subquery under NOT EXISTS")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . FILTER NOT EXISTS { { SELECT $this ?value WHERE { $this ex:q ?y . FILTER (?y = ?value) } } } }", "correlated subquery under NOT EXISTS")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . FILTER NOT EXISTS { { SELECT $this ?value WHERE { FILTER NOT EXISTS { $this ex:q ?value } } } } }", "correlated subquery under NOT EXISTS")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . FILTER NOT EXISTS { { SELECT $this (SUM(?n) AS ?value) WHERE { $this ex:q ?n } GROUP BY $this } } }", "correlated subquery under NOT EXISTS")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . FILTER NOT EXISTS { { SELECT $this ?value WHERE { $this ex:q ?value } } } }", "correlated subquery under NOT EXISTS")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . FILTER NOT EXISTS { SELECT $this ?value WHERE { $this ex:q ?value } } }", "correlated subquery under NOT EXISTS")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . { SELECT $this (SUM(?n) AS ?value) WHERE { $this ex:q ?n } GROUP BY $this } FILTER (?value > 0) }", "aggregate alias joined with a pattern")
+            , ("SELECT $this ?value WHERE { $this ex:p ?value . { SELECT $this (SUM(?n) AS ?value) WHERE { $this ex:q ?n } GROUP BY $this } }", "aggregate alias joined with a pattern")
+            , ("SELECT $this ?value WHERE { { SELECT $this (SUM(?value) AS ?value) WHERE { $this ex:p ?value } GROUP BY $this } }", "already in scope")
+            , ("SELECT $this (SUM(?o) AS ?o) WHERE { $this ex:p ?o } GROUP BY $this", "already in scope")
+            , ("SELECT $this ?k (SUM(?o) AS ?k) WHERE { $this ex:p ?o . ?o ex:k ?k } GROUP BY $this ?k", "already in scope")
             , (group "$this ex:p ?o FILTER (?o IN (1))", "IN")
             , (group "$this ex:p/ex:q ?o", "property path")
             , (group "$this ^ex:p ?o", "property path")
@@ -204,7 +253,8 @@ spec = describe "refusals" $ do
             , (group "$this ex:p _:x", "blank node")
             , (group "$this ex:p (1 2)", "collection")
             , (group "$shapesGraph ex:p ?o", "$shapesGraph")
-            , ("SELECT DISTINCT $this WHERE { }", "DISTINCT")
+            , ("SELECT REDUCED $this WHERE { }", "REDUCED")
+            , ("SELECT DISTINCT * WHERE { }", "SELECT *")
             , ("SELECT * WHERE { }", "SELECT *")
             , ("SELECT (1 AS ?x) $this WHERE { }", "expression")
             , ("SELECT ?x WHERE { }", "$this")
@@ -212,7 +262,20 @@ spec = describe "refusals" $ do
             , ("SELECT $this ?path WHERE { }", "?path")
             , ("SELECT $this WHERE { } ORDER BY $this", "ORDER BY")
             , ("SELECT $this WHERE { } LIMIT 1", "LIMIT")
-            , ("SELECT $this WHERE { } GROUP BY $this", "GROUP BY")
+            , (aggregate "COUNT(?o)", "COUNT")
+            , (aggregate "AVG(?o)", "AVG")
+            , (aggregate "MIN(?o)", "MIN")
+            , (aggregate "MAX(?o)", "MAX")
+            , (aggregate "SAMPLE(?o)", "SAMPLE")
+            , (aggregate "GROUP_CONCAT(?o)", "GROUP_CONCAT")
+            , (aggregate "SUM(DISTINCT ?o)", "SUM(DISTINCT)")
+            , (aggregate "SUM(?o) + 1", "expression")
+            , ("SELECT $this (SUM(?o) AS ?n) WHERE { $this ex:p ?o } GROUP BY $this HAVING (?n > 1)", "HAVING")
+            , ("SELECT $this WHERE { } GROUP BY ($this)", "GROUP BY expression")
+            , ("SELECT $this WHERE { } GROUP BY STR($this)", "GROUP BY expression")
+            , ("SELECT $this ?o (SUM(?o) AS ?n) WHERE { $this ex:p ?o } GROUP BY $this", "not grouped")
+            , ("SELECT $this (SUM(?o) AS ?n) WHERE { $this ex:p ?o }", "not grouped")
+            , ("SELECT $this ?o WHERE { { SELECT $this ?o (SUM(?o) AS ?n) WHERE { $this ex:p ?o } GROUP BY $this } }", "not grouped")
             , ("SELECT $this FROM <urn:x> WHERE { }", "FROM")
             , ("BASE <urn:x> SELECT $this WHERE { }", "BASE")
             , ("ASK { }", "ASK")
@@ -223,6 +286,24 @@ spec = describe "refusals" $ do
                 refusalFile refusal `shouldBe` Just "shapes.ttl"
                 refusalLine refusal `shouldBe` Just 7
                 mentions name refusal
+
+    describe "a refusal reports the line where the construct starts"
+        $ forM_
+            [ ("a sign", "/", "FILTER (?o /\n 2 > 0) }")
+            , ("a sign", "&&", "FILTER (?o > 1 &&\n ?o < 3) }")
+            , ("a sign", "!", "FILTER (!\n (?o > 1)) }")
+            , ("a word", "IN", "FILTER (?o IN\n (1)) }")
+            , ("a function call", "STR", "FILTER (STR\n (?o) = \"a\") }")
+            , ("a grouping expression", "GROUP BY expression", "} GROUP BY STR\n ($this)")
+            ]
+        $ \(what, name, text) ->
+            it (what <> " " <> Text.unpack name) $ do
+                refusal <-
+                    refusedShape . query $
+                        "SELECT $this WHERE { $this ex:p ?o\n "
+                            <> text
+                -- the select begins on line 7 and the construct on line 8
+                refusalLine refusal `shouldBe` Just 8
 
     describe "prefix declarations" $ do
         let inline declaration =

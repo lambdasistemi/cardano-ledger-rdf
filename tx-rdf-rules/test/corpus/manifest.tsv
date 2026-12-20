@@ -15,3 +15,13 @@ semantics.shacl.ttl	https://example.test/rules/semantics#within-limit	values-fir
 semantics.shacl.ttl	https://example.test/rules/semantics#pattern-term	values-fires.ttl	values-passes.ttl
 semantics.shacl.ttl	https://example.test/rules/semantics#duplicates	values-fires.ttl	values-passes.ttl
 semantics.shacl.ttl	https://example.test/rules/semantics#unvouched	values-fires.ttl	values-passes.ttl
+subset-distinct.shacl.ttl	https://example.test/rules/subset#distinct	subset-distinct-fires.ttl	subset-distinct-passes.ttl
+subset-arithmetic.shacl.ttl	https://example.test/rules/subset#arithmetic	subset-arithmetic-fires.ttl	subset-arithmetic-passes.ttl
+subset-subquery.shacl.ttl	https://example.test/rules/subset#subquery	subset-subquery-fires.ttl	subset-subquery-passes.ttl
+subset-sum.shacl.ttl	https://example.test/rules/subset#sum-groups	subset-sum-fires.ttl	subset-sum-empty.ttl
+subset-sum.shacl.ttl	https://example.test/rules/subset#sum-threshold	subset-sum-fires.ttl	subset-sum-below.ttl
+value-conservation.shacl.ttl	https://example.test/rules/conservation#value-conserved	conservation-fires.ttl	conservation-passes.ttl
+movement-pays-neither.shacl.ttl	https://example.test/rules/movement#pays-neither	vendor-payment.ttl	internal-movement.ttl
+movement-pays-neither-all.shacl.ttl	https://example.test/rules/movement#pays-neither-all	vendor-payment.ttl	internal-movement.ttl
+subset-sum.shacl.ttl	https://example.test/rules/subset#sum-unbound	subset-sum-error.ttl	subset-sum-empty.ttl
+subset-sum.shacl.ttl	https://example.test/rules/subset#sum-difference	subset-sum-fires.ttl	subset-sum-empty.ttl

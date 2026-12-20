@@ -1,0 +1,6 @@
+# Totals 15: under the threshold.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:t3 sub:out sub:o5, sub:o6 .
+sub:o5 sub:key "a" ; sub:amount 5 .
+sub:o6 sub:key "a" ; sub:amount 10 .

@@ -1,0 +1,8 @@
+# Group a totals 12, group b totals 30: two rows, and 42 is over 20.
+# The costs 2, 3 and 10 leave a difference of 27.
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:t1 sub:out sub:o1, sub:o2, sub:o3 .
+sub:o1 sub:key "a" ; sub:amount 5 ; sub:cost 2 .
+sub:o2 sub:key "a" ; sub:amount 7 ; sub:cost 3 .
+sub:o3 sub:key "b" ; sub:amount 30 ; sub:cost 10 .

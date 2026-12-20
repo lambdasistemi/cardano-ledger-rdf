@@ -1,0 +1,100 @@
+# Integer arithmetic in a FILTER comparison: + - * and parentheses, `*`
+# before `+` and `-`, left association, a constant operand, a signed number
+# after an operand (`?a -2 * ?b` is `?a + (-2 * ?b)`), nested brackets, and a type
+# error (a string operand) that makes the filter false.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix sub: <https://example.test/rules/subset#> .
+
+sub:arithmetic
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sub:a ;
+    sh:sparql [
+        sh:message "{$this}: a exceeds b minus c." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:a ?a ; sub:b ?b ; sub:c ?c .
+                FILTER (?a > ?b - ?c)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "{$this}: a plus b times c is d." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:a ?a ; sub:b ?b ; sub:c ?c ; sub:d ?d .
+                FILTER (?a + ?b * ?c = ?d)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "{$this}: a plus b, times c, is e." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:a ?a ; sub:b ?b ; sub:c ?c ; sub:e ?e .
+                FILTER ((?a + ?b) * ?c = ?e)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "{$this}: a minus b minus c is f." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:a ?a ; sub:b ?b ; sub:c ?c ; sub:f ?f .
+                FILTER (?a - ?b - ?c = ?f)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "{$this}: twice a plus one is g." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:a ?a ; sub:g ?g .
+                FILTER (?a * 2 + 1 = ?g)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "{$this}: s plus one is a." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:a ?a ; sub:s ?s .
+                FILTER (?s + 1 = ?a)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "{$this}: a minus 2 times b is h." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:a ?a ; sub:b ?b ; sub:h ?h .
+                FILTER (?a -2 * ?b = ?h)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "{$this}: b minus 1 is i." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:b ?b ; sub:i ?i .
+                FILTER (?b -1 = ?i)
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "{$this}: b minus a, in brackets, exceeds j." ;
+        sh:select """
+            PREFIX sub: <https://example.test/rules/subset#>
+            SELECT $this WHERE {
+                $this sub:a ?a ; sub:b ?b ; sub:j ?j .
+                FILTER (((?b - ?a)) > ?j)
+            }
+        """ ;
+    ] .
