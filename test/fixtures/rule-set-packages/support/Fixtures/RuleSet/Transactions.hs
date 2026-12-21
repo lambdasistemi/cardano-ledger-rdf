@@ -25,6 +25,7 @@ module Fixtures.RuleSet.Transactions (
     byronProducer,
     byronSpender,
     byronCollateralSpender,
+    byronReferencer,
     twoRulesViolated,
     networkComplianceHashHex,
     sundaeOrderScriptHashHex,
@@ -306,6 +307,14 @@ byronProducer =
 -- | A transaction spending the output of 'byronProducer'.
 byronSpender :: ConwayTx
 byronSpender = transaction [firstOutputOf byronProducer] [pay 1 1_500_000]
+
+-- | A transaction reading the output of 'byronProducer' as a reference input.
+byronReferencer :: ConwayTx
+byronReferencer =
+    mkTx . TxBuilder $ do
+        mapM_ spend [stubTxIn 23]
+        mapM_ reference [firstOutputOf byronProducer]
+        mapM_ output [pay 1 1_500_000]
 
 -- | A transaction using the output of 'byronProducer' as collateral.
 byronCollateralSpender :: ConwayTx

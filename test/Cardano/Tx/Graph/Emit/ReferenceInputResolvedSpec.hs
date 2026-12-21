@@ -85,6 +85,7 @@ import Cardano.Tx.Shacl (
 
 import Cardano.Tx.Graph.Emit.PlutusDataFixtures
 import Cardano.Tx.Graph.Emit.PlutusDataStructureSpec (Tree, readTree, treeOf)
+import Fixtures.RuleSet.Transactions (byronProducer, byronReferencer)
 import Fixtures.TxGraph.Helpers (TxBuilder (..), mkTx)
 
 swapDir :: FilePath
@@ -384,6 +385,22 @@ spec = describe "reference-input-resolved" $ do
             shapeOf ix referencedBlock `shouldBe` shapeOf ix spentBlock
             treeBelow ix referencedBlock `shouldBe` treeBelow ix spentBlock
             length (concatMap (resolvedOf ix) (Map.elems (inputsVia "hasInput" ix))) `shouldBe` 1
+
+    describe "a reference input whose output is paid to a Byron address" $ do
+        it "stays unresolved, as it was: emission finishes and the graph reads, with no exception" $ do
+            let byronIn = TxIn (txIdTx byronProducer) (TxIx 0)
+            byronOut <- case toList (byronProducer ^. bodyTxL . outputsTxBodyL) of
+                [out] -> pure out
+                outs -> fail (show (length outs) <> " outputs on the Byron producer")
+            byronTriples <- emittedOver (Map.singleton byronIn byronOut) byronReferencer
+            let byronIx = indexOf byronTriples
+                inputs = Map.elems (inputsVia "hasReferenceInput" byronIx)
+            length inputs `shouldBe` 1
+            forM_ inputs $ \input -> do
+                resolvedOf byronIx input `shouldBe` []
+                predicatesOfNode byronIx input `shouldBe` sort ["fromTxOutRef", "txOutRef", "type"]
+            -- the same graph as when the producer is not supplied
+            emittedOver Map.empty byronReferencer >>= (`shouldBe` byronTriples)
 
     describe "rest-unchanged" $ do
         let withoutReferenced = Map.filterWithKey (\k _ -> k `notElem` refKeys) utxo
