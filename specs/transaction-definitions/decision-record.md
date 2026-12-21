@@ -444,3 +444,51 @@ and exits 1.
 - Per-asset totals across several beneficiaries (this transaction has one;
   the redeemer check compares one intent payment).
 - The contingency policy (all four owners) and the other kinds of wave 1.
+
+## Experiment 3: the contingency disburse under the same package (2026-12-21)
+
+Subject: mainnet transaction
+`18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e`, the
+contingency scope disbursing 205,000 ADA to the network_compliance treasury,
+signed by all four owners. Runner: `experiment-contingency/run.sh`. It uses
+**the same package K, context C and scopes datum as experiment 2**; only the
+graph, the intent and the witness are its own.
+
+Changes to K and C so one package serves both scopes:
+
+- C names each scope's approval rule (`ctx:approval`): `ownerPlusOne` for the
+  four operating scopes, `allOwners` for contingency. K checks the rule C
+  names, and refuses a scope with no rule it knows.
+- K checks a beneficiary's lovelace against the intent when the intent pays
+  ADA (`int:lovelace`).
+- K keeps every treasury asset the intent does not pay whole in the
+  remainder.
+
+Experiment 2 still passes all 28 cases after these changes.
+
+| Case | Expected | Result | Refused by |
+|---|---|---|---|
+| A: the transaction, its witness, its intent | accept | accept | — |
+| C1: three of the four owners sign | refuse | refuse | approval: every owner |
+| C2: the signer intends 200,000 ADA | refuse | refuse | beneficiary: lovelace |
+| C3: the signer intends another payee | refuse | refuse | beneficiary; payment not realised |
+| C4: the intent names network_compliance as the scope | refuse | refuse | permissions account; deployments |
+| C5: the remainder is 1,000 ADA short | refuse | refuse | lovelace conservation |
+| C6: C has no approval rule for the scope | refuse | refuse | approval: no known rule |
+
+Control: a wrong expectation for case A exits 1.
+
+### Findings
+
+26. **One package covers both scopes; the difference lives in C.** The
+    approval rule is a property of the scope, so C states it. K holds the
+    finite set of rules it can check, and refuses any other (fail closed).
+    The rules are still transcribed from the review's reading of the
+    validator.
+27. **The intent may pay ADA or an asset; K checks whichever it names.**
+    This transaction has no USDM. The USDM conservation check holds
+    vacuously, and the check that unpaid assets stay whole is what guards
+    the treasury's other holdings.
+28. **The witness for a second instance was mechanical.** The 21 claims
+    were written by a script from the graph. The role vocabulary of
+    experiment 2 needed no change.

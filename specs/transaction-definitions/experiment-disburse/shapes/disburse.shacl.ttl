@@ -185,6 +185,19 @@ db:roles a sh:NodeShape ;
                 FILTER NOT EXISTS { ?k cardano:hasAsset ?e . ?e cardano:hasIdentifier ?aid . }
             }""" ] ;
     sh:sparql [
+        sh:message "beneficiary {$this}: output {?k} pays {?l} lovelace, the intent pays {?want}." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX db: <https://example.test/disburse#>
+            PREFIX int: <https://example.test/intent#>
+            SELECT $this ?k ?l ?want WHERE {
+                $this wit:role db:beneficiary ; wit:key ?k .
+                ?k cardano:atAddress ?a . ?a cardano:bech32 ?b . ?k cardano:lovelace ?l .
+                ?p int:pays ?x . ?x int:address ?b ; int:lovelace ?want .
+                FILTER (?l != ?want)
+            }""" ] ;
+    sh:sparql [
         sh:message "payerChange {$this}: output {?k} does not pay a feeFunding credential, or carries assets." ;
         sh:select """
             PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
@@ -438,13 +451,36 @@ db:intent a sh:NodeShape ;
             PREFIX ctx: <https://example.test/context#>
             PREFIX int: <https://example.test/intent#>
             SELECT $this WHERE {
-                $this int:scope ?s . ?s ctx:ownerField ?fi .
+                $this int:scope ?s . ?s ctx:approval ctx:ownerPlusOne ; ctx:ownerField ?fi .
                 FILTER NOT EXISTS {
                     ctx:scopes ctx:output ?so . ?so cardano:hasDatum ?sd . ?sd cardano:hasPlutusData ?sp .
                     ?sp cardano:hasField ?sf . ?sf cardano:fieldIndex ?fi ; cardano:fieldValue ?ms .
                     ?ms cardano:constrIndex 0 ; cardano:hasField ?kf . ?kf cardano:fieldValue ?kb . ?kb cardano:bytesHex ?h .
                     ?t cardano:hasRequiredSigner ?r . ?r cardano:bytesHex ?h .
                 }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Intent {$this}: owner in field {?fi} of the scopes datum did not sign, and the scope needs every owner." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX ctx: <https://example.test/context#>
+            PREFIX int: <https://example.test/intent#>
+            SELECT $this ?fi WHERE {
+                $this int:scope ?s . ?s ctx:approval ctx:allOwners .
+                ctx:scopes ctx:output ?so . ?so cardano:hasDatum ?sd . ?sd cardano:hasPlutusData ?sp .
+                ?sp cardano:hasField ?sf . ?sf cardano:fieldIndex ?fi ; cardano:fieldValue ?ms .
+                ?ms cardano:constrIndex 0 ; cardano:hasField ?kf . ?kf cardano:fieldValue ?kb . ?kb cardano:bytesHex ?h .
+                FILTER NOT EXISTS { ?t cardano:hasRequiredSigner ?r . ?r cardano:bytesHex ?h . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Intent {$this}: scope {?s} has no approval rule this package knows; refused." ;
+        sh:select """
+            PREFIX ctx: <https://example.test/context#>
+            PREFIX int: <https://example.test/intent#>
+            SELECT $this ?s WHERE {
+                $this int:scope ?s .
+                FILTER NOT EXISTS { ?s ctx:approval ctx:ownerPlusOne ; ctx:ownerField ?fi . }
+                FILTER NOT EXISTS { ?s ctx:approval ctx:allOwners . }
             }""" ] ;
     sh:sparql [
         sh:message "Intent {$this}: the transaction does not reference the scopes UTxO the context names." ;
@@ -493,7 +529,7 @@ db:intent a sh:NodeShape ;
             PREFIX ctx: <https://example.test/context#>
             PREFIX int: <https://example.test/intent#>
             SELECT $this WHERE {
-                $this int:scope ?s . ?s ctx:ownerField ?fi .
+                $this int:scope ?s . ?s ctx:approval ctx:ownerPlusOne ; ctx:ownerField ?fi .
                 FILTER NOT EXISTS {
                     ctx:scopes ctx:output ?so . ?so cardano:hasDatum ?sd . ?sd cardano:hasPlutusData ?sp .
                     ?sp cardano:hasField ?sf . ?sf cardano:fieldIndex ?fi2 ; cardano:fieldValue ?ms .
@@ -558,6 +594,47 @@ db:intent a sh:NodeShape ;
                     } GROUP BY $this
                 }
                 FILTER (?in - ?ben != ?rem)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Intent {$this}: treasury asset {?aid} that the intent does not pay is not kept whole: in {?in}, remainder {?rem}." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX db: <https://example.test/disburse#>
+            PREFIX int: <https://example.test/intent#>
+            SELECT $this ?aid ?in ?rem WHERE {
+                {
+                    SELECT $this ?aid (SUM(?q) AS ?in) WHERE {
+                        ?c wit:role db:treasurySpend ; wit:of ?t ; wit:key ?k .
+                        ?t cardano:hasInput ?i . ?i cardano:txOutRef ?k ; cardano:resolvedTo ?o .
+                        ?o cardano:hasAsset ?e . ?e cardano:hasIdentifier ?aid ; cardano:quantity ?q .
+                    } GROUP BY $this ?aid
+                }
+                {
+                    SELECT $this ?aid (SUM(?rq) AS ?rem) WHERE {
+                        ?r wit:role db:treasuryRemainder ; wit:key ?ro .
+                        ?ro cardano:hasAsset ?re . ?re cardano:hasIdentifier ?aid ; cardano:quantity ?rq .
+                    } GROUP BY $this ?aid
+                }
+                FILTER NOT EXISTS { $this int:pays ?x . ?x int:asset ?aid . }
+                FILTER (?in != ?rem)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Intent {$this}: treasury asset {?aid} that the intent does not pay is missing from the remainder." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX db: <https://example.test/disburse#>
+            PREFIX int: <https://example.test/intent#>
+            SELECT DISTINCT $this ?aid WHERE {
+                ?c wit:role db:treasurySpend ; wit:of ?t ; wit:key ?k .
+                ?t cardano:hasInput ?i . ?i cardano:txOutRef ?k ; cardano:resolvedTo ?o .
+                ?o cardano:hasAsset ?e . ?e cardano:hasIdentifier ?aid .
+                FILTER NOT EXISTS { $this int:pays ?x . ?x int:asset ?aid . }
+                FILTER NOT EXISTS {
+                    ?r wit:role db:treasuryRemainder ; wit:key ?ro .
+                    ?ro cardano:hasAsset ?re . ?re cardano:hasIdentifier ?aid .
+                }
             }""" ] .
 
 db:intentPresent a sh:NodeShape ;
