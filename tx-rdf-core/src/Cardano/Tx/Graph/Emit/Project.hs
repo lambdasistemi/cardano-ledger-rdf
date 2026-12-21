@@ -916,6 +916,9 @@ terminating in @rdf:nil@. Each asset entry is a
 @cardano:Asset@-typed bnode carrying a @cardano:hasIdentifier@
 link (resolved through the operator-rules lookup so entity
 slugs win when declared) plus a @cardano:quantity@ integer.
+The subject also gets one @cardano:hasAsset@ edge to each of those
+entry nodes (the node the list cell points at), so a rule reaches an
+entry with one triple pattern; the list stays.
 
 The anchor names the multi-asset list head + tail cells + asset
 entries (see 'ValueAnchor'); the @subj@ is the value-bearing
@@ -942,7 +945,7 @@ emitOutputValue lookupTbl va subj (MaryValue (Coin lovelace) ma) = do
                     (PIri (vocabCurie TermHasAssetValue))
                     (OBnode headBnode)
                 )
-            emitAssetList lookupTbl va entries
+            emitAssetList lookupTbl va subj entries
 
 {- | Emit the RDF list cells + per-asset-entry blocks for a
 non-empty multi-asset bundle.
@@ -950,12 +953,13 @@ non-empty multi-asset bundle.
 emitAssetList ::
     LookupTable ->
     ValueAnchor ->
+    Subject ->
     [(PolicyID, AssetName, Integer)] ->
     Emit ()
-emitAssetList lookupTbl va entries =
+emitAssetList lookupTbl va subj entries =
     let total = length entries
      in mapM_
-            (emitAssetListCell lookupTbl va total)
+            (emitAssetListCell lookupTbl va subj total)
             (zip [1 ..] entries)
 
 {- | Emit one (list cell, asset-entry) pair. The list-cell subject
@@ -966,10 +970,11 @@ the last entry.
 emitAssetListCell ::
     LookupTable ->
     ValueAnchor ->
+    Subject ->
     Int ->
     (Int, (PolicyID, AssetName, Integer)) ->
     Emit ()
-emitAssetListCell lookupTbl va total (m, (policy, assetName, qty)) = do
+emitAssetListCell lookupTbl va subj total (m, (policy, assetName, qty)) = do
     let cellSubj
             | m == 1 = SBnode (valueListHead va)
             | otherwise = SBnode (valueListTail va (m - 1))
@@ -979,6 +984,12 @@ emitAssetListCell lookupTbl va total (m, (policy, assetName, qty)) = do
         entryBnode = valueAssetEntry va m
         entrySubj = SBnode entryBnode
     assetIdObj <- introduceAssetClass lookupTbl policy assetName
+    tellTriple
+        ( Triple
+            subj
+            (PIri (vocabCurie TermHasAsset))
+            (OBnode entryBnode)
+        )
     tellTriple
         (Triple cellSubj (PIri "rdf:first") (OBnode entryBnode))
     tellTriple
