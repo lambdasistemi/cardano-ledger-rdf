@@ -268,6 +268,9 @@ cardano:VoterStakePool a rdfs:Class ;
 cardano:Withdrawal a rdfs:Class ;
   rdfs:label "Withdrawal" .
 
+cardano:addressBytesHex a rdf:Property ;
+  rdfs:label "addressBytesHex" .
+
 cardano:addsMember a rdf:Property ;
   rdfs:label "addsMember" .
 

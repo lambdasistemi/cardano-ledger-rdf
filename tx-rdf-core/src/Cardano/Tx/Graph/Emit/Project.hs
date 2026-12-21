@@ -1432,7 +1432,8 @@ data AddrEntry = AddrEntry
     { aeAddr :: !Addr
     , aeNetwork :: !Network
     , aeBnodeBase :: !Text
-    -- ^ Lowercase hex of the serialised address. The address bnode is
+    -- ^ Lowercase hex of the serialised address, the value of
+    -- @cardano:addressBytesHex@. The address bnode is
     -- @\<base\>Addr@; the credential bnodes are
     -- @\<base\>CredPayment@ / @\<base\>CredStake@.
     , aePaymentCred :: !PaymentLeaf
@@ -2316,6 +2317,14 @@ emitAddrEntry
                     addrSubj
                     (PIri (vocabCurie TermBech32))
                     (OStringLit aeBech32)
+                )
+            -- The hex of the whole serialised address, the one the node is
+            -- named from: a rule compares it with a datum field by equality.
+            tellTriple
+                ( Triple
+                    addrSubj
+                    (PIri (vocabCurie TermAddressBytesHex))
+                    (OStringLit aeBnodeBase)
                 )
             emitNetworkLiteral addrSubj aeNetwork
             tellTriple

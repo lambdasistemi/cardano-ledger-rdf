@@ -262,6 +262,13 @@ cardano:bech32 a rdf:Property ;
   dcterms:description "The bech32 string form of an address or hashed identifier." ;
   rdfs:comment "The bech32 string form of an address or hashed identifier." .
 
+cardano:addressBytesHex a rdf:Property ;
+  rdfs:label "addressBytesHex" ;
+  rdfs:domain cardano:Address ;
+  rdfs:range  xsd:string ;
+  dcterms:description "The whole address as the ledger serialises it, as lowercase hex: the header byte (the address type and the network), the payment credential and the stake part. These are the bytes the bech32 form of the address encodes, so the same address has the same literal wherever it appears, and different addresses have different ones, a difference of the stake part or of the network included. A plain string literal like cardano:bytesHex, so a rule compares it by equality with a datum field that holds an address as a byte string." ;
+  rdfs:comment "The whole address as the ledger serialises it, as lowercase hex: the header byte (the address type and the network), the payment credential and the stake part. These are the bytes the bech32 form of the address encodes, so the same address has the same literal wherever it appears, and different addresses have different ones, a difference of the stake part or of the network included. A plain string literal like cardano:bytesHex, so a rule compares it by equality with a datum field that holds an address as a byte string." .
+
 cardano:network a rdf:Property ;
   rdfs:label "network" ;
   rdfs:range  xsd:integer ;
