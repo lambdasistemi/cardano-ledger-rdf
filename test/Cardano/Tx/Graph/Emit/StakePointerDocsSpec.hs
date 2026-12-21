@@ -163,7 +163,7 @@ spec = describe "stake reference docs" $ do
             pointerGraph <- at pointerOnly
             reports without pointerGraph `shouldBe` Right False
             -- the control: the rule as written reports it
-            reports blocks pointerGraph `shouldBe` Right True
+            reports constraints pointerGraph `shouldBe` Right True
 
     describe "vocabulary-declared" $
         it "the comment of cardano:hasStakeCredential no longer says only enterprise addresses lack it: it names the pointer edge" $ do
