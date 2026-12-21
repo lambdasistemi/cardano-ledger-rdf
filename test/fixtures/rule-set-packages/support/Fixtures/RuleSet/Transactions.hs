@@ -33,6 +33,9 @@ module Fixtures.RuleSet.Transactions (
     refundAddressOnAnotherNetwork,
     refundOrder,
     cancelPaying,
+    configurationAmount,
+    configurationOutput,
+    configuredAmountFiles,
 ) where
 
 import Data.Aeson ((.=))
@@ -77,7 +80,7 @@ import PlutusCore.Data qualified as PLC
 import PlutusTx.Builtins.Internal (BuiltinData (..))
 import PlutusTx.IsData.Class (ToData (..))
 
-import Cardano.Tx.Build (collateral, mint, output, spend, spendScript)
+import Cardano.Tx.Build (collateral, mint, output, reference, spend, spendScript)
 import Cardano.Tx.Decode (ConwayTx)
 
 import Cardano.Tx.Graph.Emit.AddressBytesFixtures (Shape (..), addressOf)
@@ -199,6 +202,7 @@ exampleFiles =
         <> attestationAmongAssetsFiles
         <> stakeReferenceFiles
         <> refundAddressFiles
+        <> configuredAmountFiles
 
 minimalFiles :: [ExampleFile]
 minimalFiles =
@@ -851,3 +855,64 @@ refundAddressFiles =
 -- | The spent output of the cancellations, with the input that spends it.
 refundOrder :: (TxIn, TxOut ConwayEra)
 refundOrder = (firstOutputOf orderProducer, orderOutput)
+
+-- ----------------------------------------------------------------
+-- An output pays the amount a reference input's datum configures
+-- ----------------------------------------------------------------
+
+{- | The amount the configuration fixes, in lovelace: field 0 of the inline
+datum of the configuration output.
+-}
+configurationAmount :: Integer
+configurationAmount = 2_500_000
+
+{- | The configuration: an output at the order script whose inline datum is a
+constructor with the amount as its field 0. A transaction reads it as a
+reference input and does not spend it.
+-}
+configurationOutput :: TxOut ConwayEra
+configurationOutput = payOrder 3_000_000 configurationAmount
+
+-- | The transaction that holds the configuration the examples read.
+configurationProducer :: ConwayTx
+configurationProducer = transaction [stubTxIn 91] [configurationOutput]
+
+{- | A transaction that spends one stub input, reads the given outputs of
+producers as reference inputs and spends the given others, and creates the
+outputs.
+-}
+readingConfiguration :: [TxIn] -> [TxIn] -> [TxOut ConwayEra] -> ConwayTx
+readingConfiguration referenced spent outputs = mkTx . TxBuilder $ do
+    mapM_ spend [stubTxIn 92]
+    mapM_ spend spent
+    mapM_ reference referenced
+    mapM_ output outputs
+
+{- | The rule that a transaction pays the amount its configuration fixes: the
+configuration output is a reference input with an inline datum, and the rule
+reads the amount in the datum and compares it, by equality, with the lovelace
+of an output of the transaction. The controls pay one lovelace more or less,
+or spend the configuration instead of reading it.
+-}
+configuredAmountFiles :: [ExampleFile]
+configuredAmountFiles =
+    [ file package "producers/configuration.hex" CborHex configurationProducer
+    , -- satisfying
+      file package "examples/pays-the-configured-amount.hex" CborHex $
+        readingConfiguration [configuration] [] [pay 1 configurationAmount]
+    , file package "examples/pays-the-configured-amount-among-outputs.hex" CborHex $
+        readingConfiguration
+            [configuration]
+            []
+            [pay 1 3_000_000, pay 2 configurationAmount, pay 3 4_000_000]
+    , -- violating: each differs from the first example in one part
+      file package "examples/pays-one-lovelace-more.hex" CborHex $
+        readingConfiguration [configuration] [] [pay 1 (configurationAmount + 1)]
+    , file package "examples/pays-one-lovelace-less.hex" CborHex $
+        readingConfiguration [configuration] [] [pay 1 (configurationAmount - 1)]
+    , file package "examples/spends-the-configuration.hex" CborHex $
+        readingConfiguration [] [configuration] [pay 1 configurationAmount]
+    ]
+  where
+    package = "configured-amount"
+    configuration = firstOutputOf configurationProducer

@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "name": "configured-amount",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": [],
+  "rules": [
+    {
+      "file": "rules/amount-configured.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/pays-one-lovelace-more.hex",
+            "producers": ["producers/configuration.hex"]
+          },
+          {
+            "transaction": "examples/pays-one-lovelace-less.hex",
+            "producers": ["producers/configuration.hex"]
+          },
+          {
+            "transaction": "examples/spends-the-configuration.hex",
+            "producers": ["producers/configuration.hex"]
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/pays-the-configured-amount.hex",
+            "producers": ["producers/configuration.hex"]
+          },
+          {
+            "transaction": "examples/pays-the-configured-amount-among-outputs.hex",
+            "producers": ["producers/configuration.hex"]
+          }
+        ]
+      }
+    }
+  ]
+}

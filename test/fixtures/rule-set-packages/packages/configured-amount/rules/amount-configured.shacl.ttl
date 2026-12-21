@@ -1,0 +1,38 @@
+# A transaction must pay the amount that its configuration fixes. The
+# configuration is an output the transaction reads as a reference input
+# (cardano:hasReferenceInput), not one it spends: its datum is a constructor
+# whose field 0 is the amount in lovelace. The reference input carries its
+# resolved output (cardano:resolvedTo), and the datum of that output is read
+# with plain triple patterns, as the datum of a spent output is. The integer in
+# the datum is compared by equality with the cardano:lovelace of an output of
+# the transaction: an output of one lovelace more or less does not pay it. A
+# transaction with no such pair, including one whose reference inputs carry no
+# datum in the graph, or one that spends the configuration, is reported.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix amc: <https://example.test/rules/configured-amount#> .
+
+amc:amount-configured
+    a sh:NodeShape ;
+    sh:targetClass <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#Transaction> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "{$this} pays no output the amount that the datum of a reference input fixes." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this WHERE {
+                $this a cardano:Transaction .
+                FILTER NOT EXISTS {
+                    $this cardano:hasReferenceInput ?configuration .
+                    ?configuration cardano:resolvedTo ?held .
+                    ?held cardano:hasDatum ?datum .
+                    ?datum cardano:hasPlutusData ?data .
+                    ?data cardano:hasField ?amountField .
+                    ?amountField cardano:fieldIndex 0 ;
+                        cardano:fieldValue ?amountValue .
+                    ?amountValue cardano:integerValue ?amount .
+                    $this cardano:hasOutput ?output .
+                    ?output cardano:lovelace ?amount .
+                }
+            }
+        """ ;
+    ] .
