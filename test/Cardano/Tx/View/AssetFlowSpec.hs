@@ -21,8 +21,11 @@ import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Char8 qualified as BS8
 import Data.ByteString.Short qualified as SBS
+import Data.Foldable (toList)
 import Data.List (nub)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (fromJust)
+import Data.OSet.Strict qualified as OSet
 import Data.Sequence.Strict qualified as StrictSeq
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -66,35 +69,67 @@ import Cardano.Ledger.Address (
  )
 import Cardano.Ledger.Api.Tx (bodyTxL, mkBasicTx)
 import Cardano.Ledger.Api.Tx.Body (
+    certsTxBodyL,
     feeTxBodyL,
     inputsTxBodyL,
     mintTxBodyL,
     mkBasicTxBody,
     outputsTxBodyL,
+    proposalProceduresTxBodyL,
     treasuryDonationTxBodyL,
     withdrawalsTxBodyL,
+ )
+import Cardano.Ledger.Api.Tx.Cert (
+    Delegatee (..),
+    pattern DelegTxCert,
+    pattern RegPoolTxCert,
+    pattern RegTxCert,
+    pattern RetirePoolTxCert,
+    pattern UnRegTxCert,
  )
 import Cardano.Ledger.Api.Tx.Out (TxOut, datumTxOutL, mkBasicTxOut)
 import Cardano.Ledger.BaseTypes (
     CertIx (..),
     Network (..),
+    StrictMaybe (SJust, SNothing),
     TxIx (..),
+    textToUrl,
  )
 import Cardano.Ledger.Coin (Coin (..))
 import Cardano.Ledger.Conway (ConwayEra)
+import Cardano.Ledger.Conway.Governance (
+    Anchor (..),
+    GovAction (InfoAction),
+    ProposalProcedure (..),
+ )
+import Cardano.Ledger.Conway.TxCert (
+    pattern AuthCommitteeHotKeyTxCert,
+    pattern RegDRepTxCert,
+    pattern RegDepositDelegTxCert,
+    pattern RegDepositTxCert,
+    pattern ResignCommitteeColdTxCert,
+    pattern UnRegDRepTxCert,
+    pattern UnRegDepositTxCert,
+    pattern UpdateDRepTxCert,
+ )
+import Cardano.Ledger.Core (TxCert)
 import Cardano.Ledger.Credential (
     Credential (..),
     Ptr (..),
     SlotNo32 (..),
     StakeReference (..),
  )
+import Cardano.Ledger.DRep (DRep (..))
 import Cardano.Ledger.Hashes (
     ADDRHASH,
+    HASH,
     KeyHash (..),
     ScriptHash (..),
     extractHash,
     hashAnnotated,
+    unsafeMakeSafeHash,
  )
+import Cardano.Ledger.Keys (KeyRole (..))
 import Cardano.Ledger.Mary.Value (
     AssetName (..),
     MaryValue (..),
@@ -128,6 +163,7 @@ import Cardano.Tx.Graph.Rules.Load (
  )
 import Cardano.Tx.Graph.Rules.Load.Types (EntityDecl)
 import Fixtures.TxGraph.Helpers (stubRewardAccount, stubTxIn)
+import Fixtures.TxGraph.S25_CertPoolParams qualified as PoolFixture
 
 spec :: Spec
 spec = describe "Cardano.Tx.View — asset-flow projection" $ do
@@ -143,6 +179,7 @@ spec = describe "Cardano.Tx.View — asset-flow projection" $ do
             labelSpec exe
             destinationSpec exe
             donationSpec exe
+            depositSpec exe
             mismatchedDatumSpec exe
 
 ----------------------------------------------------------------------
@@ -429,7 +466,7 @@ donationSpec exe =
                 `shouldNotBe` ada' "output" + ada' "fee" + ada' "donation"
 
         it "contract-says-it: the contract header and the docs list the kinds the view renders, in order" $ do
-            out <- viewWith utxoD txD
+            out <- viewWith utxoD txKinds
             let kinds =
                     nub
                         [ kind
@@ -440,10 +477,12 @@ donationSpec exe =
             kinds
                 `shouldBe` [ "fee"
                            , "donation"
+                           , "deposit"
                            , "input"
                            , "output"
                            , "mint"
                            , "withdrawal"
+                           , "refund"
                            ]
             header <- Text.pack <$> readFile "views/asset-flow.rq"
             docs <- Text.pack <$> readFile "docs/tx-view.md"
@@ -455,12 +494,12 @@ donationSpec exe =
             let header kindList =
                     "# * kind: " <> kindList <> ". Rows come in that order;\n# * tx: x\n"
                 docs cell = "| `kind` | " <> cell <> " |\n| `tx` | 64-hex |\n"
-                right = ["fee", "donation", "input", "output", "mint", "withdrawal"]
-            headerKinds (header "fee, donation, input, output, mint or withdrawal")
+                right = ["fee", "donation", "deposit", "input", "output", "mint", "withdrawal", "refund"]
+            headerKinds (header "fee, donation, deposit, input, output, mint, withdrawal or refund")
                 `shouldBe` right
-            headerKinds (header "fee, donation,\n# input, output, mint or withdrawal")
+            headerKinds (header "fee, donation, deposit,\n# input, output, mint, withdrawal or refund")
                 `shouldBe` right
-            docsKinds (docs "`fee`, `donation`, `input`, `output`, `mint` or `withdrawal`, in that order")
+            docsKinds (docs "`fee`, `donation`, `deposit`, `input`, `output`, `mint`, `withdrawal` or `refund`, in that order")
                 `shouldBe` right
             -- each of these must differ from the right list
             mapM_
@@ -470,12 +509,16 @@ donationSpec exe =
                 , "fee, input, donation, output, mint or withdrawal"
                 , "fee, donation, donation, input, output, mint or withdrawal"
                 , "fee, donation, input, output, mint, withdrawal or burn"
+                , "fee, donation, input, output, mint, withdrawal or refund"
+                , "fee, donation, deposit, input, output, mint or withdrawal"
                 ]
             mapM_
                 (\wrong -> docsKinds (docs wrong) `shouldNotBe` right)
                 [ "`fee`, `donationTotal`, `input`, `output`, `mint` or `withdrawal`"
                 , "`fee`, `input`, `output`, `mint` or `withdrawal`"
                 , "`fee`, `input`, `donation`, `output`, `mint` or `withdrawal`"
+                , "`fee`, `donation`, `input`, `output`, `mint`, `withdrawal` or `refund`"
+                , "`fee`, `donation`, `deposit`, `input`, `output`, `mint` or `withdrawal`"
                 ]
   where
     viewOf = viewWith utxoA
@@ -536,6 +579,18 @@ txD =
         & bodyTxL . treasuryDonationTxBodyL
             .~ Coin (9_000_000 + 1_000_000 + 110 - 3_000_000 - 170_000)
 
+{- | 'txD' that also pays and takes back a deposit: every kind of row the
+view has.
+-}
+txKinds :: ConwayTx
+txKinds =
+    txD
+        & bodyTxL . certsTxBodyL
+            .~ StrictSeq.fromList
+                [ RegDepositTxCert stakeA (Coin 2_000_000)
+                , UnRegDepositTxCert stakeB (Coin 1_500_000)
+                ]
+
 -- | 'utxoA' with the first input resolved too.
 utxoD :: ResolvedUTxO
 utxoD = Map.insert (stubTxIn 1) (txOut aliceAddr 1_000_000 []) utxoA
@@ -552,6 +607,603 @@ rowsD =
         <> map retarget (drop 4 rowsA)
   where
     retarget = Text.replace (Text.pack (txIdOf txA)) (Text.pack (txIdOf txD))
+
+----------------------------------------------------------------------
+-- Deposits and refunds
+----------------------------------------------------------------------
+
+depositSpec :: FilePath -> Spec
+depositSpec exe =
+    describe "deposits paid and refunded" $ do
+        it "deposit-paid-rows: the registration example has one deposit row, rendered like the fee" $ do
+            out <- viewOutput exe registrationUtxo registrationTx
+            lines' out `shouldBe` registrationRows
+
+        it "deposit-paid-rows: every certificate and proposal that pays a deposit has its own row, in body order" $ do
+            out <- viewOutput exe (flowUtxo everyInput) everyPaying
+            lines' out
+                `shouldBe` flowRows
+                    everyPaying
+                    everyInput
+                    everyFlow
+                    everyDeposits
+                    []
+
+        it "deposit-paid-rows: body order holds past nine certificates" $ do
+            let certs = [elevenRegistration i | i <- [0 .. 10]]
+                flow =
+                    flow0
+                        { flowCerts = [c | (c, _, _) <- certs]
+                        }
+                tx = flowTx flow
+            out <- viewOutput exe (flowUtxo 20_000_000) tx
+            lines' out
+                `shouldBe` flowRows
+                    tx
+                    20_000_000
+                    flow
+                    [(r, a) | (_, r, a) <- certs]
+                    []
+
+        it "deposit-paid-rows: in a merged graph a transaction has only its own deposit rows" $ do
+            (entities, overlay) <- loadRules rulesYaml
+            let graph =
+                    serializeLatticeTurtle
+                        "asset-flow"
+                        overlay
+                        [ (Text.pack (txIdOf tx), emitted entities utxo tx)
+                        | (tx, utxo) <-
+                            [ (registrationTx, registrationUtxo)
+                            , (txB, Map.empty)
+                            ]
+                        ]
+                depositsOf tx = do
+                    (code, out, _) <- runView exe graph ["--tx", txIdOf tx]
+                    code `shouldBe` ExitSuccess
+                    pure (filter ("deposit\t" `Text.isPrefixOf`) (lines' out))
+            depositsOf txB >>= (`shouldBe` [])
+            depositsOf registrationTx
+                >>= (`shouldBe` [paidRow registrationTx "deposit" ("RegDeposit", Just 2_000_000)])
+
+        it "deposit-refund-rows: the deregistration example has one refund row on the incoming side" $ do
+            out <- viewOutput exe deregistrationUtxo deregistrationTx
+            lines' out `shouldBe` deregistrationRows
+
+        it "deposit-refund-rows: stake and DRep deregistrations each have a refund row, after the withdrawals" $ do
+            let flow =
+                    flow0
+                        { flowWithdrawn = 60
+                        , flowCerts = [c | (c, _, _) <- refundCerts]
+                        }
+                tx = flowTx flow
+            out <- viewOutput exe (flowUtxo 900_000_000) tx
+            lines' out
+                `shouldBe` flowRows
+                    tx
+                    900_000_000
+                    flow
+                    []
+                    [(r, a) | (_, r, a) <- refundCerts]
+
+        it "deposit-refund-rows: a transaction that pays and refunds has both kinds in their places" $ do
+            let flow =
+                    flow0
+                        { flowWithdrawn = 60
+                        , flowCerts =
+                            [c | (c, _, _) <- paidCerts]
+                                <> [c | (c, _, _) <- refundCerts]
+                        }
+                tx = flowTx flow
+            out <- viewOutput exe (flowUtxo 900_000_000) tx
+            lines' out
+                `shouldBe` flowRows
+                    tx
+                    900_000_000
+                    flow
+                    [(r, a) | (_, r, a) <- paidCerts]
+                    [(r, a) | (_, r, a) <- refundCerts]
+
+        it "balances: the registration example balances from the rendered rows" $ do
+            out <- viewOutput exe registrationUtxo registrationTx
+            flowSides everyKind out `shouldBe` Right (10_000_000, 10_000_000)
+
+        it "balances: the deregistration example balances from the rendered rows" $ do
+            out <- viewOutput exe deregistrationUtxo deregistrationTx
+            flowSides everyKind out `shouldBe` Right (7_000_000, 7_000_000)
+
+        it "balances: without the deposit and refund rows neither example balances (the view before)" $ do
+            let before = flowSides withoutDeposits
+            reg <- viewOutput exe registrationUtxo registrationTx
+            dereg <- viewOutput exe deregistrationUtxo deregistrationTx
+            before reg `shouldBe` Right (10_000_000, 8_000_000)
+            before dereg `shouldBe` Right (5_000_000, 7_000_000)
+
+        it "balances: a transaction with every kind of row balances" $ do
+            let flow = mixFlow
+                tx = flowTx flow
+            out <- viewOutput exe (flowUtxo mixInput) tx
+            flowSides everyKind out
+                `shouldSatisfy` \case
+                    Right (inbound, outbound) ->
+                        inbound == outbound
+                            && inbound > mixInput
+                    Left _ -> False
+            -- every kind is present in this transaction
+            [ kind
+                | line <- lines' out
+                , kind : _ <- [Text.splitOn "\t" line]
+                ]
+                `shouldSatisfy` \kinds ->
+                    all
+                        (`elem` kinds)
+                        [ "fee"
+                        , "donation"
+                        , "deposit"
+                        , "input"
+                        , "output"
+                        , "withdrawal"
+                        , "refund"
+                        ]
+
+        it "amounts-from-the-graph: the amount is the one in the graph, not the one the ledger transaction carries" $ do
+            (entities, overlay) <- loadRules rulesYaml
+            let graph =
+                    replaceInGraph
+                        "cardano:hasDeposit 2000000"
+                        "cardano:hasDeposit 3000000"
+                        (turtle overlay (emitted entities registrationUtxo registrationTx))
+            (code, out, _) <- runView exe graph []
+            code `shouldBe` ExitSuccess
+            [ quantity
+                | line <- lines' out
+                , ["deposit", _, _, _, _, quantity, _, _] <- [Text.splitOn "\t" line]
+                ]
+                `shouldBe` ["3000000"]
+
+        it "amounts-from-the-graph: a deposit the graph does not carry is unknown, and the balance says so" $ do
+            (entities, overlay) <- loadRules rulesYaml
+            let graph =
+                    replaceInGraph
+                        "cardano:hasDeposit 2000000"
+                        "cardano:hasDepositElsewhere 2000000"
+                        (turtle overlay (emitted entities registrationUtxo registrationTx))
+            (code, out, _) <- runView exe graph []
+            code `shouldBe` ExitSuccess
+            filter ("deposit\t" `Text.isPrefixOf`) (lines' out)
+                `shouldBe` [paidRow registrationTx "deposit" ("RegDeposit", Nothing)]
+            flowSides everyKind out
+                `shouldSatisfy` either (Text.isInfixOf "unknown") (const False)
+
+        it "amounts-from-the-graph: a pool registration says the deposit is unknown" $ do
+            let flow = flow0{flowCerts = [c | (c, _, _) <- poolRegistrations]}
+                tx = flowTx flow
+            out <- viewOutput exe (flowUtxo 20_000_000) tx
+            lines' out
+                `shouldBe` flowRows
+                    tx
+                    20_000_000
+                    flow
+                    [("PoolRegistration", Nothing)]
+                    []
+            flowSides everyKind out
+                `shouldSatisfy` either (Text.isInfixOf "unknown") (const False)
+
+        it "amounts-from-the-graph: an older registration and deregistration have rows with unknown amounts" $ do
+            let flow = flow0{flowCerts = legacyCerts}
+                tx = flowTx flow
+            out <- viewOutput exe (flowUtxo 20_000_000) tx
+            lines' out
+                `shouldBe` flowRows
+                    tx
+                    20_000_000
+                    flow
+                    [("LegacyRegistration", Nothing)]
+                    [("LegacyDeregistration", Nothing)]
+            flowSides everyKind out
+                `shouldSatisfy` either (Text.isInfixOf "unknown") (const False)
+
+        it "rest-unchanged: certificates that move no deposit add no row" $ do
+            let flow = flow0{flowCerts = quietCerts}
+                tx = flowTx flow
+            out <- viewOutput exe (flowUtxo 20_000_000) tx
+            lines' out `shouldBe` flowRows tx 20_000_000 flow [] []
+            quietCerts `shouldSatisfy` ((> 5) . length)
+
+        it "docs: the examples in the docs are the rows the view renders" $ do
+            docs <- Text.lines . Text.pack <$> readFile "docs/tx-view.md"
+            reg <- viewOutput exe registrationUtxo registrationTx
+            dereg <- viewOutput exe deregistrationUtxo deregistrationTx
+            let shown = lines' reg <> lines' dereg
+                depositLines =
+                    filter
+                        (\l -> any (`Text.isPrefixOf` l) ["deposit\t", "refund\t"])
+            depositLines shown `shouldSatisfy` ((== 2) . length)
+            -- every rendered row is in the docs, and the docs show no other
+            -- deposit or refund row
+            filter (`notElem` docs) shown `shouldBe` []
+            filter (`notElem` shown) (depositLines docs) `shouldBe` []
+
+        it "docs: the contract and the docs no longer say deposits are not shown" $ do
+            header <- Text.pack <$> readFile "views/asset-flow.rq"
+            docs <- Text.pack <$> readFile "docs/tx-view.md"
+            mapM_
+                ( \(name, text) ->
+                    (name, "not shown" `Text.isInfixOf` text) `shouldBe` (name, False)
+                )
+                [("views/asset-flow.rq" :: String, header), ("docs/tx-view.md", docs)]
+            ( "does not show certificate and proposal deposits"
+                    `Text.isInfixOf` Text.unwords (Text.words docs)
+                )
+                `shouldBe` False
+
+----------------------------------------------------------------------
+-- Deposit fixtures
+----------------------------------------------------------------------
+
+{- | A transaction of one resolved input (stub input 1, alice's), one
+output to bob, and what the fields say. Every amount is a ledger value of
+the transaction or of the operator-supplied UTxO.
+-}
+data Flow = Flow
+    { flowOut :: Integer
+    , flowFee :: Integer
+    , flowDonation :: Integer
+    , flowWithdrawn :: Integer
+    , flowCerts :: [TxCert ConwayEra]
+    , flowProposals :: [Integer]
+    }
+
+flow0 :: Flow
+flow0 = Flow 6_800_000 200_000 0 0 [] []
+
+flowTx :: Flow -> ConwayTx
+flowTx f =
+    mkBasicTx mkBasicTxBody
+        & bodyTxL . inputsTxBodyL .~ Set.singleton (stubTxIn 1)
+        & bodyTxL . outputsTxBodyL
+            .~ StrictSeq.singleton (txOut bobAddr (flowOut f) [])
+        & bodyTxL . feeTxBodyL .~ Coin (flowFee f)
+        & bodyTxL . treasuryDonationTxBodyL .~ Coin (flowDonation f)
+        & bodyTxL . withdrawalsTxBodyL
+            .~ Withdrawals
+                ( Map.fromList
+                    [ (aliceRewardAccount, Coin (flowWithdrawn f))
+                    | flowWithdrawn f > 0
+                    ]
+                )
+        & bodyTxL . certsTxBodyL .~ StrictSeq.fromList (flowCerts f)
+        & bodyTxL . proposalProceduresTxBodyL
+            .~ OSet.fromFoldable
+                [proposalOf n | n <- flowProposals f]
+
+-- | The operator resolves the one input to this many lovelace.
+flowUtxo :: Integer -> ResolvedUTxO
+flowUtxo lovelace =
+    Map.singleton (stubTxIn 1) (txOut aliceAddr lovelace [])
+
+{- | The rows of a 'Flow' transaction: the fee, the donation when there is
+one, the deposits, the input, the output, the withdrawal when there is
+one, the refunds.
+-}
+flowRows ::
+    ConwayTx ->
+    Integer ->
+    Flow ->
+    [(Text, Maybe Integer)] ->
+    [(Text, Maybe Integer)] ->
+    [Text]
+flowRows tx inputAda f deposits refunds =
+    [feeRow tx (flowFee f)]
+        <> [ row tx ["donation", "-", "ada", "-", showText (flowDonation f), "-"]
+           | flowDonation f > 0
+           ]
+        <> map (paidRow tx "deposit") deposits
+        <> [ inputRow tx (stubTxIn 1) "ada" "-" inputAda
+           , row
+                tx
+                [ "output"
+                , "0"
+                , "ada"
+                , "-"
+                , showText (flowOut f)
+                , address bobAddr
+                ]
+           ]
+        <> [ row
+            tx
+            [ "withdrawal"
+            , rewardAccount aliceRewardAccount
+            , "ada"
+            , "-"
+            , showText (flowWithdrawn f)
+            , "alice"
+            ]
+           | flowWithdrawn f > 0
+           ]
+        <> map (paidRow tx "refund") refunds
+
+{- | A deposit or refund row: rendered like the fee, naming what it is
+for in the @ref@ column.
+-}
+paidRow :: ConwayTx -> Text -> (Text, Maybe Integer) -> Text
+paidRow tx kind (what, amount') =
+    row
+        tx
+        [ kind
+        , what
+        , "ada"
+        , "-"
+        , maybe "<unknown>" showText amount'
+        , "-"
+        ]
+
+{- | The issue's example: 10 000 000 in; 6 800 000 out, 200 000 fee,
+1 000 000 donation, 2 000 000 deposit.
+-}
+registrationTx :: ConwayTx
+registrationTx =
+    flowTx
+        flow0
+            { flowDonation = 1_000_000
+            , flowCerts = [RegDepositTxCert stakeA (Coin 2_000_000)]
+            }
+
+registrationUtxo :: ResolvedUTxO
+registrationUtxo = flowUtxo 10_000_000
+
+registrationRows :: [Text]
+registrationRows =
+    flowRows
+        registrationTx
+        10_000_000
+        flow0{flowDonation = 1_000_000}
+        [("RegDeposit", Just 2_000_000)]
+        []
+
+{- | A deregistration: 5 000 000 in and the 2 000 000 refund pay for
+6 800 000 out and 200 000 fee.
+-}
+deregistrationTx :: ConwayTx
+deregistrationTx =
+    flowTx flow0{flowCerts = [UnRegDepositTxCert stakeA (Coin 2_000_000)]}
+
+deregistrationUtxo :: ResolvedUTxO
+deregistrationUtxo = flowUtxo 5_000_000
+
+deregistrationRows :: [Text]
+deregistrationRows =
+    flowRows
+        deregistrationTx
+        5_000_000
+        flow0
+        []
+        [("UnRegDeposit", Just 2_000_000)]
+
+-- | Certificates that pay a deposit, with what the row names and its amount.
+paidCerts :: [(TxCert ConwayEra, Text, Maybe Integer)]
+paidCerts =
+    [
+        ( RegDepositTxCert stakeA (Coin 2_100_000)
+        , "RegDeposit"
+        , Just 2_100_000
+        )
+    ,
+        ( RegDepositDelegTxCert
+            stakeB
+            (DelegStake poolKey)
+            (Coin 2_200_000)
+        , "StakeRegDeleg"
+        , Just 2_200_000
+        )
+    ,
+        ( RegDepositDelegTxCert
+            stakeB
+            (DelegVote (DRepKeyHash drepKey))
+            (Coin 2_300_000)
+        , "VoteRegDeleg"
+        , Just 2_300_000
+        )
+    ,
+        ( RegDepositDelegTxCert
+            stakeB
+            (DelegStakeVote poolKey (DRepKeyHash drepKey))
+            (Coin 2_400_000)
+        , "StakeVoteRegDeleg"
+        , Just 2_400_000
+        )
+    ,
+        ( RegDRepTxCert drepCred (Coin 501_000_000) (SJust anchor)
+        , "RegDRep"
+        , Just 501_000_000
+        )
+    ]
+
+-- | The pool registrations of the pool fixture: the graph carries no deposit.
+poolRegistrations :: [(TxCert ConwayEra, Text, Maybe Integer)]
+poolRegistrations =
+    [ (cert, "PoolRegistration", Nothing)
+    | cert@(RegPoolTxCert _) <-
+        toList (PoolFixture.tx ^. bodyTxL . certsTxBodyL)
+    ]
+
+-- | Certificates that take a deposit back.
+refundCerts :: [(TxCert ConwayEra, Text, Maybe Integer)]
+refundCerts =
+    [
+        ( UnRegDepositTxCert stakeA (Coin 2_100_000)
+        , "UnRegDeposit"
+        , Just 2_100_000
+        )
+    ,
+        ( UnRegDRepTxCert drepCred (Coin 501_000_000)
+        , "UnRegDRep"
+        , Just 501_000_000
+        )
+    ]
+
+-- | The older certificate forms, with no deposit field.
+legacyCerts :: [TxCert ConwayEra]
+legacyCerts = [RegTxCert stakeA, UnRegTxCert stakeB]
+
+-- | Certificates that move no deposit, typed and opaque alike.
+quietCerts :: [TxCert ConwayEra]
+quietCerts =
+    [ DelegTxCert stakeA (DelegStake poolKey)
+    , DelegTxCert stakeA (DelegVote (DRepKeyHash drepKey))
+    , DelegTxCert stakeA (DelegVote DRepAlwaysAbstain)
+    , UpdateDRepTxCert drepCred (SJust anchor)
+    , AuthCommitteeHotKeyTxCert coldCred hotCred
+    , ResignCommitteeColdTxCert coldCred SNothing
+    ]
+        <> [ cert
+           | cert@(RetirePoolTxCert _ _) <-
+                toList (PoolFixture.tx ^. bodyTxL . certsTxBodyL)
+           ]
+
+-- | The n-th of eleven registrations, each with its own amount.
+elevenRegistration :: Int -> (TxCert ConwayEra, Text, Maybe Integer)
+elevenRegistration i =
+    ( RegDepositTxCert
+        (KeyHashObj (KeyHash (hash28 ("0123456789a" !! i))))
+        (Coin amount')
+    , "RegDeposit"
+    , Just amount'
+    )
+  where
+    amount' = 3_000_001 + fromIntegral i
+
+-- | Every paying certificate and two proposals.
+everyPaying :: ConwayTx
+everyPaying = flowTx everyFlow
+
+everyFlow :: Flow
+everyFlow =
+    flow0
+        { flowCerts =
+            [c | (c, _, _) <- paidCerts <> poolRegistrations]
+        , flowProposals = [1_000_000_000, 1_100_000_000]
+        }
+
+everyInput :: Integer
+everyInput = 9_000_000_000_000
+
+everyDeposits :: [(Text, Maybe Integer)]
+everyDeposits =
+    [(r, a) | (_, r, a) <- paidCerts <> poolRegistrations]
+        <> [("Proposal", Just 1_000_000_000), ("Proposal", Just 1_100_000_000)]
+
+{- | A transaction with a fee, a donation, a withdrawal, deposits and
+refunds, whose input is just what it needs.
+-}
+mixFlow :: Flow
+mixFlow =
+    flow0
+        { flowDonation = 1_000_000
+        , flowWithdrawn = 60
+        , flowCerts =
+            [c | (c, _, _) <- paidCerts] <> [c | (c, _, _) <- refundCerts]
+        , flowProposals = [1_000_000_000]
+        }
+
+-- | The input that balances 'mixFlow', from its ledger values.
+mixInput :: Integer
+mixInput =
+    flowOut f
+        + flowFee f
+        + flowDonation f
+        + sum [a | (_, _, Just a) <- paidCerts]
+        + sum (flowProposals f)
+        - sum [a | (_, _, Just a) <- refundCerts]
+        - flowWithdrawn f
+  where
+    f = mixFlow
+
+stakeA, stakeB :: Credential Staking
+stakeA = KeyHashObj (KeyHash (hash28 '1'))
+stakeB = KeyHashObj (KeyHash (hash28 '6'))
+
+poolKey :: KeyHash StakePool
+poolKey = KeyHash (hash28 '2')
+
+drepKey :: KeyHash DRepRole
+drepKey = KeyHash (hash28 '3')
+
+drepCred :: Credential DRepRole
+drepCred = KeyHashObj (KeyHash (hash28 '4'))
+
+coldCred :: Credential ColdCommitteeRole
+coldCred = KeyHashObj (KeyHash (hash28 '5'))
+
+hotCred :: Credential HotCommitteeRole
+hotCred = KeyHashObj (KeyHash (hash28 '7'))
+
+hash28 :: Char -> Hash ADDRHASH a
+hash28 c = fromJust (hashFromStringAsHex (replicate 56 c))
+
+anchor :: Anchor
+anchor =
+    Anchor
+        (fromJust (textToUrl 128 "https://example.invalid/anchor"))
+        (unsafeMakeSafeHash (hash32 'b'))
+
+proposalOf :: Integer -> ProposalProcedure ConwayEra
+proposalOf lovelace =
+    ProposalProcedure (Coin lovelace) aliceRewardAccount InfoAction anchor
+
+----------------------------------------------------------------------
+-- The balance, from the rendered rows
+----------------------------------------------------------------------
+
+-- | The kinds of row each side counts.
+everyKind, withoutDeposits :: ([Text], [Text])
+everyKind =
+    ( ["input", "refund", "withdrawal"]
+    , ["output", "fee", "donation", "deposit"]
+    )
+withoutDeposits =
+    (["input", "withdrawal"], ["output", "fee", "donation"])
+
+{- | Both sides of the balance in lovelace, read from the rendered rows
+alone: @(incoming, outgoing)@. A row whose amount is not a number says
+why there is no balance.
+-}
+flowSides :: ([Text], [Text]) -> ByteString -> Either Text (Integer, Integer)
+flowSides (incoming, outgoing) out = do
+    amounts <- traverse amountOf adaRows
+    pure
+        ( sum [a | (k, a) <- amounts, k `elem` incoming]
+        , sum [a | (k, a) <- amounts, k `elem` outgoing]
+        )
+  where
+    adaRows =
+        [ (kind, quantity)
+        | line <- lines' out
+        , [kind, _, _, asset, _, quantity, _, _] <- [Text.splitOn "\t" line]
+        , asset == "ada" || quantity `elem` ["<unknown>", "<unresolved>"]
+        ]
+    amountOf (kind, quantity)
+        | quantity `elem` ["<unknown>", "<unresolved>"] =
+            Left ("the amount of a " <> kind <> " row is " <> Text.drop 1 (Text.dropEnd 1 quantity))
+        | otherwise = Right (kind, read (Text.unpack quantity))
+
+{- | Replace text in a rendered graph, so the graph says what the ledger
+transaction does not.
+-}
+replaceInGraph :: Text -> Text -> ByteString -> ByteString
+replaceInGraph from to =
+    TextEncoding.encodeUtf8
+        . Text.replace from to
+        . TextEncoding.decodeUtf8
+
+-- | The view of one transaction, with the rules of the tests.
+viewOutput :: FilePath -> ResolvedUTxO -> ConwayTx -> IO ByteString
+viewOutput exe utxo tx = do
+    (entities, overlay) <- loadRules rulesYaml
+    (code, out, err) <-
+        runView exe (turtle overlay (emitted entities utxo tx)) []
+    err `shouldBe` BS.empty
+    code `shouldBe` ExitSuccess
+    pure out
 
 ----------------------------------------------------------------------
 -- Destinations
@@ -1000,3 +1652,6 @@ emittedWith blueprints utxo tx =
     case emit tx utxo [] blueprints of
         Right g -> g
         Left err -> error ("emit: " <> show err)
+
+hash32 :: Char -> Hash HASH a
+hash32 c = fromJust (hashFromStringAsHex (replicate 64 c))
