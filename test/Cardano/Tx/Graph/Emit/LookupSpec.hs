@@ -156,6 +156,7 @@ aliceEnt =
         , entityRole = Nothing
         , entityPaidVia = Nothing
         , entitySourceFile = "<in-memory>"
+        , entityLiterals = []
         }
 
 bobEnt :: EntityDecl
@@ -179,6 +180,7 @@ bobEnt =
         , entityRole = Nothing
         , entityPaidVia = Nothing
         , entitySourceFile = "<in-memory>"
+        , entityLiterals = []
         }
 
 aliceHex :: Text.Text
@@ -211,6 +213,7 @@ mkScriptEntity slug hex =
         , entityRole = Nothing
         , entityPaidVia = Nothing
         , entitySourceFile = "<in-memory>"
+        , entityLiterals = []
         }
 
 ----------------------------------------------------------------------

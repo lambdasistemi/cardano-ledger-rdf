@@ -84,6 +84,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesTurtleText (T006)" $ do
                         , entityRole = Nothing
                         , entityPaidVia = Nothing
                         , entitySourceFile = inMemoryFile
+                        , entityLiterals = []
                         }
                     ]
 
@@ -121,6 +122,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesTurtleText (T006)" $ do
                         Nothing
                         Nothing
                         inMemoryFile
+                        []
                     , EntityDecl
                         "beta"
                         "beta"
@@ -132,6 +134,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesTurtleText (T006)" $ do
                         Nothing
                         Nothing
                         inMemoryFile
+                        []
                     ]
 
         it "ignores comments and accepts owl:imports triples without failing" $ do
@@ -167,10 +170,11 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesTurtleText (T006)" $ do
                         Nothing
                         Nothing
                         inMemoryFile
+                        []
                     ]
 
     describe "out-of-scope constructs are rejected (research R1)" $ do
-        it "rejects language tags on string literals" $ do
+        it "refuses a label that is a language tagged string" $ do
             let ttl =
                     "@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .\n\
                     \@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .\n\
@@ -181,7 +185,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesTurtleText (T006)" $ do
             parseRulesTurtleText (TextEncoding.encodeUtf8 ttl)
                 `shouldSatisfy` isParserError
 
-        it "rejects datatype suffixes on string literals" $ do
+        it "refuses a label that is a typed literal" $ do
             let ttl =
                     "@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .\n\
                     \@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .\n\

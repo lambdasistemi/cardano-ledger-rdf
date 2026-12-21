@@ -693,6 +693,7 @@ parseEntity ctx imports ln = \case
                 , entityRole = mRole
                 , entityPaidVia = mPaidVia
                 , entitySourceFile = ctxFile ctx
+                , entityLiterals = []
                 }
     other ->
         Left $

@@ -35,6 +35,8 @@ module Cardano.Tx.Graph.Rules.Load (
     -- * Parsed entities
     EntityDecl (..),
     EntityIdentifier (..),
+    EntityLiteral (..),
+    LiteralForm (..),
     LeafType (..),
     Attestation (..),
 
@@ -59,7 +61,9 @@ import Cardano.Tx.Graph.Rules.Load.Types (
     Attestation (..),
     EntityDecl (..),
     EntityIdentifier (..),
+    EntityLiteral (..),
     LeafType (..),
+    LiteralForm (..),
     RulesLoadError (..),
     RulesLoadWarning (..),
  )

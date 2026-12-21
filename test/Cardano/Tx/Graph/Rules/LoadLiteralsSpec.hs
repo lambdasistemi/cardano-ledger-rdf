@@ -57,6 +57,7 @@ import Cardano.Tx.Build (output, spend)
 import Cardano.Tx.Decode (ConwayTx, decodeBech32Address)
 import Cardano.Tx.Graph.Emit (EmitFormat (..), emit, serialize)
 import Cardano.Tx.Graph.Rules.Load (
+    RulesLoadError (..),
     RulesLoadResult (..),
     loadRulesFile,
  )
@@ -360,6 +361,22 @@ spec = describe "overlay-literals" $ do
             (declared, written) <- declaredAndWritten "rules.ttl" document
             Map.lookup "alice" written `shouldBe` Just Set.empty
             Map.lookup "bob" written `shouldBe` Map.lookup "bob" declared
+
+        it "a prefix the document does not declare is refused naming it, not dropped"
+            $ forM_
+                [ ("ex2", "  ex2:note \"x\" ;")
+                , ("ex3", "  ex:note \"x\"^^ex3:kind ;")
+                ]
+            $ \(missing, line) ->
+                withSystemTempDirectory "overlay-literals" $ \dir -> do
+                    let path = dir </> "rules.ttl"
+                    BS.writeFile path . TextEncoding.encodeUtf8 $
+                        Text.concat [prefixes, entity "alice" [line] 'a']
+                    loadRulesFile path >>= \case
+                        Left (ParserError file _ message) -> do
+                            file `shouldBe` path
+                            message `shouldSatisfy` Text.isInfixOf (missing <> ":")
+                        _ -> expectationFailure "the document was accepted"
 
     describe "rest-unchanged" $ do
         it "the literal is the only statement the payer's address adds to the overlay of the burn" $ do

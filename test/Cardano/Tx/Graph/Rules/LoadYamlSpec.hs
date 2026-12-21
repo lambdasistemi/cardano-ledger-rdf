@@ -101,6 +101,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesYamlText (T002)" $ do
                         , entityRole = Nothing
                         , entityPaidVia = Nothing
                         , entitySourceFile = inMemoryFile
+                        , entityLiterals = []
                         }
                     ]
 
@@ -123,6 +124,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesYamlText (T002)" $ do
                         , entityRole = Nothing
                         , entityPaidVia = Nothing
                         , entitySourceFile = inMemoryFile
+                        , entityLiterals = []
                         }
                     ]
 
@@ -146,6 +148,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesYamlText (T002)" $ do
                         , entityRole = Nothing
                         , entityPaidVia = Nothing
                         , entitySourceFile = inMemoryFile
+                        , entityLiterals = []
                         }
                     ]
 
@@ -175,6 +178,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesYamlText (T002)" $ do
                         , entityRole = Nothing
                         , entityPaidVia = Nothing
                         , entitySourceFile = inMemoryFile
+                        , entityLiterals = []
                         }
                     ]
 
@@ -198,6 +202,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesYamlText (T002)" $ do
                         , entityRole = Nothing
                         , entityPaidVia = Nothing
                         , entitySourceFile = inMemoryFile
+                        , entityLiterals = []
                         }
                     ]
 
@@ -221,6 +226,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesYamlText (T002)" $ do
                         , entityRole = Nothing
                         , entityPaidVia = Nothing
                         , entitySourceFile = inMemoryFile
+                        , entityLiterals = []
                         }
                     ]
 
@@ -244,6 +250,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesYamlText (T002)" $ do
                         Nothing
                         Nothing
                         inMemoryFile
+                        []
                     , EntityDecl
                         "beta"
                         "beta"
@@ -255,6 +262,7 @@ spec = describe "Cardano.Tx.Graph.Rules.Load.parseRulesYamlText (T002)" $ do
                         Nothing
                         Nothing
                         inMemoryFile
+                        []
                     ]
 
         it "accepts an overlay-only entity (paid-via, no identifier) — #105" $ do
@@ -818,6 +826,7 @@ decomposeAddrShouldBe addr expected = do
                 Nothing
                 Nothing
                 inMemoryFile
+                []
             ]
 
 encodeMainnetAddr :: Addr -> Text
