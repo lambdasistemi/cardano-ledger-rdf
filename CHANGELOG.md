@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## [0.6.4.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.3.0...v0.6.4.0) (2026-12-21)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.4.0
+* tx-rdf-core 0.5.5.0
+* tx-rdf-rules 0.5.1.0
+
+### Features
+
+* **tx-rdf-core:** asset class nodes carry their policy and asset name ([7bdb856](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/7bdb856cbeffde3b435e82d70d9310abb0d2c9df))
+* **tx-rdf-core:** an output's assets as one triple per asset ([a67b331](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/a67b33140aac381dbea3ad36d692dcad1a59abf5))
+* **tx-rdf-core:** an output's assets as one triple per asset ([6419e18](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/6419e188656edc063a158980a05441fb6d21572d))
+
 ## [0.6.3.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.2.0...v0.6.3.0) (2026-12-20)
 
 ### Packages
