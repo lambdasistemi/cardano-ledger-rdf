@@ -31,6 +31,18 @@ address as `cardano:bech32`. A rule matches the payer by that address. Today
 - **docs** — the overlay documentation says that a Turtle entity keeps its
   literal properties, and shows the payer example.
 
+## Decisions
+
+- Turtle prefixed names resolve with the binding in force where they are written.
+- Identifier fields (`bytesHex`, `leafType`) and `rdfs:label` are recognised by
+  their resolved IRI, whatever the spelling. A conflicting identifier field of
+  any literal form is refused, as are an empty language tag and a plain label
+  mixed with a tagged one.
+- A predicate whose local part cannot be written as a prefixed name is emitted
+  as a full IRI.
+- The documented payer pattern joins a transaction output's address to the
+  payer through the equal `cardano:bech32`.
+
 ## Out of scope
 
 Naming raw asset-name bytes in the YAML form. Changing cardano-keri.

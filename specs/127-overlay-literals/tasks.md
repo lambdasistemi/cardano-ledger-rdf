@@ -1,6 +1,6 @@
 # Tasks — 127
 
-- [ ] literal-kept
-- [ ] rule-reads-it
-- [ ] rest-unchanged
-- [ ] docs
+- [x] literal-kept
+- [x] rule-reads-it
+- [x] rest-unchanged
+- [x] docs
