@@ -24,8 +24,9 @@ whose datum holds an amount, which is the value the rule must compare. The
 configuration is invented for the rule: an output at the order script of the
 fixture packages (`orderScriptHashHex`) whose inline datum is a constructor with
 field 0 the amount, 2 500 000 lovelace (`configurationAmount`). Every example
-spends one stub input (`stubTxIn 92`) and reads the configuration, output 0 of
-`producers/configuration.hex`, as a reference input.
+spends one stub input (`stubTxIn 92`). All but `spends-the-configuration` read the
+configuration, output 0 of `producers/configuration.hex`, as a reference input; that
+one spends it instead.
 
 ## The examples
 

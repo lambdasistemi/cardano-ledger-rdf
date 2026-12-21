@@ -326,8 +326,11 @@ spec = describe "reference-input-resolved" $ do
             forM_ (Map.elems (inputsVia "hasReferenceInput" bareIx)) $ \input ->
                 predicatesOfNode bareIx input `shouldBe` sort ["fromTxOutRef", "txOutRef", "type"]
         it "with some outputs supplied, the others stay as they are while the supplied ones resolve" $ do
+            bare <- emittedOver Map.empty tx
             let supplied = Set.fromList (take 2 refKeys)
                 partial = Map.filterWithKey (\k _ -> k `Set.notMember` Set.fromList refKeys || k `Set.member` supplied) utxo
+                bareIx = indexOf bare
+                bareInputs = inputsVia "hasReferenceInput" bareIx
             partialTriples <- emittedOver partial tx
             let partialIx = indexOf partialTriples
                 byKey = inputsVia "hasReferenceInput" partialIx
@@ -337,7 +340,11 @@ spec = describe "reference-input-resolved" $ do
                     then length (resolvedOf partialIx input) `shouldBe` 1
                     else do
                         resolvedOf partialIx input `shouldBe` []
-                        predicatesOfNode partialIx input `shouldBe` sort ["fromTxOutRef", "txOutRef", "type"]
+                        -- all the triples of the input and of its output reference, type included,
+                        -- are those of the emission with nothing supplied
+                        objectsOf partialIx input rdfType `shouldBe` [cardano "Input"]
+                        aboutInput partialIx input `shouldBe` aboutInput bareIx (bareInputs Map.! keyOf key)
+                        Set.size (aboutInput partialIx input) `shouldBe` 6
 
     describe "spent-and-referenced" $ do
         it "an output both spent and referenced in one transaction emits two output blocks, each whole" $ do
@@ -367,6 +374,15 @@ spec = describe "reference-input-resolved" $ do
             bothTriples <- emittedOver utxo spending
             let ix = indexOf bothTriples
             length (concatMap (resolvedOf ix) (Map.elems (inputsVia "hasReferenceInput" ix))) `shouldBe` 4
+            -- the output spent and referenced has two blocks of one shape
+            let blockOf position = case Map.lookup (keyOf registry) (inputsVia position ix) of
+                    Just input | [block] <- resolvedOf ix input -> pure block
+                    _ -> fail ("no block of " <> show position)
+            spentBlock <- blockOf "hasInput"
+            referencedBlock <- blockOf "hasReferenceInput"
+            spentBlock `shouldSatisfy` (/= referencedBlock)
+            shapeOf ix referencedBlock `shouldBe` shapeOf ix spentBlock
+            treeBelow ix referencedBlock `shouldBe` treeBelow ix spentBlock
             length (concatMap (resolvedOf ix) (Map.elems (inputsVia "hasInput" ix))) `shouldBe` 1
 
     describe "rest-unchanged" $ do
@@ -375,11 +391,16 @@ spec = describe "reference-input-resolved" $ do
             without <- emittedOver withoutReferenced tx
             let new = Set.fromList triples `Set.difference` Set.fromList without
                 lost = Set.fromList without `Set.difference` Set.fromList triples
-                roots = [o | Triple s p o <- Set.toList new, p == cardano "resolvedTo", s `elem` Map.elems referenced]
+                referenceInputs = Map.elems referenced
+                isEdgeOfReferenceInput (Triple s p _) = p == cardano "resolvedTo" && s `elem` referenceInputs
+                roots = [o | t@(Triple _ _ o) <- Set.toList new, isEdgeOfReferenceInput t]
                 inside = reach index roots
             Set.toList lost `shouldBe` []
             length roots `shouldBe` 4
-            [t | t@(Triple s p _) <- Set.toList new, s `Set.notMember` inside, p /= cardano "resolvedTo"]
+            -- no other subject gains a resolvedTo, and nothing else is new outside the blocks
+            [t | t@(Triple _ p _) <- Set.toList new, p == cardano "resolvedTo", not (isEdgeOfReferenceInput t)]
+                `shouldBe` []
+            [t | t@(Triple s _ _) <- Set.toList new, s `Set.notMember` inside, not (isEdgeOfReferenceInput t)]
                 `shouldBe` []
         it "a transaction that references nothing resolved has no resolvedTo under a reference input" $ do
             bare <- emittedOver Map.empty tx
@@ -389,9 +410,46 @@ spec = describe "reference-input-resolved" $ do
         it "no node is shared between a reference input's output block and any spent input's, or any output's" $ do
             let refRoots = concatMap (resolvedOf index) (Map.elems referenced)
                 spentRoots = concatMap (resolvedOf index) (Map.elems (inputsVia "hasInput" index))
+                outputRoots = [o | Triple _ p o <- triples, p == cardano "hasOutput"]
+                -- the nodes below a block, but not the address nodes: the same address is one node
+                below blocks = Set.filter isBlank (reachAvoiding (isAddress index) index blocks)
+                isBlank n = case n of Blank _ -> True; _ -> False
             length (Set.fromList refRoots) `shouldBe` 4
-            Set.fromList refRoots `Set.intersection` Set.fromList spentRoots `shouldBe` Set.empty
+            length outputRoots `shouldBe` length (tx ^. bodyTxL . outputsTxBodyL)
+            Set.fromList refRoots `Set.intersection` Set.fromList (spentRoots <> outputRoots) `shouldBe` Set.empty
+            -- and none of what hangs off them (datum nodes, value cells, data trees) is shared
+            below refRoots `Set.intersection` below (spentRoots <> outputRoots) `shouldBe` Set.empty
+            Set.size (below refRoots) `shouldSatisfy` (> 10)
   where
     noInline out = case out ^. datumTxOutL of
         Datum _ -> False
         _ -> True
+
+{- | Every triple of an input and of the output reference it points at, the
+type of each included.
+-}
+aboutInput :: Index -> Term -> Set.Set Triple
+aboutInput index input =
+    Set.fromList
+        [ Triple s p o
+        | s <- input : objectsOf index input (cardano "fromTxOutRef")
+        , (p, o) <- Map.findWithDefault [] s index
+        ]
+
+{- | The nodes reachable from the given ones along any edge, without going
+into a node the predicate holds of.
+-}
+reachAvoiding :: (Term -> Bool) -> Index -> [Term] -> Set.Set Term
+reachAvoiding stop index = go Set.empty
+  where
+    go seen [] = seen
+    go seen (n : rest)
+        | n `Set.member` seen || stop n = go seen rest
+        | otherwise =
+            go
+                (Set.insert n seen)
+                ([o | (_, o) <- Map.findWithDefault [] n index] <> rest)
+
+-- | Whether a node is an address node.
+isAddress :: Index -> Term -> Bool
+isAddress index n = objectsOf index n rdfType == [cardano "Address"]
