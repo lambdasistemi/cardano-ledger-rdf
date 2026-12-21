@@ -501,25 +501,22 @@ donationSpec exe =
                 `shouldBe` right
             docsKinds (docs "`fee`, `donation`, `deposit`, `input`, `output`, `mint`, `withdrawal` or `refund`, in that order")
                 `shouldBe` right
-            -- each of these must differ from the right list
+            -- every list that differs from the right one by one named fault
+            -- must be read as different: a renamed, a missing, a repeated or
+            -- a swapped kind, and an extra one
+            let wrongs = faults right
+            length wrongs `shouldSatisfy` (> 3 * length right)
             mapM_
-                (\wrong -> headerKinds (header wrong) `shouldNotBe` right)
-                [ "fee, donationTotal, input, output, mint or withdrawal"
-                , "fee, input, output, mint or withdrawal"
-                , "fee, input, donation, output, mint or withdrawal"
-                , "fee, donation, donation, input, output, mint or withdrawal"
-                , "fee, donation, input, output, mint, withdrawal or burn"
-                , "fee, donation, input, output, mint, withdrawal or refund"
-                , "fee, donation, deposit, input, output, mint or withdrawal"
-                ]
+                ( \wrong ->
+                    headerKinds (header (listed wrong)) `shouldNotBe` right
+                )
+                wrongs
             mapM_
-                (\wrong -> docsKinds (docs wrong) `shouldNotBe` right)
-                [ "`fee`, `donationTotal`, `input`, `output`, `mint` or `withdrawal`"
-                , "`fee`, `input`, `output`, `mint` or `withdrawal`"
-                , "`fee`, `input`, `donation`, `output`, `mint` or `withdrawal`"
-                , "`fee`, `donation`, `input`, `output`, `mint`, `withdrawal` or `refund`"
-                , "`fee`, `donation`, `deposit`, `input`, `output`, `mint` or `withdrawal`"
-                ]
+                ( \wrong ->
+                    docsKinds (docs (listed (map tick wrong) <> ", in that order"))
+                        `shouldNotBe` right
+                )
+                wrongs
   where
     viewOf = viewWith utxoA
     viewWith utxo tx = do
@@ -1655,3 +1652,29 @@ emittedWith blueprints utxo tx =
 
 hash32 :: Char -> Hash HASH a
 hash32 c = fromJust (hashFromStringAsHex (replicate 64 c))
+
+{- | Every list that is the given one with one fault: a kind renamed, a kind
+missing, a kind repeated, two neighbours swapped, or an extra kind.
+-}
+faults :: [Text] -> [[Text]]
+faults kinds =
+    [ take i kinds <> [kind <> "Total"] <> drop (i + 1) kinds
+    | (i, kind) <- indexed
+    ]
+        <> [take i kinds <> drop (i + 1) kinds | (i, _) <- indexed]
+        <> [take (i + 1) kinds <> [kind] <> drop (i + 1) kinds | (i, kind) <- indexed]
+        <> [ take i kinds
+            <> [kinds !! (i + 1), kinds !! i]
+            <> drop (i + 2) kinds
+           | i <- [0 .. length kinds - 2]
+           ]
+        <> [kinds <> ["burn"]]
+  where
+    indexed = zip [0 ..] kinds
+
+-- | Kinds as a sentence: @a, b or c@.
+listed :: [Text] -> Text
+listed kinds = Text.intercalate ", " (init kinds) <> " or " <> last kinds
+
+tick :: Text -> Text
+tick kind = "`" <> kind <> "`"
