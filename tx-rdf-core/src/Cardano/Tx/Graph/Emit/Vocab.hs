@@ -102,6 +102,7 @@ data VocabTerm
     | TermAddress
     | TermPaymentCredential
     | TermStakeCredential
+    | TermStakePointer
     | TermMint
     | TermPolicy
     | TermAsset
@@ -161,6 +162,10 @@ data VocabTerm
     | TermNetwork
     | TermHasPaymentCredential
     | TermHasStakeCredential
+    | TermHasStakePointer
+    | TermPointerSlot
+    | TermPointerTransactionIndex
+    | TermPointerCertificateIndex
     | TermHasIdentifier
     | TermHasMint
     | TermHasPolicy
@@ -432,6 +437,7 @@ vocabIri = \case
     TermAddress -> cardanoPrefix <> "Address"
     TermPaymentCredential -> cardanoPrefix <> "PaymentCredential"
     TermStakeCredential -> cardanoPrefix <> "StakeCredential"
+    TermStakePointer -> cardanoPrefix <> "StakePointer"
     TermMint -> cardanoPrefix <> "Mint"
     TermPolicy -> cardanoPrefix <> "Policy"
     TermAsset -> cardanoPrefix <> "Asset"
@@ -490,6 +496,10 @@ vocabIri = \case
     TermNetwork -> cardanoPrefix <> "network"
     TermHasPaymentCredential -> cardanoPrefix <> "hasPaymentCredential"
     TermHasStakeCredential -> cardanoPrefix <> "hasStakeCredential"
+    TermHasStakePointer -> cardanoPrefix <> "hasStakePointer"
+    TermPointerSlot -> cardanoPrefix <> "pointerSlot"
+    TermPointerTransactionIndex -> cardanoPrefix <> "pointerTransactionIndex"
+    TermPointerCertificateIndex -> cardanoPrefix <> "pointerCertificateIndex"
     TermHasIdentifier -> cardanoPrefix <> "hasIdentifier"
     TermHasMint -> cardanoPrefix <> "hasMint"
     TermHasPolicy -> cardanoPrefix <> "hasPolicy"
@@ -705,6 +715,7 @@ vocabCurie = \case
     TermAddress -> "cardano:Address"
     TermPaymentCredential -> "cardano:PaymentCredential"
     TermStakeCredential -> "cardano:StakeCredential"
+    TermStakePointer -> "cardano:StakePointer"
     TermMint -> "cardano:Mint"
     TermPolicy -> "cardano:Policy"
     TermAsset -> "cardano:Asset"
@@ -763,6 +774,10 @@ vocabCurie = \case
     TermNetwork -> "cardano:network"
     TermHasPaymentCredential -> "cardano:hasPaymentCredential"
     TermHasStakeCredential -> "cardano:hasStakeCredential"
+    TermHasStakePointer -> "cardano:hasStakePointer"
+    TermPointerSlot -> "cardano:pointerSlot"
+    TermPointerTransactionIndex -> "cardano:pointerTransactionIndex"
+    TermPointerCertificateIndex -> "cardano:pointerCertificateIndex"
     TermHasIdentifier -> "cardano:hasIdentifier"
     TermHasMint -> "cardano:hasMint"
     TermHasPolicy -> "cardano:hasPolicy"

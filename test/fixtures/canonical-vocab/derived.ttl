@@ -217,6 +217,9 @@ cardano:StakeCredential a rdfs:Class ;
 cardano:StakeDelegation a rdfs:Class ;
   rdfs:label "StakeDelegation" .
 
+cardano:StakePointer a rdfs:Class ;
+  rdfs:label "StakePointer" .
+
 cardano:StakeRegDeleg a rdfs:Class ;
   rdfs:label "StakeRegDeleg" .
 
@@ -661,6 +664,9 @@ cardano:hasSlot a rdf:Property ;
 cardano:hasStakeCredential a rdf:Property ;
   rdfs:label "hasStakeCredential" .
 
+cardano:hasStakePointer a rdf:Property ;
+  rdfs:label "hasStakePointer" .
+
 cardano:hasSteps a rdf:Property ;
   rdfs:label "hasSteps" .
 
@@ -753,6 +759,15 @@ cardano:networkId a rdf:Property ;
 
 cardano:onCredential a rdf:Property ;
   rdfs:label "onCredential" .
+
+cardano:pointerCertificateIndex a rdf:Property ;
+  rdfs:label "pointerCertificateIndex" .
+
+cardano:pointerSlot a rdf:Property ;
+  rdfs:label "pointerSlot" .
+
+cardano:pointerTransactionIndex a rdf:Property ;
+  rdfs:label "pointerTransactionIndex" .
 
 cardano:quantity a rdf:Property ;
   rdfs:label "quantity" .
