@@ -77,6 +77,7 @@ _:a4d856debc091db95684db32e11c73fd1dfcb07bee345e64c4220db3bfda0d2a_inputTxOutRef
 
 _:6000000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
   cardano:bech32 "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" ;
+  cardano:addressBytesHex "6000000000000000000000000000000000000000000000000000000000" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:6000000000000000000000000000000000000000000000000000000000CredPayment .
 

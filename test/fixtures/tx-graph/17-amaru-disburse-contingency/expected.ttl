@@ -269,6 +269,7 @@ _:24fe3f452094868cb4f10a50ebbe52452da5ff525f920ef441d2c65839273938_collateralTxO
 
 _:70e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4eAddr a cardano:Address ;
   cardano:bech32 "addr_test1wrndhlcfy30t38z0tql64fpg8ply93r37xrgvdagfpsz5nsvfskyk" ;
+  cardano:addressBytesHex "70e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4e" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:70e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4eCredPayment .
 
@@ -281,6 +282,7 @@ _:70e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4eCredPayment a cardan
 
 _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dAddr a cardano:Address ;
   cardano:bech32 "addr_test1wqezq8wpaqnssdjvd3p220uf7e6nzjae44w6yu625y965rgqm8tk2" ;
+  cardano:addressBytesHex "7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dCredPayment .
 
@@ -293,6 +295,7 @@ _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dCredPayment a cardan
 
 _:608bd03209d227956aaf9670751e0aa2057b51c1537a43f155b24fb1c1Addr a cardano:Address ;
   cardano:bech32 "addr_test1vz9aqvsf6gne2640jec828s25gzhk5wp2day8u24kf8mrsgn9acgl" ;
+  cardano:addressBytesHex "608bd03209d227956aaf9670751e0aa2057b51c1537a43f155b24fb1c1" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:608bd03209d227956aaf9670751e0aa2057b51c1537a43f155b24fb1c1CredPayment .
 

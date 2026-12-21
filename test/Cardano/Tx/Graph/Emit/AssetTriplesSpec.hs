@@ -307,8 +307,14 @@ spec = describe "asset triples (issue 125)" $ do
                             ]
                 -- the goldens of an overlay alone hold no value
                 Set.null wanted `shouldBe` not carries
-                -- the golden gained these edges and nothing else
-                Set.fromList now `Set.difference` Set.fromList before `shouldBe` wanted
+                -- the golden gained these edges, the hex of each address (issue 155),
+                -- and nothing else
+                let addressBytes =
+                        Set.fromList [t | t@(Triple _ p _) <- now, p == cardano "addressBytesHex"]
+                Set.fromList now
+                    `Set.difference` Set.fromList before
+                    `Set.difference` addressBytes
+                    `shouldBe` wanted
   where
     -- with whether a transaction of the golden holds a multi-asset value
     goldens =

@@ -28,6 +28,11 @@ module Fixtures.RuleSet.Transactions (
     twoRulesViolated,
     networkComplianceHashHex,
     sundaeOrderScriptHashHex,
+    refundAddress,
+    refundAddressWithAnotherStake,
+    refundAddressOnAnotherNetwork,
+    refundOrder,
+    cancelPaying,
 ) where
 
 import Data.Aeson ((.=))
@@ -46,16 +51,16 @@ import Data.Word (Word32)
 import Lens.Micro ((.~))
 
 import Cardano.Crypto.Hash (hashFromStringAsHex)
-import Cardano.Ledger.Address (Addr (..), decodeAddrEither)
+import Cardano.Ledger.Address (Addr (..), decodeAddrEither, serialiseAddr)
 import Cardano.Ledger.Api.Tx (txIdTx)
 import Cardano.Ledger.Api.Tx.Out (TxOut, datumTxOutL, mkBasicTxOut)
-import Cardano.Ledger.BaseTypes (Network (Testnet), TxIx (..))
+import Cardano.Ledger.BaseTypes (Network (Mainnet, Testnet), TxIx (..))
 import Cardano.Ledger.Binary (natVersion, serialize')
 import Cardano.Ledger.Coin (Coin (..))
 import Cardano.Ledger.Conway (ConwayEra)
 import Cardano.Ledger.Credential (
     Credential (KeyHashObj, ScriptHashObj),
-    StakeReference (StakeRefNull),
+    StakeReference (StakeRefBase, StakeRefNull),
  )
 import Cardano.Ledger.Hashes (ScriptHash (..), unsafeMakeSafeHash)
 import Cardano.Ledger.Keys (KeyHash (..), KeyRole (Payment))
@@ -75,6 +80,7 @@ import PlutusTx.IsData.Class (ToData (..))
 import Cardano.Tx.Build (collateral, mint, output, spend, spendScript)
 import Cardano.Tx.Decode (ConwayTx)
 
+import Cardano.Tx.Graph.Emit.AddressBytesFixtures (Shape (..), addressOf)
 import Cardano.Tx.Graph.Emit.StakePointerFixtures (
     addressAt,
     checkpointScript,
@@ -192,6 +198,7 @@ exampleFiles =
         <> attestationFiles
         <> attestationAmongAssetsFiles
         <> stakeReferenceFiles
+        <> refundAddressFiles
 
 minimalFiles :: [ExampleFile]
 minimalFiles =
@@ -765,3 +772,82 @@ stakeReferenceFiles =
     atState = outputAt . addressAt stateScript
     example path tag outputs =
         file "stake-reference" path CborHex (transaction [stubTxIn tag] outputs)
+
+-- ----------------------------------------------------------------
+-- An output pays the refund address the datum of a spent order names
+-- ----------------------------------------------------------------
+
+{- | The refund address of the order: a base address of a key and a key on the
+test network. The datum of the order holds it as the bytes the ledger
+serialises, a byte string.
+-}
+refundAddress :: Addr
+refundAddress = addressOf Testnet BaseKeyKey
+
+{- | The refund address with another stake key and nothing else changed: the
+network, the kind of the credentials and the payment key are the refund
+address's, so only the 28 bytes of the stake part differ.
+-}
+refundAddressWithAnotherStake :: Addr
+refundAddressWithAnotherStake = case refundAddress of
+    Addr network payment _ ->
+        Addr
+            network
+            payment
+            ( StakeRefBase
+                (KeyHashObj (KeyHash (fromJust (hashFromStringAsHex (replicate 56 '5')))))
+            )
+    AddrBootstrap _ -> error "the refund address is a Shelley address"
+
+{- | The refund address on the main network and nothing else changed: the same
+payment key and the same stake key, the other network in the header.
+-}
+refundAddressOnAnotherNetwork :: Addr
+refundAddressOnAnotherNetwork = addressOf Mainnet BaseKeyKey
+
+{- | The output of an order at the order script: its inline datum is a
+constructor whose field 0 is the refund address, as bytes, and whose field 1
+is the amount ordered.
+-}
+orderOutput :: TxOut ConwayEra
+orderOutput =
+    payOrder 5_000_000 10
+        & datumTxOutL
+            .~ mkInlineDatum
+                (PLC.Constr 0 [PLC.B (serialiseAddr refundAddress), PLC.I 10])
+
+-- | The transaction that holds the order the cancellations spend.
+orderProducer :: ConwayTx
+orderProducer = transaction [stubTxIn 81] [orderOutput]
+
+{- | The cancellation of the order paying the given outputs: it spends the
+order and nothing else, so the outputs are the only difference between the
+examples.
+-}
+cancelPaying :: [TxOut ConwayEra] -> ConwayTx
+cancelPaying = transaction [firstOutputOf orderProducer]
+
+{- | The rule that a cancellation pays the refund address of the order it
+spends: the datum names it as bytes and the rule compares them with the
+bytes of the address of an output.
+-}
+refundAddressFiles :: [ExampleFile]
+refundAddressFiles =
+    [ file package "producers/order.hex" CborHex orderProducer
+    , -- satisfying
+      file package "examples/cancel-pays-the-refund-address.hex" CborHex $
+        cancelPaying [outputAt refundAddress]
+    , file package "examples/cancel-pays-the-refund-address-among-outputs.hex" CborHex $
+        cancelPaying [pay 1 3_000_000, outputAt refundAddress, pay 2 4_000_000]
+    , -- violating: each differs from the first example in one part of the address
+      file package "examples/cancel-pays-another-stake-key.hex" CborHex $
+        cancelPaying [outputAt refundAddressWithAnotherStake]
+    , file package "examples/cancel-pays-the-other-network.hex" CborHex $
+        cancelPaying [outputAt refundAddressOnAnotherNetwork]
+    ]
+  where
+    package = "refund-address"
+
+-- | The spent output of the cancellations, with the input that spends it.
+refundOrder :: (TxIn, TxOut ConwayEra)
+refundOrder = (firstOutputOf orderProducer, orderOutput)

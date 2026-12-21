@@ -201,6 +201,9 @@ test-suite unit-tests
     Cardano.Tx.Graph.CliDocsSpec
     Cardano.Tx.Graph.CqRdfExeSpec
     Cardano.Tx.Graph.CqRdfShaclSpec
+    Cardano.Tx.Graph.Emit.AddressBytesDocsSpec
+    Cardano.Tx.Graph.Emit.AddressBytesFixtures
+    Cardano.Tx.Graph.Emit.AddressBytesSpec
     Cardano.Tx.Graph.Emit.AssetClassDocsSpec
     Cardano.Tx.Graph.Emit.AssetClassPartsSpec
     Cardano.Tx.Graph.Emit.AssetTriplesDocsSpec
@@ -276,6 +279,7 @@ test-suite unit-tests
     Cardano.Tx.RuleSetExamplesSpec
     Cardano.Tx.RuleSetFixturesSpec
     Cardano.Tx.RuleSetIdentitySpec
+    Cardano.Tx.RuleSetRefundAddressSpec
     Cardano.Tx.RuleSetRefusalSpec
     Cardano.Tx.RuleSetRepaymentSpec
     Cardano.Tx.RuleSetReportSpec
