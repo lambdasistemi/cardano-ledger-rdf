@@ -318,6 +318,7 @@ spec = describe "asset triples (issue 125)" $ do
         , ("04-mint-spend-script-overlap/expected.ttl", True)
         , ("11-amaru-treasury-swap-real/expected.ttl", True)
         , ("15-amaru-disburse-network-compliance/expected.ttl", True)
+        , ("16-lattice-merged/expected.lattice.ttl", True)
         ]
 
 -- | The triples of a Turtle file.
