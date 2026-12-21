@@ -38,6 +38,20 @@ rows, the view balances and shows where the 2 ADA went.
 - **docs** — the asset-flow documentation shows the deposit and refund rows on
   the examples.
 
+## Decisions
+
+- **Row kinds:** `deposit` and `refund`. The order is fee, donation, deposit,
+  input, output, mint, withdrawal, refund. The `ref` is the certificate class or
+  `Proposal`, in body order (A-001).
+- **Unknown amounts:** a pool registration carries no deposit in the graph, and
+  a re-registration pays none. Legacy stake registration and deregistration
+  (recognised by decoding their CBOR) carry none either. These rows show
+  `<unknown>`, and the balance reports the transaction as not balanceable for
+  that reason.
+- **Fixture limit:** the fixtures are Conway transactions built in the tests and
+  passed through the emitter, not transactions read from chain. This is a named
+  limit recorded in the decision record.
+
 ## Out of scope
 
 Pool reward refunds paid later by the ledger (not in the transaction).
