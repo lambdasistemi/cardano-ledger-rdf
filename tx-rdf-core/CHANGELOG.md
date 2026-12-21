@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The asset-flow view shows the deposits a transaction pays and the deposits it
+  takes back. A `deposit` row follows the `donation` row for each stake, pool and
+  DRep registration certificate (including the combined certificates that register
+  and delegate) and each proposal; a `refund` row follows the withdrawals for each
+  stake and DRep deregistration certificate. Both are rendered like `fee`, with the
+  certificate class (or `Proposal`) as `ref` and the deposit the graph carries as
+  quantity, `<unknown>` when it carries none (a pool registration, an older
+  registration or deregistration form). With every input resolved, inputs plus
+  refunds plus withdrawals equal outputs plus fee plus donation plus deposits. Rows
+  of transactions without deposits are unchanged. See `docs/tx-view.md`.
 - The overlay loader keeps every literal property of a Turtle entity: its
   predicate, its lexical form and its datatype or language tag reach the
   overlay that `cq-rdf overlay --in` writes, so a rule can match an entity by

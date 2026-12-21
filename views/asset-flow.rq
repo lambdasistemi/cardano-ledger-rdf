@@ -7,15 +7,24 @@
 #
 #   kind\ttx\tref\tasset\tlabel\tquantity\tparty\ttrust\n
 #
-# * kind: fee, donation, input, output, mint or withdrawal. Rows come in
-#   that order; inputs and outputs in their body order. The donation row
-#   exists only when the transaction donates to the treasury (body
-#   field 22); it is rendered like the fee: ref "-", asset "ada", label
+# * kind: fee, donation, deposit, input, output, mint, withdrawal or refund.
+#   Rows come in that order; inputs and outputs in their body order.
+#   The donation row exists only when the transaction donates to the
+#   treasury (body field 22); it is rendered like the fee: ref "-", asset "ada", label
 #   "-", quantity the donated lovelace, party "-", trust "body".
-#   Certificate and proposal deposits and their refunds are not shown.
+#   A deposit row is one deposit the transaction pays (a stake, pool or
+#   DRep registration certificate, or a proposal) and a refund row one it
+#   takes back (a stake or DRep deregistration certificate). Both are
+#   rendered like the fee, with the certificate class or "Proposal" as
+#   ref and, as quantity, the deposit the graph carries for it, never a
+#   protocol parameter; "<unknown>" when the graph carries none (a pool
+#   registration; an older registration or deregistration form, ref
+#   "LegacyRegistration" or "LegacyDeregistration"). Certificates come
+#   before proposals, each in body order.
 # * tx: the 64-hex id of the selected transaction.
 # * ref: an input's out-ref txid#index; an output's index; a
-#   withdrawal's reward account (bech32); else "-".
+#   withdrawal's reward account (bech32); a deposit or refund's purpose
+#   (see kind); else "-".
 # * asset: "ada" or <policy hex>.<asset name hex>.
 # * label: the label of the cardano:Entity declaring the asset, else
 #   "-". A label never replaces the identity in the asset column.
@@ -70,6 +79,17 @@
 #
 #   ?withdrawal cardano:withdrawalAccount ?account ;
 #               cardano:network ?network ; cardano:lovelace ?coin .
+#
+#   ?tx cardano:hasCertificate ?cert ; cardano:hasProposal ?proposal .
+#   ?cert a cardano:RegDeposit ;        # also StakeRegDeleg, VoteRegDeleg,
+#         cardano:hasDeposit ?coin .    # StakeVoteRegDeleg, RegDRep (deposit
+#                                       # rows), UnRegDeposit, UnRegDRep
+#                                       # (refund rows); a PoolRegistration
+#                                       # carries no deposit; an older form is
+#                                       # an OpaqueLeaf of ConwayLegacyCertPassThrough
+#                                       # whose cardano:hasRawBytes is the CBOR
+#                                       # certificate.
+#   ?proposal a cardano:Proposal ; cardano:hasDeposit ?coin .
 #
 #   ?entity a cardano:Entity ; rdfs:label ?label ;
 #           cardano:hasIdentifier ?identifier .

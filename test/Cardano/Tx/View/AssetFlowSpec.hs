@@ -571,7 +571,7 @@ donated tx = unCoin (tx ^. bodyTxL . treasuryDonationTxBodyL)
 {- | 'txA' that also donates to the treasury. With 'utxoD' every input is
 resolved: the inputs (9000000 and 1000000 ada) and the withdrawals (110)
 pay for the ada outputs (3000000), the fee and the donation. A fixture for
-the test, not a promise of the view: deposits are not shown.
+the test.
 -}
 txD :: ConwayTx
 txD =
