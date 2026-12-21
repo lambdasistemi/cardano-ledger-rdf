@@ -2,9 +2,9 @@
 
 ## Slice stake-pointer
 
-- [ ] pointer-emitted
-- [ ] no-stake-rule
-- [ ] bech32-stays
-- [ ] nothing-removed
-- [ ] vocabulary-declared
-- [ ] docs
+- [x] pointer-emitted
+- [x] no-stake-rule
+- [x] bech32-stays
+- [x] nothing-removed
+- [x] vocabulary-declared
+- [x] docs
