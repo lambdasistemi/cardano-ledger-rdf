@@ -359,10 +359,10 @@ spec = describe "reference-input-resolved" $ do
             -- two datum nodes, not one merged: the datum's hash is the one identifier they share
             length [() | Triple _ p o <- both', p == rdfType, o == cardano "Datum"] `shouldBe` 2
         it "the same, among the reference inputs of the real transaction" $ do
-            -- the real transaction also spends the reference input that holds the registry
-            registry <- case [k | k <- refKeys, not (noInline (producerOutput k)), hasAssets (producerOutput k)] of
-                [k] -> pure k
-                ks -> fail (show (length ks) <> " registry outputs")
+            -- the real transaction also spends one of the reference inputs that hold a datum
+            registry <- case [k | k <- refKeys, not (noInline (producerOutput k))] of
+                k : _ -> pure k
+                [] -> fail "no reference input holds an inline datum"
             let spending = transactionReading [registry] refKeys []
             bothTriples <- emittedOver utxo spending
             let ix = indexOf bothTriples
@@ -395,5 +395,3 @@ spec = describe "reference-input-resolved" $ do
     noInline out = case out ^. datumTxOutL of
         Datum _ -> False
         _ -> True
-    hasAssets out = case out ^. valueTxOutL of
-        MaryValue _ (MultiAsset m) -> not (Map.null m)

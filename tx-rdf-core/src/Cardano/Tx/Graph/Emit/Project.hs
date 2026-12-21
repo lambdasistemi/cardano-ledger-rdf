@@ -392,11 +392,13 @@ projectBody entities lookupTbl blueprints knownDatums tx utxo =
         -- data with a single deduped address bnode registry.
         (inputData, addrRegistry1) =
             buildInputs
+                spentInputAt
                 entities
                 lookupTbl
                 blueprints
                 (Map.union datsMap knownDatums)
                 utxo
+                emptyAddrRegistry
                 inputs
         (outputData, addrRegistry2) =
             buildOutputs
@@ -415,8 +417,17 @@ projectBody entities lookupTbl blueprints knownDatums tx utxo =
                 blueprints
                 collateralReturn
                 addrRegistry3
-        refInputData = buildReferenceInputs lookupTbl refInputs
-        addrEntries = addrRegistryEntries addrRegistry4
+        (refInputData, addrRegistry5) =
+            buildInputs
+                referenceInputAt
+                entities
+                lookupTbl
+                blueprints
+                (Map.union datsMap knownDatums)
+                utxo
+                addrRegistry4
+                refInputs
+        addrEntries = addrRegistryEntries addrRegistry5
         -- Per-cert clusters (T008 — fixtures 06, 07; T120 —
         -- every Conway TxCert variant falls through the
         -- OpaqueLeaf cover).
@@ -744,6 +755,20 @@ a datum of its witness set.
 idResolvedInputDatumBnode :: Int -> BnodeName
 idResolvedInputDatumBnode k =
     BnodeName ("resolvedInputDatum" <> Text.pack (show k))
+
+-- | Bnode name the output block a reference input at position @k@ resolves to gets.
+idResolvedReferenceInputBnode :: Int -> BnodeName
+idResolvedReferenceInputBnode k =
+    BnodeName ("resolvedReferenceInput" <> Text.pack (show k))
+
+{- | Bnode name the datum of the output block a reference input at position
+@k@ resolves to gets. Like 'idResolvedInputDatumBnode' it starts with neither
+@outputDatum@ nor @datumWitness@, and it differs from it, so an output both spent
+and referenced has two datum nodes.
+-}
+idResolvedReferenceInputDatumBnode :: Int -> BnodeName
+idResolvedReferenceInputDatumBnode k =
+    BnodeName ("resolvedReferenceInputDatum" <> Text.pack (show k))
 
 -- | Bnode name a mint entry at position @k@ (1-based) gets.
 idMintBnode :: Int -> BnodeName
@@ -1574,22 +1599,69 @@ hexText = TextEncoding.decodeLatin1 . Base16.encode
 -- Inputs
 ----------------------------------------------------------------------
 
+{- | The names an input position gives its blocks. The spent inputs and the
+reference inputs of a transaction are written by one piece of code
+('emitInputAt'); only these names tell them apart, so two blocks of a
+resolved output (an output both spent and referenced) never share a name.
+-}
+data InputPosition = InputPosition
+    { ipInput :: BnodeName
+    -- ^ the input node.
+    , ipTxOutRef :: BnodeName
+    -- ^ the @cardano:TxOutRef@ node below it.
+    , ipResolved :: BnodeName
+    -- ^ the output block it resolves to.
+    , ipResolvedDatum :: BnodeName
+    -- ^ the datum node of that block.
+    , ipValues :: ValueAnchor
+    -- ^ the anchor of the value cells of that block.
+    }
+
+-- | The names of the spent input at position @k@ (1-based).
+spentInputAt :: Int -> InputPosition
+spentInputAt k =
+    InputPosition
+        { ipInput = idInputBnode k
+        , ipTxOutRef = idInputTxOutRefBnode k
+        , ipResolved = idResolvedInputBnode k
+        , ipResolvedDatum = idResolvedInputDatumBnode k
+        , ipValues = ValueAnchor "resolvedInput" k
+        }
+
+-- | The names of the reference input at position @k@ (1-based).
+referenceInputAt :: Int -> InputPosition
+referenceInputAt k =
+    InputPosition
+        { ipInput = idReferenceInputBnode k
+        , ipTxOutRef = idRefInputTxOutRefBnode k
+        , ipResolved = idResolvedReferenceInputBnode k
+        , ipResolvedDatum = idResolvedReferenceInputDatumBnode k
+        , ipValues = ValueAnchor "resolvedReferenceInput" k
+        }
+
+{- | The blocks of the inputs of one kind, in order, over the shared
+address registry: a resolved input registers the address of its output.
+-}
 buildInputs ::
+    (Int -> InputPosition) ->
     [EntityDecl] ->
     LookupTable ->
     [(ScriptHash, Blueprint, Text)] ->
     Map DataHash (Data ConwayEra) ->
     Map TxIn (TxOut ConwayEra) ->
+    AddrRegistry ->
     [TxIn] ->
     ([[SubjectBlock]], AddrRegistry)
-buildInputs entities lookupTbl blueprints witnessed utxo = go [] emptyAddrRegistry . zip [1 ..]
+buildInputs position entities lookupTbl blueprints witnessed utxo reg0 =
+    go [] reg0 . zip [1 ..]
   where
     go acc reg [] = (reverse acc, reg)
     go acc reg ((k, txIn) : rest) =
         case Map.lookup txIn utxo of
             Nothing ->
                 let blocks =
-                        clusterBlocks (emitUnresolvedInput lookupTbl k txIn)
+                        clusterBlocks
+                            (emitInputAt lookupTbl blueprints witnessed (position k) txIn Nothing)
                  in go (blocks : acc) reg rest
             Just resolved ->
                 let (entry, reg') =
@@ -1600,93 +1672,76 @@ buildInputs entities lookupTbl blueprints witnessed utxo = go [] emptyAddrRegist
                             reg
                     blocks =
                         clusterBlocks
-                            ( emitResolvedInput
+                            ( emitInputAt
                                 lookupTbl
                                 blueprints
                                 witnessed
-                                k
+                                (position k)
                                 txIn
-                                (aeBnodeBase entry)
-                                resolved
+                                (Just (aeBnodeBase entry, resolved))
                             )
                  in go (blocks : acc) reg' rest
 
-{- | Emit triples for an input whose 'TxIn' is NOT resolved
-under the operator-supplied UTxO map.
+{- | Emit triples for an input, spent or referenced.
 
-T122c / S22 shape: the @cardano:fromTxOutRef@ slot binds the
-input subject to a typed @cardano:TxOutRef@ sub-node with
-@cardano:hasTxId _:hash_txid_X@ + @cardano:hasIndex N@.
-The TxId is an Identifier-typed bnode dedup-able across
-positions (operator A-007).
+T122c / S22 shape: the @cardano:fromTxOutRef@ slot binds the input
+subject to a typed @cardano:TxOutRef@ sub-node with
+@cardano:hasTxId _:hash_txid_X@ + @cardano:hasIndex N@. The TxId is an
+Identifier-typed bnode dedup-able across positions (operator A-007).
+
+An input whose 'TxIn' is not resolved under the operator-supplied UTxO
+map stops there. One that is resolved also carries the
+@cardano:resolvedTo@ edge to the resolved-output sub-block, given the
+address node base and the output. The resolved output carries its datum
+the way an output of the transaction does (issue 151): an inline datum
+in full, a datum hash with the data when the witness set of the
+transaction holds the data of that hash, and nothing for an output with
+no datum. A reference input resolves to the block a spent input does
+(issue 159), by this same code.
 -}
-emitUnresolvedInput :: LookupTable -> Int -> TxIn -> Emit ()
-emitUnresolvedInput lookupTbl k txIn = do
-    let inputSubj = SBnode (idInputBnode k)
-    tellTriple (Triple inputSubj PRdfType (OIri (vocabCurie TermInput)))
-    emitFromTxOutRef
-        lookupTbl
-        inputSubj
-        (idInputTxOutRefBnode k)
-        txIn
-
-{- | Emit triples for an input whose 'TxIn' IS resolved.
-
-T122c / S22 shape: same @cardano:fromTxOutRef _:txOutRef@
-decomposition as the unresolved path, plus the
-@cardano:resolvedTo@ edge to the resolved-output sub-block. The
-resolved output carries its datum the way an output of the
-transaction does (issue 151): an inline datum in full, a datum
-hash with the data when the witness set of the transaction holds
-the data of that hash, and nothing for an output with no datum.
--}
-emitResolvedInput ::
+emitInputAt ::
     LookupTable ->
     [(ScriptHash, Blueprint, Text)] ->
     Map DataHash (Data ConwayEra) ->
-    Int ->
+    InputPosition ->
     TxIn ->
-    Text ->
-    TxOut ConwayEra ->
+    Maybe (Text, TxOut ConwayEra) ->
     Emit ()
-emitResolvedInput lookupTbl blueprints witnessed k txIn base resolved = do
-    let inputSubj = SBnode (idInputBnode k)
-        resolvedSubj = SBnode (idResolvedInputBnode k)
+emitInputAt lookupTbl blueprints witnessed position txIn resolution = do
+    let inputSubj = SBnode (ipInput position)
+        resolvedSubj = SBnode (ipResolved position)
     tellTriple (Triple inputSubj PRdfType (OIri (vocabCurie TermInput)))
-    emitFromTxOutRef
-        lookupTbl
-        inputSubj
-        (idInputTxOutRefBnode k)
-        txIn
-    tellTriple
-        ( Triple
-            inputSubj
-            (PIri (vocabCurie TermResolvedTo))
-            (OBnode (idResolvedInputBnode k))
-        )
-    tellTriple (Triple resolvedSubj PRdfType (OIri (vocabCurie TermOutput)))
-    tellTriple
-        ( Triple
+    emitFromTxOutRef lookupTbl inputSubj (ipTxOutRef position) txIn
+    for_ resolution $ \(base, resolved) -> do
+        tellTriple
+            ( Triple
+                inputSubj
+                (PIri (vocabCurie TermResolvedTo))
+                (OBnode (ipResolved position))
+            )
+        tellTriple (Triple resolvedSubj PRdfType (OIri (vocabCurie TermOutput)))
+        tellTriple
+            ( Triple
+                resolvedSubj
+                (PIri (vocabCurie TermAtAddress))
+                (OBnode (addrBnode base))
+            )
+        emitOutputValue
+            lookupTbl
+            (ipValues position)
             resolvedSubj
-            (PIri (vocabCurie TermAtAddress))
-            (OBnode (addrBnode base))
-        )
-    emitOutputValue
-        lookupTbl
-        (ValueAnchor "resolvedInput" k)
-        resolvedSubj
-        (resolved ^. valueTxOutL)
-    emitOutputDatum
-        lookupTbl
-        blueprints
-        (idResolvedInputDatumBnode k)
-        resolvedSubj
-        resolved
-        (resolved ^. datumTxOutL)
-        ( case resolved ^. datumTxOutL of
-            DatumHash dh -> getPlutusData <$> Map.lookup dh witnessed
-            _ -> Nothing
-        )
+            (resolved ^. valueTxOutL)
+        emitOutputDatum
+            lookupTbl
+            blueprints
+            (ipResolvedDatum position)
+            resolvedSubj
+            resolved
+            (resolved ^. datumTxOutL)
+            ( case resolved ^. datumTxOutL of
+                DatumHash dh -> getPlutusData <$> Map.lookup dh witnessed
+                _ -> Nothing
+            )
 
 {- | Emit the @cardano:fromTxOutRef _:txOutRefK@ edge on the
 parent input subject plus the
@@ -2847,7 +2902,7 @@ buildCollaterals entities lookupTbl utxo txIns reg0 =
                  in go (blocks : acc) reg' rest
 
 {- | Emit triples for a collateral input whose 'TxIn' is NOT
-resolved. Shape mirrors 'emitUnresolvedInput' — T122c flips
+resolved. Shape mirrors 'emitInputAt' — T122c flips
 @cardano:fromTxOutRef@ to a typed @cardano:TxOutRef@
 sub-node.
 -}
@@ -2862,7 +2917,7 @@ emitUnresolvedCollateral lookupTbl k txIn = do
         txIn
 
 {- | Emit triples for a collateral input whose 'TxIn' IS
-resolved. Shape mirrors 'emitResolvedInput' with the
+resolved. Shape mirrors 'emitInputAt' with the
 collateral-specific @resolvedCollateralN@ bnode. T122c flips
 @cardano:fromTxOutRef@ to a typed @cardano:TxOutRef@ sub-node.
 -}
@@ -2970,36 +3025,6 @@ emitCollateralReturn lookupTbl blueprints base txOut = do
         datum
         Nothing
     emitOutputReferenceScript lookupTbl 0 outSubj refScript
-
-----------------------------------------------------------------------
--- Reference inputs (T103 — fixture 11)
-----------------------------------------------------------------------
-
-{- | Build per-reference-input cluster blocks. Each reference
-input renders as @_:refInputK a cardano:Input ;
-cardano:fromTxOutRef "\<txid\>#\<ix\>"@. The class is
-@cardano:Input@ — same as spending and collateral inputs
-(D-003); only the @_:tx@ binding predicate
-(@cardano:hasReferenceInput@) distinguishes the position.
-T103 does not surface @cardano:resolvedTo@ for reference
-inputs — the resolved-output payload arrives across T104+T105.
--}
-buildReferenceInputs :: LookupTable -> [TxIn] -> [[SubjectBlock]]
-buildReferenceInputs lookupTbl txIns =
-    [ clusterBlocks (emitReferenceInput lookupTbl k txIn)
-    | (k, txIn) <- zip [1 :: Int ..] txIns
-    ]
-
--- | Emit triples for a reference input at position @k@.
-emitReferenceInput :: LookupTable -> Int -> TxIn -> Emit ()
-emitReferenceInput lookupTbl k txIn = do
-    let refSubj = SBnode (idReferenceInputBnode k)
-    tellTriple (Triple refSubj PRdfType (OIri (vocabCurie TermInput)))
-    emitFromTxOutRef
-        lookupTbl
-        refSubj
-        (idRefInputTxOutRefBnode k)
-        txIn
 
 ----------------------------------------------------------------------
 -- Proposal cluster (T010 — fixture 10)
