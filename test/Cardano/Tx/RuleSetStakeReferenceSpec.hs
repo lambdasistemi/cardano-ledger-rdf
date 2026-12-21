@@ -76,11 +76,18 @@ ruleOver edges =
             , "                ?address cardano:hasPaymentCredential ?credential ."
             , "                ?credential cardano:hasIdentifier ?identifier ."
             , "                " <> scriptLine
+            , "                " <> kindLine
             , "                ?address cardano:" <> edge <> " ?reference ."
             , "            }"
             , "        \"\"\" ;"
             , "    ]"
             ]
+
+{- | The payment credential is a script: a key with the same 28 bytes is another
+credential, and the graph tells them apart by the leaf type of the identifier.
+-}
+kindLine :: Text
+kindLine = "?identifier cardano:leafType \"PaymentScript\" ."
 
 scriptLine :: Text
 scriptLine =
@@ -123,7 +130,7 @@ spec :: Spec
 spec = describe "stake-reference-rule" $ do
     it "an output at the script with a pointer or a stake credential is reported, one with none is not, and neither is a pointer at another script" $ do
         outcomes <- intactOutcomes
-        length outcomes `shouldBe` 7
+        length outcomes `shouldBe` 9
         forM_ outcomes $ \outcome ->
             ( outcomeExample outcome
             , outcomeObserved outcome
@@ -134,7 +141,7 @@ spec = describe "stake-reference-rule" $ do
                                 ExpectSilent -> ObservedSilent
                            )
         [o | o <- outcomes, outcomeExpected o == ExpectSilent]
-            `shouldSatisfy` ((== 2) . length)
+            `shouldSatisfy` ((== 4) . length)
         -- the pointer is among what is reported, more than once
         [outcomeExample o | o <- outcomes, outcomeExpected o == ExpectFires]
             `shouldSatisfy` (\fires -> all (`elem` fires) pointerExamples)
@@ -169,3 +176,11 @@ spec = describe "stake-reference-rule" $ do
             intactOutcomes >>= (`shouldSatisfy` examplesHold)
             outcomes <- outcomesWith (Text.replace scriptLine "")
             wrongOn outcomes `shouldBe` ["examples/pointer-at-another-script.hex"]
+        it "one that does not ask for a script credential: a key with the bytes of the script and a stake reference is reported" $ do
+            intactOutcomes >>= (`shouldSatisfy` examplesHold)
+            outcomes <- outcomesWith (Text.replace kindLine "")
+            wrongOn outcomes
+                `shouldBe` sort
+                    [ "examples/key-with-the-script-bytes-and-a-stake-credential.hex"
+                    , "examples/key-with-the-script-bytes-and-a-pointer.hex"
+                    ]

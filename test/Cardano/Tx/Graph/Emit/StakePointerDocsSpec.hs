@@ -22,7 +22,7 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
-import Test.Hspec (Spec, describe, it, runIO, shouldBe, shouldSatisfy)
+import Test.Hspec (Spec, describe, it, runIO, shouldBe, shouldNotBe, shouldSatisfy)
 
 import Cardano.Ledger.Address (Addr)
 import Cardano.Ledger.Credential (StakeReference (..))
@@ -145,8 +145,10 @@ spec = describe "stake reference docs" $ do
         $ \phrase -> (phrase, Text.isInfixOf phrase markdown) `shouldBe` (phrase, True)
 
     describe "the rule of the page" $ do
-        let at :: [StakeReference] -> IO BS.ByteString
-            at = turtleOf . paying . map (addressAt stateScript)
+        let at :: [Addr] -> IO BS.ByteString
+            at = turtleOf . paying
+            atState = map (addressAt stateScript)
+            atKey = map keyAddressWithStateBytes
             -- the rule reports when any of its constraints matches
             reports constraints graph' =
                 or <$> mapM (matchesExample graph') constraints
@@ -154,16 +156,32 @@ spec = describe "stake reference docs" $ do
             constraints <- ruleBlocks markdown
             length constraints `shouldBe` 2
             forM_ [(keyOnly, True), (pointerOnly, True), (noneOnly, False)] $ \(refs, expected) -> do
-                graph' <- at refs
+                graph' <- at (atState refs)
                 reports constraints graph' `shouldBe` Right expected
+        it "names the script by the kind of its credential and its bytes: a key with the same bytes is not the script, with a stake reference or without" $ do
+            constraints <- ruleBlocks markdown
+            forM_ [keyOnly, pointerOnly, noneOnly] $ \refs -> do
+                graph' <- at (atKey refs)
+                reports constraints graph' `shouldBe` Right False
         it "is the rule of no stake reference: without its constraint on the pointer edge it passes the pointer" $ do
             constraints <- ruleBlocks markdown
             let without = [b | b <- constraints, not ("cardano:hasStakePointer" `Text.isInfixOf` b)]
             length without `shouldBe` 1
-            pointerGraph <- at pointerOnly
+            pointerGraph <- at (atState pointerOnly)
             reports without pointerGraph `shouldBe` Right False
             -- the control: the rule as written reports it
             reports constraints pointerGraph `shouldBe` Right True
+        it "the kind of the credential is what keeps a key out: without it the key with a pointer is reported" $ do
+            constraints <- ruleBlocks markdown
+            let kindless =
+                    [ Text.unlines [l | l <- Text.lines b, not ("cardano:leafType" `Text.isInfixOf` l)]
+                    | b <- constraints
+                    ]
+            kindless `shouldNotBe` constraints
+            keyPointer <- at (atKey pointerOnly)
+            reports kindless keyPointer `shouldBe` Right True
+            -- the control: the rule as written does not
+            reports constraints keyPointer `shouldBe` Right False
 
     describe "vocabulary-declared" $
         it "the comment of cardano:hasStakeCredential no longer says only enterprise addresses lack it: it names the pointer edge" $ do

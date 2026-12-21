@@ -20,7 +20,9 @@
         ],
         "satisfying": [
           { "transaction": "examples/no-stake-reference.hex" },
-          { "transaction": "examples/pointer-at-another-script.hex" }
+          { "transaction": "examples/pointer-at-another-script.hex" },
+          { "transaction": "examples/key-with-the-script-bytes-and-a-stake-credential.hex" },
+          { "transaction": "examples/key-with-the-script-bytes-and-a-pointer.hex" }
         ]
       }
     }

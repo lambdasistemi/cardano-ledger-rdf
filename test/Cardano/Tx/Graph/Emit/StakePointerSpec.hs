@@ -22,6 +22,7 @@ module Cardano.Tx.Graph.Emit.StakePointerSpec (
     stakeTx,
     Reference (..),
     ledgerAddresses,
+    addrView,
 ) where
 
 import Control.Monad (forM_)
@@ -117,10 +118,15 @@ the hex of the payment script and the stake reference.
 -}
 ledgerAddresses :: ConwayTx -> [(Text, Reference)]
 ledgerAddresses tx =
-    [ (hexOf (scriptBytes payment), referenceOf stakeRef)
+    [ addrView (out ^. addrTxOutL)
     | out <- toList (tx ^. bodyTxL . outputsTxBodyL)
-    , Addr _ payment stakeRef <- [out ^. addrTxOutL]
     ]
+
+{- | The payment script and the stake reference of an address, as the ledger
+holds them.
+-}
+addrView :: Addr -> (Text, Reference)
+addrView (Addr _ payment stakeRef) = (hexOf (scriptBytes payment), referenceOf stakeRef)
   where
     scriptBytes = \case
         ScriptHashObj (ScriptHash h) -> hashToBytes h
@@ -131,6 +137,7 @@ ledgerAddresses tx =
         StakeRefBase (ScriptHashObj (ScriptHash h)) -> Credential (hexOf (hashToBytes h))
         StakeRefPtr (Ptr (SlotNo32 s) (TxIx t) (CertIx c)) ->
             Pointer (toInteger s) (toInteger t) (toInteger c)
+addrView (AddrBootstrap _) = error "a Byron address is not paid by this transaction"
 
 ----------------------------------------------------------------------
 -- Reading the graph
@@ -215,6 +222,39 @@ spec = describe "stake pointer (issue 126)" $ do
             let index = indexOf triples
             shown <- mapM (graphAddress index) (addressNodes index)
             sort shown `shouldBe` sort (Set.toList (Set.fromList ledger))
+
+        it "each address node binds its own bech32 to its own stake reference: the numbers of a pointer are those of the address the bech32 names" $ do
+            triples <- emittedWith [] Map.empty stakeTx
+            let index = indexOf triples
+                bech32Of address =
+                    only "bech32 literals" $
+                        [ literalLexical l
+                        | o <- objectsOf index address (cardano "bech32")
+                        , Just l <- [literalOfTerm o]
+                        ]
+            bound <-
+                mapM
+                    ( \address -> do
+                        b <- bech32Of address
+                        view <- graphAddress index address
+                        pure (b, view)
+                    )
+                    (addressNodes index)
+            -- what the ledger says of the address a bech32 is, from its serialised bytes
+            let agrees (b, view) = Right view == fmap addrView (decodeBech32Address b)
+                pointerOnes = [t | t@(_, (_, Pointer{})) <- bound]
+            length bound `shouldBe` Set.size (Set.fromList ledger)
+            filter (not . agrees) bound `shouldBe` []
+            -- the control: two pointer addresses of one script exchange all three numbers
+            let ((b1, (p1, r1)), (b2, (p2, r2))) = case [t | t@(_, (p, Pointer{})) <- pointerOnes, p == Text.pack stateScriptHex] of
+                    (x : y : _) -> (x, y)
+                    other -> error ("pointer addresses of the state script: " <> show (length other))
+                swapped =
+                    [ if b == b1 then (b, (p1, r2)) else if b == b2 then (b, (p2, r1)) else (b, v)
+                    | (b, v) <- bound
+                    ]
+            r1 `shouldSatisfy` (/= r2)
+            sort (map fst (filter (not . agrees) swapped)) `shouldBe` sort [b1, b2]
 
         it "a pointer address has one edge to a pointer node, which is not shared with another pointer address" $ do
             triples <- emittedWith [] Map.empty stakeTx

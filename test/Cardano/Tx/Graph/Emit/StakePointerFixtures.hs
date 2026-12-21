@@ -16,6 +16,7 @@ module Cardano.Tx.Graph.Emit.StakePointerFixtures (
     stateScript,
     checkpointScript,
     stateScriptHex,
+    keyAddressWithStateBytes,
     checkpointScriptHex,
     keyStake,
     scriptStake,
@@ -41,7 +42,7 @@ import Cardano.Ledger.Credential (
     StakeReference (..),
  )
 import Cardano.Ledger.Hashes (ScriptHash (..))
-import Cardano.Ledger.Keys (KeyHash (..))
+import Cardano.Ledger.Keys (KeyHash (..), KeyRole (Payment))
 import Cardano.Ledger.Mary.Value (MaryValue (..), MultiAsset (..))
 
 {- | The state script of the preprod registry of cardano-keri
@@ -94,6 +95,16 @@ pointerC = StakeRefPtr (Ptr (SlotNo32 70_000) (TxIx 5) (CertIx 11))
 -- | The address of a script on the test network, with a stake reference.
 addressAt :: ScriptHash -> StakeReference -> Addr
 addressAt script = Addr Testnet (ScriptHashObj script)
+
+{- | The address of a payment key whose hash has the very bytes of the state
+script, with a stake reference. Same 28 bytes, a different kind of credential.
+-}
+keyAddressWithStateBytes :: StakeReference -> Addr
+keyAddressWithStateBytes =
+    Addr Testnet (KeyHashObj keyHash)
+  where
+    keyHash :: KeyHash Payment
+    keyHash = KeyHash (fromJust (hashFromStringAsHex stateScriptHex))
 
 -- | An output of two ada at an address.
 outputAt :: Addr -> TxOut ConwayEra

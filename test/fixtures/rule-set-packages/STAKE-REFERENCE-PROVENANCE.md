@@ -1,7 +1,7 @@
 # Provenance of the stake-reference fixture package
 
 `packages/stake-reference` holds a rule that an output at the state script of the
-preprod registry of cardano-keri has no stake reference, and seven example
+preprod registry of cardano-keri has no stake reference, and nine example
 transactions. The same addresses are the ones of the emitter specification
 (`Cardano.Tx.Graph.Emit.StakePointerFixtures`).
 
@@ -35,6 +35,9 @@ At commit `58f1c63e`:
   hash (`af4e57a8…`) is used as a key hash and the change policy hash (`d68e7877…`)
   as a script hash, both from `registry-identities.md`. The rule does not read
   them: it asks only whether the address has a stake credential edge.
+- **The two key examples are built, not recorded:** a payment key whose hash is the 28 bytes
+  of the state script. A key and a script are different credentials with the same bytes; the
+  rule must name the script by its kind and its bytes.
 - The inputs of the transactions are stubs; the rule reads only the outputs.
 
 ## The examples
@@ -48,3 +51,5 @@ At commit `58f1c63e`:
 | `pointer-among-outputs` | state script, none; state script, pointer `(2498243, 27, 4)` | reported |
 | `key-stake-credential` | state script, key stake credential | reported |
 | `script-stake-credential` | state script, script stake credential | reported |
+| `key-with-the-script-bytes-and-a-stake-credential` | a payment key whose hash has the bytes of the state script, with a key stake credential | silent |
+| `key-with-the-script-bytes-and-a-pointer` | the same key, with the pointer `(2498243, 27, 3)` | silent |

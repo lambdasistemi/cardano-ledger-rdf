@@ -78,6 +78,7 @@ import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit.StakePointerFixtures (
     addressAt,
     checkpointScript,
+    keyAddressWithStateBytes,
     keyStake,
     outputAt,
     pointerA,
@@ -742,6 +743,14 @@ stakeReferenceFiles =
         "examples/pointer-at-another-script.hex"
         72
         [atState StakeRefNull, outputAt (addressAt checkpointScript pointerA)]
+    , example
+        "examples/key-with-the-script-bytes-and-a-stake-credential.hex"
+        78
+        [outputAt (keyAddressWithStateBytes keyStake)]
+    , example
+        "examples/key-with-the-script-bytes-and-a-pointer.hex"
+        79
+        [outputAt (keyAddressWithStateBytes pointerA)]
     , -- violating
       example "examples/pointer-stake-reference.hex" 73 [atState pointerA, pay 1 3_000_000]
     , example "examples/another-pointer.hex" 74 [atState pointerC]
