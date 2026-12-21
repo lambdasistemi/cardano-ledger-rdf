@@ -140,7 +140,8 @@ _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_inputTxOutRef
 _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInput2 a cardano:Output ;
   cardano:atAddress _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dAddr ;
   cardano:lovelace 121488832 ;
-  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset2 .
+  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset2 ;
+  cardano:hasAsset _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_assetEntry_resolvedInput2_1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
@@ -181,7 +182,8 @@ _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_inputTxOutRef
 _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInput3 a cardano:Output ;
   cardano:atAddress _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dAddr ;
   cardano:lovelace 121488832 ;
-  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset3 .
+  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset3 ;
+  cardano:hasAsset _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_assetEntry_resolvedInput3_1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
@@ -222,7 +224,8 @@ _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_inputTxOutRef
 _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInput4 a cardano:Output ;
   cardano:atAddress _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dAddr ;
   cardano:lovelace 121488832 ;
-  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset4 .
+  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset4 ;
+  cardano:hasAsset _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_assetEntry_resolvedInput4_1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
@@ -263,7 +266,8 @@ _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_inputTxOutRef
 _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInput5 a cardano:Output ;
   cardano:atAddress _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dAddr ;
   cardano:lovelace 121488832 ;
-  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset5 .
+  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset5 ;
+  cardano:hasAsset _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_assetEntry_resolvedInput5_1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
@@ -304,7 +308,8 @@ _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_inputTxOutRef
 _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInput6 a cardano:Output ;
   cardano:atAddress _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dAddr ;
   cardano:lovelace 121488832 ;
-  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset6 .
+  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_resolvedInputMultiAsset6 ;
+  cardano:hasAsset _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_assetEntry_resolvedInput6_1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
@@ -397,7 +402,8 @@ _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_refInputTxOut
   cardano:hasIndex 0 ;
   cardano:atAddress _:7032201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0dAddr ;
   cardano:lovelace 120299272 ;
-  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_outputMultiAsset1 .
+  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_outputMultiAsset1 ;
+  cardano:hasAsset _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_assetEntry_output1_1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
@@ -426,7 +432,8 @@ _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_assetEntry_ou
   cardano:hasIndex 1 ;
   cardano:atAddress _:60c036c15399bd8f9a36c042afbf3cad16edb71dbc13c2ede6c38942cbAddr ;
   cardano:lovelace 1189560 ;
-  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_outputMultiAsset2 .
+  cardano:hasAssetValue _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_outputMultiAsset2 ;
+  cardano:hasAsset _:119cf80e078c58ec3e725bb3450a64bc477b40b3d5f11bff87bfbdd04e46c98b_assetEntry_output2_1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;

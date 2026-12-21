@@ -69,6 +69,7 @@ nav:
       - Plutus data of a datum: vocab/cardano/plutus-data.md
       - Redeemers: vocab/cardano/redeemers.md
       - Asset classes: vocab/cardano/asset-classes.md
+      - An output's assets: vocab/cardano/output-assets.md
       - "treasury: namespace": vocab/treasury/index.md
   - Tools:
       - cq-rdf: cq-rdf.md

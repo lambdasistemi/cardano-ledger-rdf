@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A value-bearing subject has one `cardano:hasAsset` edge to each asset entry of
+  its `cardano:hasAssetValue` list (an output, the output of a resolved input, the
+  collateral return): the same `cardano:Asset` node the list cell points at, with
+  its asset class and quantity, so a rule matches an asset of an output with one
+  triple pattern and no property path. A subject with no multi-asset value has
+  none. The list and every triple emitted before are unchanged. See
+  `docs/vocab/cardano/output-assets.md`.
 - An asset class node leads to its policy and to its asset name: every
   `urn:cardano:id:AssetClass:...` node the emitter writes (the value of an
   output, a resolved input, a resolved collateral input, the collateral return,

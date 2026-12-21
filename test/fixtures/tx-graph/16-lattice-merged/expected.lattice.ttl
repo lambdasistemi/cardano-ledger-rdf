@@ -109,7 +109,9 @@ _:4c9306a3_inputTxOutRef1 a cardano:TxOutRef ;
   cardano:hasIndex 0 ;
   cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 50000000 ;
-  cardano:hasAssetValue _:4c9306a3_outputMultiAsset1 .
+  cardano:hasAssetValue _:4c9306a3_outputMultiAsset1 ;
+  cardano:hasAsset _:4c9306a3_assetEntry_output1_1 ;
+  cardano:hasAsset _:4c9306a3_assetEntry_output1_2 .
 
 <urn:cardano:id:AssetClass:aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc4d454d45> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
@@ -141,7 +143,9 @@ _:4c9306a3_assetEntry_output1_2 a cardano:Asset ;
   cardano:hasIndex 1 ;
   cardano:atAddress _:00000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 149825000 ;
-  cardano:hasAssetValue _:4c9306a3_outputMultiAsset2 .
+  cardano:hasAssetValue _:4c9306a3_outputMultiAsset2 ;
+  cardano:hasAsset _:4c9306a3_assetEntry_output2_1 ;
+  cardano:hasAsset _:4c9306a3_assetEntry_output2_2 .
 
 <urn:cardano:id:AssetClass:aa11bb22cc33dd44ee55ff6677889900112233445566778899aabbcc4d454d45> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;

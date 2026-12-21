@@ -94,7 +94,8 @@ _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_inputTxOutRef
   cardano:hasIndex 0 ;
   cardano:atAddress _:6000000000000000000000000000000000000000000000000000000000Addr ;
   cardano:lovelace 4500000 ;
-  cardano:hasAssetValue _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_outputMultiAsset1 .
+  cardano:hasAssetValue _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_outputMultiAsset1 ;
+  cardano:hasAsset _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_assetEntry_output1_1 .
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;

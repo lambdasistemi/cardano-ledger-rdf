@@ -809,8 +809,8 @@ cardano:hasIndex a rdf:Property ;
 
 cardano:hasAsset a rdf:Property ;
   rdfs:label "hasAsset" ;
-  dcterms:description "Binds a value-bearing subject to a single asset entry — one cardano:Asset node carrying a (policy, asset name) pair plus its quantity. Used in mint clusters and resolved multi-asset values." ;
-  rdfs:comment "Binds a value-bearing subject to a single asset entry — one cardano:Asset node carrying a (policy, asset name) pair plus its quantity. Used in mint clusters and resolved multi-asset values." .
+  dcterms:description "Binds a value-bearing subject (an output, a resolved input's output, the collateral return) to one asset entry of its cardano:hasAssetValue list: the same cardano:Asset node the list cell points at, carrying its asset class (cardano:hasIdentifier) and its cardano:quantity. One edge per entry, so a rule reaches an entry with one triple pattern and no property path; the list stays." ;
+  rdfs:comment "Binds a value-bearing subject (an output, a resolved input's output, the collateral return) to one asset entry of its cardano:hasAssetValue list: the same cardano:Asset node the list cell points at, carrying its asset class (cardano:hasIdentifier) and its cardano:quantity. One edge per entry, so a rule reaches an entry with one triple pattern and no property path; the list stays." .
 
 cardano:hasDeposit a rdf:Property ;
   rdfs:label "hasDeposit" ;

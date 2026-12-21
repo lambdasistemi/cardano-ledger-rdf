@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "name": "attestation-among-assets",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": [],
+  "rules": [
+    {
+      "file": "rules/holds-an-attestation-token.shacl.ttl",
+      "examples": {
+        "violating": [
+          { "transaction": "examples/token-missing-from-the-output.hex" },
+          { "transaction": "examples/same-name-under-another-policy.hex" }
+        ],
+        "satisfying": [
+          { "transaction": "examples/token-among-three-other-assets.hex" },
+          { "transaction": "examples/token-in-the-second-output.hex" }
+        ]
+      }
+    }
+  ]
+}

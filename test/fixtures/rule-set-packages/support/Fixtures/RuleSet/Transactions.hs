@@ -178,6 +178,7 @@ exampleFiles =
         <> repaymentFiles
         <> advanceFiles
         <> attestationFiles
+        <> attestationAmongAssetsFiles
 
 minimalFiles :: [ExampleFile]
 minimalFiles =
@@ -617,3 +618,97 @@ attestationFiles =
   where
     -- the checkpoint register of the same registry
     anotherPolicyHex = "0c16c12ce8ca60872cadd545d1282f07dc93b5d22a134e4425355734"
+
+-- ----------------------------------------------------------------
+-- The attestation token among several assets
+-- ----------------------------------------------------------------
+
+{- | The policies of the preprod registry of cardano-keri that the
+transaction creating it holds assets under: the state script, the fact
+policy and the change policy (@registry-identities.md@ of cardano-keri).
+-}
+statePolicyHex, factPolicyHex, changePolicyHex :: String
+statePolicyHex = "f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a"
+factPolicyHex = "af4e57a8c1e04310655ecb3129aab7e1b4dd099da5a2793bd312f248"
+changePolicyHex = "d68e7877bcd55715258be8f2eb65fc9ca1e6f2ceb98d530e928055a8"
+
+{- | The name of the state token of the registry, the second half of the
+state token the record gives (@attestation-preprod-record.md@).
+-}
+stateTokenName :: BS.ByteString
+stateTokenName =
+    either error id $
+        Base16.decode
+            "ebec1270f96a9fc7295c6c57f6f44456c7db1427f0f677b7fb84ac4b0a201a53"
+
+-- | An asset: the hex of its policy and its name.
+type Asset = (String, BS.ByteString)
+
+-- | One unit of each of the given assets, in an output at the registry's state script.
+registryOutput :: [Asset] -> TxOut ConwayEra
+registryOutput assets =
+    mkBasicTxOut
+        (scriptAddress statePolicyHex)
+        ( MaryValue
+            (Coin 5_000_000)
+            ( MultiAsset
+                ( Map.fromListWith
+                    Map.union
+                    [ (PolicyID (scriptHashFromHex policyHex), Map.singleton (AssetName (toShort name)) 1)
+                    | (policyHex, name) <- assets
+                    ]
+                )
+            )
+        )
+
+{- | A transaction that mints one unit of each asset it pays, each policy
+once, into the given outputs, with a change output after them. The
+redeemers are the unit constructor: the rule does not read them.
+-}
+mintingInto :: Int -> [[Asset]] -> ConwayTx
+mintingInto seed outputs = mkTx . TxBuilder $ do
+    _ <- spend (stubTxIn seed)
+    mapM_ (output . registryOutput) outputs
+    _ <- output (pay 1 3_000_000)
+    mapM_
+        ( \(policyHex, name) ->
+            mint
+                (PolicyID (scriptHashFromHex policyHex))
+                (Map.singleton (AssetName (toShort name)) 1)
+                (RawData (PLC.Constr 0 []))
+        )
+        (concat outputs)
+
+{- | The state token, the fact token and the change token a registry
+creation holds in one output: their policies are recorded, the names of
+the last two are not.
+-}
+registryAssets :: [Asset]
+registryAssets =
+    [ (statePolicyHex, stateTokenName)
+    , (factPolicyHex, "fact")
+    , (changePolicyHex, "change")
+    ]
+
+{- | The rule that an output holds a token of the attestation policy among
+several assets: the token is the third of four by policy, so the first
+entry of the output's list is not it.
+-}
+attestationAmongAssetsFiles :: [ExampleFile]
+attestationAmongAssetsFiles =
+    [ -- satisfying
+      file package "examples/token-among-three-other-assets.hex" CborHex $
+        mintingInto 61 [registryAssets <> [token]]
+    , file package "examples/token-in-the-second-output.hex" CborHex $
+        mintingInto 62 [registryAssets, [token, (otherPolicyHex, "checkpoint")]]
+    , -- violating
+      file package "examples/token-missing-from-the-output.hex" CborHex $
+        mintingInto 63 [registryAssets]
+    , file package "examples/same-name-under-another-policy.hex" CborHex $
+        mintingInto 64 [registryAssets <> [(otherPolicyHex, attestationTokenName)]]
+    ]
+  where
+    package = "attestation-among-assets"
+    token = (attestationPolicyHex, attestationTokenName)
+    -- the checkpoint register of the same registry
+    otherPolicyHex = "0c16c12ce8ca60872cadd545d1282f07dc93b5d22a134e4425355734"
