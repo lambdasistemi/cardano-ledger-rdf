@@ -236,6 +236,9 @@ test-suite unit-tests
     Cardano.Tx.Graph.Emit.RedeemerLinkTypeSpec
     Cardano.Tx.Graph.Emit.ReproducibilitySpec
     Cardano.Tx.Graph.Emit.RequiredSignersSpec
+    Cardano.Tx.Graph.Emit.StakePointerDocsSpec
+    Cardano.Tx.Graph.Emit.StakePointerFixtures
+    Cardano.Tx.Graph.Emit.StakePointerSpec
     Cardano.Tx.Graph.Emit.SubjectDeDupSpec
     Cardano.Tx.Graph.Emit.TotalCollateralSpec
     Cardano.Tx.Graph.Emit.TurtleStringSpec
@@ -273,6 +276,7 @@ test-suite unit-tests
     Cardano.Tx.RuleSetRefusalSpec
     Cardano.Tx.RuleSetRepaymentSpec
     Cardano.Tx.RuleSetReportSpec
+    Cardano.Tx.RuleSetStakeReferenceSpec
     Cardano.Tx.RuleSetValidateSpec
     Cardano.Tx.RuleSetVocabularySpec
     Cardano.Tx.RuleSetWalletSpec

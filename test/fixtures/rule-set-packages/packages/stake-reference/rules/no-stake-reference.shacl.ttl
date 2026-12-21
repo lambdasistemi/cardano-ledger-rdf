@@ -1,0 +1,45 @@
+# An output at the state script of the preprod registry of cardano-keri has
+# no stake reference. An address has a stake reference when it has a stake
+# credential or a stake pointer, and has none when it has neither edge. The
+# rule subset has no alternative of two patterns, so the rule has one
+# constraint for each edge: an output at the script whose address has either
+# is reported. The script is named by the bytes of the payment credential,
+# not by the whole address, and only a script credential: a payment key whose
+# hash has the same 28 bytes is another credential and is not the script.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix ref: <https://example.test/rules/stake-reference#> .
+
+ref:none
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasOutput> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Output {?output} of {$this} is at the state script and has a stake credential." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this ?output WHERE {
+                $this cardano:hasOutput ?output .
+                ?output cardano:atAddress ?address .
+                ?address cardano:hasPaymentCredential ?credential .
+                ?credential cardano:hasIdentifier ?identifier .
+                ?identifier cardano:bytesHex "f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a" .
+                ?identifier cardano:leafType "PaymentScript" .
+                ?address cardano:hasStakeCredential ?stake .
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        sh:message "Output {?output} of {$this} is at the state script and has a stake pointer." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this ?output WHERE {
+                $this cardano:hasOutput ?output .
+                ?output cardano:atAddress ?address .
+                ?address cardano:hasPaymentCredential ?credential .
+                ?credential cardano:hasIdentifier ?identifier .
+                ?identifier cardano:bytesHex "f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a" .
+                ?identifier cardano:leafType "PaymentScript" .
+                ?address cardano:hasStakePointer ?pointer .
+            }
+        """ ;
+    ] .

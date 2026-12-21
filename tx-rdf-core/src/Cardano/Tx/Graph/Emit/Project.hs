@@ -58,6 +58,8 @@ hex of its full serialised bytes, and the blank nodes add a suffix:
 * @\<base\>CredPayment@ — the @cardano:PaymentCredential@ subject.
 * @\<base\>CredStake@ — the @cardano:StakeCredential@ subject
   (omitted when the address has no stake credential).
+* @\<base\>StakePointer@ — the @cardano:StakePointer@ subject
+  (only for an address whose stake reference is a pointer).
 
 The serialised bytes carry the network, both credential kinds and the
 stake reference, pointer included, so two different addresses never
@@ -186,6 +188,7 @@ import Cardano.Ledger.Api.Tx.Wits (
     scriptTxWitsL,
  )
 import Cardano.Ledger.BaseTypes (
+    CertIx (..),
     Network (Mainnet, Testnet),
     SlotNo (..),
     StrictMaybe (SJust, SNothing),
@@ -227,6 +230,8 @@ import Cardano.Ledger.Core (
  )
 import Cardano.Ledger.Credential (
     Credential (KeyHashObj, ScriptHashObj),
+    Ptr (..),
+    SlotNo32 (..),
     StakeReference (StakeRefBase, StakeRefNull, StakeRefPtr),
  )
 import Cardano.Ledger.DRep (
@@ -251,7 +256,7 @@ import Cardano.Ledger.Plutus.Language (
     Language (PlutusV1, PlutusV2, PlutusV3, PlutusV4),
  )
 import Cardano.Ledger.TxIn (TxId (..), TxIn (..))
-import Data.Foldable (toList)
+import Data.Foldable (for_, toList)
 
 import Cardano.Tx.Bech32 (encodeBech32Text)
 import Cardano.Tx.Blueprint (
@@ -1407,6 +1412,8 @@ data AddrEntry = AddrEntry
     -- @\<base\>CredPayment@ / @\<base\>CredStake@.
     , aePaymentCred :: !PaymentLeaf
     , aeStakeCred :: !(Maybe StakeLeaf)
+    , aeStakePointer :: !(Maybe StakePointer)
+    -- ^ The pointer of an address whose stake reference is a pointer.
     , aeBech32 :: !Text
     }
     deriving stock (Eq, Show)
@@ -1422,6 +1429,17 @@ data PaymentLeaf = PaymentLeaf
 data StakeLeaf = StakeLeaf
     { slLeafType :: !LeafType
     , slBytes :: !ByteString
+    }
+    deriving stock (Eq, Show)
+
+{- | The three numbers of a pointer stake reference: the slot, the
+transaction index and the certificate index of the registration it
+points at.
+-}
+data StakePointer = StakePointer
+    { spSlot :: !Integer
+    , spTransactionIndex :: !Integer
+    , spCertificateIndex :: !Integer
     }
     deriving stock (Eq, Show)
 
@@ -1479,6 +1497,7 @@ mkAddrEntry _entities _lookupTbl addr@(Addr network paymentCred stakeRef) =
         , aeBnodeBase = base
         , aePaymentCred = pl
         , aeStakeCred = sl
+        , aeStakePointer = stakePointer stakeRef
         , aeBech32 = encodeBech32 network addr
         }
   where
@@ -1502,6 +1521,19 @@ stakeLeaf = \case
         Just (StakeLeaf StakeKey (hashToBytes h))
     StakeRefBase (ScriptHashObj (ScriptHash h)) ->
         Just (StakeLeaf StakeScript (hashToBytes h))
+
+-- | The pointer of an address whose stake reference is a pointer.
+stakePointer :: StakeReference -> Maybe StakePointer
+stakePointer = \case
+    StakeRefPtr (Ptr (SlotNo32 slot) (TxIx txIx) (CertIx certIx)) ->
+        Just
+            ( StakePointer
+                (toInteger slot)
+                (toInteger txIx)
+                (toInteger certIx)
+            )
+    StakeRefNull -> Nothing
+    StakeRefBase _ -> Nothing
 
 {- | Render a 'ByteString' as a lowercase ASCII hex literal. Used by the
 witness-set walker and shared blueprint-decoded triple emission
@@ -2194,12 +2226,21 @@ exactly once.
 emitAddrEntry :: LookupTable -> AddrEntry -> Emit ()
 emitAddrEntry
     lookupTbl
-    AddrEntry{aeNetwork, aeBnodeBase, aePaymentCred, aeStakeCred, aeBech32} = do
+    AddrEntry
+        { aeNetwork
+        , aeBnodeBase
+        , aePaymentCred
+        , aeStakeCred
+        , aeStakePointer
+        , aeBech32
+        } = do
         let addrSubj = SBnode (addrBnode aeBnodeBase)
             payCredBnode = SharedBnodeName (aeBnodeBase <> "CredPayment")
             stakeCredBnode = SharedBnodeName (aeBnodeBase <> "CredStake")
+            stakePointerBnode = SharedBnodeName (aeBnodeBase <> "StakePointer")
             payCredSubj = SBnode payCredBnode
             stakeCredSubj = SBnode stakeCredBnode
+            stakePointerSubj = SBnode stakePointerBnode
         introduce addrSubj $ do
             tellTriple
                 (Triple addrSubj PRdfType (OIri (vocabCurie TermAddress)))
@@ -2226,6 +2267,17 @@ emitAddrEntry
                             addrSubj
                             (PIri (vocabCurie TermHasStakeCredential))
                             (OBnode stakeCredBnode)
+                        )
+            -- A pointer stake reference has its own edge, so no stake
+            -- reference is the absence of both.
+            case aeStakePointer of
+                Nothing -> pure ()
+                Just _ ->
+                    tellTriple
+                        ( Triple
+                            addrSubj
+                            (PIri (vocabCurie TermHasStakePointer))
+                            (OBnode stakePointerBnode)
                         )
         payIdObj <-
             resolveCredentialAndIntroduceIdent
@@ -2266,6 +2318,28 @@ emitAddrEntry
                             (PIri (vocabCurie TermHasIdentifier))
                             stakeIdObj
                         )
+        case aeStakePointer of
+            Nothing -> pure ()
+            Just StakePointer{spSlot, spTransactionIndex, spCertificateIndex} ->
+                introduce stakePointerSubj $ do
+                    tellTriple
+                        ( Triple
+                            stakePointerSubj
+                            PRdfType
+                            (OIri (vocabCurie TermStakePointer))
+                        )
+                    for_
+                        [ (TermPointerSlot, spSlot)
+                        , (TermPointerTransactionIndex, spTransactionIndex)
+                        , (TermPointerCertificateIndex, spCertificateIndex)
+                        ]
+                        $ \(term, number) ->
+                            tellTriple
+                                ( Triple
+                                    stakePointerSubj
+                                    (PIri (vocabCurie term))
+                                    (OIntLit number)
+                                )
 
 ----------------------------------------------------------------------
 -- Mint cluster (T007 — fixture 04)

@@ -28,4 +28,5 @@ For ownership and the standard SPARQL `PREFIX` line, see the
 
 How the emitter writes parts of the graph is described on
 [asset classes](asset-classes.md), [an output's assets](output-assets.md),
-[plutus data](plutus-data.md) and [redeemers](redeemers.md).
+[plutus data](plutus-data.md), [redeemers](redeemers.md) and
+[the stake reference of an address](stake-reference.md).

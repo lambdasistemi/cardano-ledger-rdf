@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- An address whose stake reference is a pointer has one `cardano:hasStakePointer`
+  edge to a `cardano:StakePointer` node carrying the pointer's slot, transaction
+  index and certificate index as integers (`cardano:pointerSlot`,
+  `cardano:pointerTransactionIndex`, `cardano:pointerCertificateIndex`). An address
+  with a stake credential keeps `cardano:hasStakeCredential`, and one with no stake
+  reference has neither edge, so "no stake reference" is the absence of both.
+  `cardano:bech32` and every triple emitted before are unchanged. See
+  `docs/vocab/cardano/stake-reference.md`.
 - A value-bearing subject has one `cardano:hasAsset` edge to each asset entry of
   its `cardano:hasAssetValue` list (an output, the output of a resolved input, the
   collateral return): the same `cardano:Asset` node the list cell points at, with

@@ -75,6 +75,18 @@ import PlutusTx.IsData.Class (ToData (..))
 import Cardano.Tx.Build (collateral, mint, output, spend, spendScript)
 import Cardano.Tx.Decode (ConwayTx)
 
+import Cardano.Tx.Graph.Emit.StakePointerFixtures (
+    addressAt,
+    checkpointScript,
+    keyAddressWithStateBytes,
+    keyStake,
+    outputAt,
+    pointerA,
+    pointerB,
+    pointerC,
+    scriptStake,
+    stateScript,
+ )
 import Fixtures.RuleSet.Support (packagesRoot)
 import Fixtures.TxGraph.Helpers (TxBuilder (..), mkTx, stubTxIn)
 
@@ -179,6 +191,7 @@ exampleFiles =
         <> advanceFiles
         <> attestationFiles
         <> attestationAmongAssetsFiles
+        <> stakeReferenceFiles
 
 minimalFiles :: [ExampleFile]
 minimalFiles =
@@ -712,3 +725,43 @@ attestationAmongAssetsFiles =
     token = (attestationPolicyHex, attestationTokenName)
     -- the checkpoint register of the same registry
     otherPolicyHex = "0c16c12ce8ca60872cadd545d1282f07dc93b5d22a134e4425355734"
+
+-- ----------------------------------------------------------------
+-- No stake reference at the state script
+-- ----------------------------------------------------------------
+
+{- | The rule that an output at the state script of the preprod registry
+has no stake reference: the examples pay that script with none, with each
+kind of stake credential and with pointers, and pay a pointer address of
+another script.
+-}
+stakeReferenceFiles :: [ExampleFile]
+stakeReferenceFiles =
+    [ -- satisfying
+      example "examples/no-stake-reference.hex" 71 [atState StakeRefNull, pay 1 3_000_000]
+    , example
+        "examples/pointer-at-another-script.hex"
+        72
+        [atState StakeRefNull, outputAt (addressAt checkpointScript pointerA)]
+    , example
+        "examples/key-with-the-script-bytes-and-a-stake-credential.hex"
+        78
+        [outputAt (keyAddressWithStateBytes keyStake)]
+    , example
+        "examples/key-with-the-script-bytes-and-a-pointer.hex"
+        79
+        [outputAt (keyAddressWithStateBytes pointerA)]
+    , -- violating
+      example "examples/pointer-stake-reference.hex" 73 [atState pointerA, pay 1 3_000_000]
+    , example "examples/another-pointer.hex" 74 [atState pointerC]
+    , example
+        "examples/pointer-among-outputs.hex"
+        75
+        [atState StakeRefNull, atState pointerB]
+    , example "examples/key-stake-credential.hex" 76 [atState keyStake]
+    , example "examples/script-stake-credential.hex" 77 [atState scriptStake]
+    ]
+  where
+    atState = outputAt . addressAt stateScript
+    example path tag outputs =
+        file "stake-reference" path CborHex (transaction [stubTxIn tag] outputs)

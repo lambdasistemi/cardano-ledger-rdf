@@ -43,8 +43,8 @@ cardano:Output a rdfs:Class ;
 
 cardano:Address a rdfs:Class ;
   rdfs:label "Address" ;
-  dcterms:description "A Cardano address decomposed into its payment credential, optional stake credential, and bech32 form." ;
-  rdfs:comment "A Cardano address decomposed into its payment credential, optional stake credential, and bech32 form." .
+  dcterms:description "A Cardano address decomposed into its payment credential, optional stake reference (a stake credential or a stake pointer), and bech32 form." ;
+  rdfs:comment "A Cardano address decomposed into its payment credential, optional stake reference (a stake credential or a stake pointer), and bech32 form." .
 
 cardano:Credential a rdfs:Class ;
   rdfs:label "Credential" ;
@@ -62,6 +62,11 @@ cardano:StakeCredential a rdfs:Class ;
   rdfs:label "StakeCredential" ;
   dcterms:description "The stake credential of an address (key or script hash); absent for enterprise addresses." ;
   rdfs:comment "The stake credential of an address (key or script hash); absent for enterprise addresses." .
+
+cardano:StakePointer a rdfs:Class ;
+  rdfs:label "StakePointer" ;
+  dcterms:description "The pointer stake reference of an address: the slot, the transaction index and the certificate index of the registration it points at, as cardano:pointerSlot, cardano:pointerTransactionIndex and cardano:pointerCertificateIndex. The pointer is not resolved to the credential it points at; that needs chain state." ;
+  rdfs:comment "The pointer stake reference of an address: the slot, the transaction index and the certificate index of the registration it points at, as cardano:pointerSlot, cardano:pointerTransactionIndex and cardano:pointerCertificateIndex. The pointer is not resolved to the credential it points at; that needs chain state." .
 
 cardano:Identifier a rdfs:Class ;
   rdfs:label "Identifier" ;
@@ -206,8 +211,36 @@ cardano:hasPaymentCredential a rdf:Property ;
 
 cardano:hasStakeCredential a rdf:Property ;
   rdfs:label "hasStakeCredential" ;
-  dcterms:description "The stake credential decomposed out of an address (absent for enterprise addresses)." ;
-  rdfs:comment "The stake credential decomposed out of an address (absent for enterprise addresses)." .
+  dcterms:description "The stake credential decomposed out of an address. Absent for an enterprise address and for an address whose stake reference is a pointer; that one has cardano:hasStakePointer, and an address with no stake reference has neither edge." ;
+  rdfs:comment "The stake credential decomposed out of an address. Absent for an enterprise address and for an address whose stake reference is a pointer; that one has cardano:hasStakePointer, and an address with no stake reference has neither edge." .
+
+cardano:hasStakePointer a rdf:Property ;
+  rdfs:label "hasStakePointer" ;
+  rdfs:domain cardano:Address ;
+  rdfs:range  cardano:StakePointer ;
+  dcterms:description "The pointer stake reference of an address, as a cardano:StakePointer node carrying the three numbers of the pointer. An address with a stake credential has cardano:hasStakeCredential instead, and an address with no stake reference has neither edge." ;
+  rdfs:comment "The pointer stake reference of an address, as a cardano:StakePointer node carrying the three numbers of the pointer. An address with a stake credential has cardano:hasStakeCredential instead, and an address with no stake reference has neither edge." .
+
+cardano:pointerSlot a rdf:Property ;
+  rdfs:label "pointerSlot" ;
+  rdfs:domain cardano:StakePointer ;
+  rdfs:range  xsd:integer ;
+  dcterms:description "The slot number of a stake pointer." ;
+  rdfs:comment "The slot number of a stake pointer." .
+
+cardano:pointerTransactionIndex a rdf:Property ;
+  rdfs:label "pointerTransactionIndex" ;
+  rdfs:domain cardano:StakePointer ;
+  rdfs:range  xsd:integer ;
+  dcterms:description "The index of the transaction in its block that a stake pointer points at." ;
+  rdfs:comment "The index of the transaction in its block that a stake pointer points at." .
+
+cardano:pointerCertificateIndex a rdf:Property ;
+  rdfs:label "pointerCertificateIndex" ;
+  rdfs:domain cardano:StakePointer ;
+  rdfs:range  xsd:integer ;
+  dcterms:description "The index of the certificate in its transaction that a stake pointer points at." ;
+  rdfs:comment "The index of the certificate in its transaction that a stake pointer points at." .
 
 cardano:bytesHex a rdf:Property ;
   rdfs:label "bytesHex" ;
