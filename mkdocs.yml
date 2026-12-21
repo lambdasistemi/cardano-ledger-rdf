@@ -72,6 +72,7 @@ nav:
       - Asset classes: vocab/cardano/asset-classes.md
       - An output's assets: vocab/cardano/output-assets.md
       - The stake reference of an address: vocab/cardano/stake-reference.md
+      - The bytes of an address: vocab/cardano/address-bytes.md
       - "treasury: namespace": vocab/treasury/index.md
   - Tools:
       - cq-rdf: cq-rdf.md

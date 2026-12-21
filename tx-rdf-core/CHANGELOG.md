@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- An address node has `cardano:addressBytesHex`: the lowercase hex of the whole address
+  as the ledger serialises it, the bytes its `cardano:bech32` encodes (the header byte,
+  the payment credential and the stake part). Every address node has it, whether the
+  address is that of an output, of a resolved input or of a collateral return, and the
+  same address has the same literal wherever it appears. A rule compares it by equality
+  with a `cardano:bytesHex` datum field that holds an address as a byte string, which the
+  rule subset could not do by assembling the address from its parts. No other triple
+  changes. See `docs/vocab/cardano/address-bytes.md` and the `refund-address` package
+  under `test/fixtures/rule-set-packages/packages`.
 - The output of a resolved input carries its datum. A spent output with an inline
   datum gets `cardano:hasDatum` to a `cardano:Datum` node in the shape of the datum
   of an output of the transaction: `cardano:hasHash`, the typed fields a blueprint

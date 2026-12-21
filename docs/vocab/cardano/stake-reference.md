@@ -22,6 +22,9 @@ reference: the addresses of one script that differ only in their stake reference
 have different `cardano:bech32` literals, and the address node of each is a node of
 its own.
 
+The whole address as the ledger serialises it is also `cardano:addressBytesHex`; see
+[the bytes of an address](address-bytes.md).
+
 ## An example
 
 One script, the state script of the preprod registry of cardano-keri, is paid by three
@@ -31,6 +34,7 @@ a stake credential, a key:
 ```turtle
 _:10f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687aaf4e57a8c1e04310655ecb3129aab7e1b4dd099da5a2793bd312f248Addr a cardano:Address ;
   cardano:bech32 "addr_test1zrewmfcfeq2lq36j4j2xmevv20lypqq6xn8llxwxv99ks740fet63s0qgvgx2hktxy564dlpknwsn8d95funh5cj7fyqpscxuk" ;
+  cardano:addressBytesHex "10f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687aaf4e57a8c1e04310655ecb3129aab7e1b4dd099da5a2793bd312f248" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:10f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687aaf4e57a8c1e04310655ecb3129aab7e1b4dd099da5a2793bd312f248CredPayment ;
   cardano:hasStakeCredential _:10f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687aaf4e57a8c1e04310655ecb3129aab7e1b4dd099da5a2793bd312f248CredStake .
@@ -50,6 +54,7 @@ The second has a pointer. Its address node has `cardano:hasStakePointer` and no
 ```turtle
 _:50f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a8198bd431b03Addr a cardano:Address ;
   cardano:bech32 "addr_test12rewmfcfeq2lq36j4j2xmevv20lypqq6xn8llxwxv99ks75pnz75xxcrvvfhy5" ;
+  cardano:addressBytesHex "50f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a8198bd431b03" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:50f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a8198bd431b03CredPayment ;
   cardano:hasStakePointer _:50f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a8198bd431b03StakePointer .
@@ -71,6 +76,7 @@ The third has no stake reference, and neither edge:
 ```turtle
 _:70f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687aAddr a cardano:Address ;
   cardano:bech32 "addr_test1wrewmfcfeq2lq36j4j2xmevv20lypqq6xn8llxwxv99ks7sn4pwvv" ;
+  cardano:addressBytesHex "70f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:70f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687aCredPayment .
 ```
