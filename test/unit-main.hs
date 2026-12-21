@@ -7,6 +7,8 @@ import Cardano.Tx.Graph.CaseStudyPackageSpec qualified as GraphCaseStudyPackageS
 import Cardano.Tx.Graph.CliDocsSpec qualified as GraphCliDocsSpec
 import Cardano.Tx.Graph.CqRdfExeSpec qualified as GraphCqRdfExeSpec
 import Cardano.Tx.Graph.CqRdfShaclSpec qualified as GraphCqRdfShaclSpec
+import Cardano.Tx.Graph.Emit.AddressBytesDocsSpec qualified as GraphEmitAddressBytesDocsSpec
+import Cardano.Tx.Graph.Emit.AddressBytesSpec qualified as GraphEmitAddressBytesSpec
 import Cardano.Tx.Graph.Emit.AssetClassDocsSpec qualified as GraphEmitAssetClassDocsSpec
 import Cardano.Tx.Graph.Emit.AssetClassPartsSpec qualified as GraphEmitAssetClassPartsSpec
 import Cardano.Tx.Graph.Emit.AssetTriplesDocsSpec qualified as GraphEmitAssetTriplesDocsSpec
@@ -78,6 +80,7 @@ import Cardano.Tx.RuleSetDocsSpec qualified as RuleSetDocsSpec
 import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
 import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
 import Cardano.Tx.RuleSetIdentitySpec qualified as RuleSetIdentitySpec
+import Cardano.Tx.RuleSetRefundAddressSpec qualified as RuleSetRefundAddressSpec
 import Cardano.Tx.RuleSetRefusalSpec qualified as RuleSetRefusalSpec
 import Cardano.Tx.RuleSetRepaymentSpec qualified as RuleSetRepaymentSpec
 import Cardano.Tx.RuleSetReportSpec qualified as RuleSetReportSpec
@@ -100,6 +103,8 @@ main = hspec $ do
     GraphCqRdfExeSpec.spec
     GraphCqRdfShaclSpec.spec
     GraphEmitAssetClassDocsSpec.spec
+    GraphEmitAddressBytesDocsSpec.spec
+    GraphEmitAddressBytesSpec.spec
     GraphEmitAssetClassPartsSpec.spec
     GraphEmitAssetTriplesDocsSpec.spec
     GraphEmitAssetTriplesSpec.spec
@@ -175,6 +180,7 @@ main = hspec $ do
     RuleSetRepaymentSpec.spec
     RuleSetSwapDestinationSpec.spec
     RuleSetReportSpec.spec
+    RuleSetRefundAddressSpec.spec
     RuleSetStakeReferenceSpec.spec
     RuleSetValidateSpec.spec
     RuleSetVocabularySpec.spec

@@ -29,5 +29,6 @@ For ownership and the standard SPARQL `PREFIX` line, see the
 How the emitter writes parts of the graph is described on
 [asset classes](asset-classes.md), [an output's assets](output-assets.md),
 [plutus data](plutus-data.md), [the datum of a resolved output](resolved-datum.md),
-[redeemers](redeemers.md) and
-[the stake reference of an address](stake-reference.md).
+[redeemers](redeemers.md),
+[the stake reference of an address](stake-reference.md) and
+[the bytes of an address](address-bytes.md) (`cardano:addressBytesHex`).

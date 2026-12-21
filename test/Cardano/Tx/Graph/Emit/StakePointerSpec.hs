@@ -324,7 +324,10 @@ spec = describe "stake pointer (issue 126)" $ do
                             ]
                     added =
                         Set.fromList
-                            [cardano "hasStakeCredential", cardano "hasStakePointer"]
+                            [ cardano "hasStakeCredential"
+                            , cardano "hasStakePointer"
+                            , cardano "addressBytesHex"
+                            ]
                 before `Set.isSubsetOf` predicates `shouldBe` True
                 (predicates `Set.difference` before) `Set.isSubsetOf` added `shouldBe` True
 

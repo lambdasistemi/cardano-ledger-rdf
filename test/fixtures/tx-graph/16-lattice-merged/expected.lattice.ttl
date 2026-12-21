@@ -60,6 +60,7 @@ _:09cfb84d_inputTxOutRef1 a cardano:TxOutRef ;
 
 _:00000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
   cardano:bech32 "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" ;
+  cardano:addressBytesHex "6000000000000000000000000000000000000000000000000000000000" ;
   cardano:hasPaymentCredential _:00000000000000000000000000000000000000000000000000000000CredPayment .
 
 <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000000> a cardano:Identifier ;
@@ -175,6 +176,7 @@ _:4c9306a3_assetEntry_output2_2 a cardano:Asset ;
 
 _:00000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
   cardano:bech32 "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" ;
+  cardano:addressBytesHex "6000000000000000000000000000000000000000000000000000000000" ;
   cardano:hasPaymentCredential _:00000000000000000000000000000000000000000000000000000000CredPayment .
 
 <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000000> a cardano:Identifier ;

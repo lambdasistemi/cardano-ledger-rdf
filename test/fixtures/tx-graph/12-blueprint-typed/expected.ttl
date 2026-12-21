@@ -110,6 +110,7 @@ _:22e26c34b9c9ee2d5d857b06d5c207a9784fc33f1359f69d5e55363a4bccbb0f_plutusData_ou
 
 _:70fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077Addr a cardano:Address ;
   cardano:bech32 "addr_test1wrax5k9mutg07p2ngscu3chsauktmstq92z9de938j8nqac6tve5t" ;
+  cardano:addressBytesHex "70fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:70fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077CredPayment .
 
@@ -122,6 +123,7 @@ _:70fa6a58bbe2d0ff05534431c8e2f0ef2cbdc1602a8456e4b13c8f3077CredPayment a cardan
 
 _:6064f35d26b237ad58e099041bc14c687ea7fdc58969d7d5b66e2540efAddr a cardano:Address ;
   cardano:bech32 "addr_test1vpj0xhfxkgm66k8qnyzphs2vdpl20lw9395a04dkdcj5pmcmpvre6" ;
+  cardano:addressBytesHex "6064f35d26b237ad58e099041bc14c687ea7fdc58969d7d5b66e2540ef" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:6064f35d26b237ad58e099041bc14c687ea7fdc58969d7d5b66e2540efCredPayment .
 

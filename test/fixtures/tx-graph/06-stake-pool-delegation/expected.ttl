@@ -101,6 +101,7 @@ _:0e93c238e4fb2a25a2ef236a3cdecb3a85fbfb2223a0c4e81611c3e7c7af5c4f_pool1 a carda
 
 _:6000000000000000000000000000000000000000000000000000000000Addr a cardano:Address ;
   cardano:bech32 "addr_test1vqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqd9tg5t" ;
+  cardano:addressBytesHex "6000000000000000000000000000000000000000000000000000000000" ;
   cardano:network 0 ;
   cardano:hasPaymentCredential _:6000000000000000000000000000000000000000000000000000000000CredPayment .
 

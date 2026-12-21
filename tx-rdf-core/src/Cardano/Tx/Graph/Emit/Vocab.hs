@@ -159,6 +159,7 @@ data VocabTerm
     | TermResolvedTo
     | TermAtAddress
     | TermBech32
+    | TermAddressBytesHex
     | TermNetwork
     | TermHasPaymentCredential
     | TermHasStakeCredential
@@ -493,6 +494,7 @@ vocabIri = \case
     TermResolvedTo -> cardanoPrefix <> "resolvedTo"
     TermAtAddress -> cardanoPrefix <> "atAddress"
     TermBech32 -> cardanoPrefix <> "bech32"
+    TermAddressBytesHex -> cardanoPrefix <> "addressBytesHex"
     TermNetwork -> cardanoPrefix <> "network"
     TermHasPaymentCredential -> cardanoPrefix <> "hasPaymentCredential"
     TermHasStakeCredential -> cardanoPrefix <> "hasStakeCredential"
@@ -771,6 +773,7 @@ vocabCurie = \case
     TermResolvedTo -> "cardano:resolvedTo"
     TermAtAddress -> "cardano:atAddress"
     TermBech32 -> "cardano:bech32"
+    TermAddressBytesHex -> "cardano:addressBytesHex"
     TermNetwork -> "cardano:network"
     TermHasPaymentCredential -> "cardano:hasPaymentCredential"
     TermHasStakeCredential -> "cardano:hasStakeCredential"

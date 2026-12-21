@@ -1,0 +1,39 @@
+# A cancellation must pay the refund address that the datum of the order it
+# spends names. The datum of the spent output (cardano:resolvedTo) is a
+# constructor whose field 0 is the refund address as a byte string: the bytes
+# the ledger serialises, a header byte, the payment credential and the stake
+# part. Its cardano:bytesHex is compared by equality with the
+# cardano:addressBytesHex of the address of an output of the transaction, the
+# hex of the whole address as the ledger serialises it. An address that differs
+# from the refund address only in its stake part, or only in its network (the
+# header), has another hex and does not pay it. A transaction with no such pair,
+# including one whose spent outputs carry no datum in the graph, is reported.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix rfd: <https://example.test/rules/refund-address#> .
+
+rfd:refund-paid
+    a sh:NodeShape ;
+    sh:targetClass <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#Transaction> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "{$this} pays no output to the refund address that the datum of a spent output names." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this WHERE {
+                $this a cardano:Transaction .
+                FILTER NOT EXISTS {
+                    $this cardano:hasInput ?input .
+                    ?input cardano:resolvedTo ?spent .
+                    ?spent cardano:hasDatum ?datum .
+                    ?datum cardano:hasPlutusData ?order .
+                    ?order cardano:hasField ?refundField .
+                    ?refundField cardano:fieldIndex 0 ;
+                        cardano:fieldValue ?refund .
+                    ?refund cardano:bytesHex ?hex .
+                    $this cardano:hasOutput ?output .
+                    ?output cardano:atAddress ?paid .
+                    ?paid cardano:addressBytesHex ?hex .
+                }
+            }
+        """ ;
+    ] .

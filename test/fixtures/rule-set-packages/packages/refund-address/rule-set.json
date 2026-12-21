@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "name": "refund-address",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": [],
+  "rules": [
+    {
+      "file": "rules/refund-paid.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/cancel-pays-another-stake-key.hex",
+            "producers": ["producers/order.hex"]
+          },
+          {
+            "transaction": "examples/cancel-pays-the-other-network.hex",
+            "producers": ["producers/order.hex"]
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/cancel-pays-the-refund-address.hex",
+            "producers": ["producers/order.hex"]
+          },
+          {
+            "transaction": "examples/cancel-pays-the-refund-address-among-outputs.hex",
+            "producers": ["producers/order.hex"]
+          }
+        ]
+      }
+    }
+  ]
+}
