@@ -25,7 +25,10 @@ and "no stake reference" is written as the absence of both edges.
   reference" passes for an output with no stake reference. It reports for an
   output to the same script with a pointer, and for one with a stake
   credential. The control is the same rule written today ("no
-  hasStakeCredential"), which wrongly passes the pointer case. Fixtures are
+  hasStakeCredential"), which wrongly passes the pointer case. "At script S"
+  means a payment credential that is a script (kind) with S's bytes; a key with
+  the same bytes is not at S, and the rule the docs show says so. Each pointer is
+  checked against its own address. Fixtures are
   built from recorded inputs, with provenance (a pointer address can be built;
   its bytes come from the ledger's serialisation).
 - **bech32-stays** — the address node's `cardano:bech32` stays the full address.
