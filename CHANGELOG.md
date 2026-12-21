@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## [0.6.6.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.5.0...v0.6.6.0) (2026-12-21)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.6.0
+* tx-rdf-core 0.5.7.0
+* tx-rdf-rules 0.5.1.0
+
+### Features
+
+* **tx-rdf-core:** the asset-flow view shows deposit and refund rows ([2d508d7](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/2d508d7e4573e2b0948d8e373a3053959bf8c1b3))
+* **tx-rdf-core:** the asset-flow view shows deposits paid and refunded ([1f66109](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/1f66109a4fe1bb4e0921a7a006b2fd80473dba7e))
+
 ## [0.6.5.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.4.0...v0.6.5.0) (2026-12-21)
 
 ### Packages
