@@ -25,3 +25,7 @@ and are imported explicitly by operator overlays.
 
 For ownership and the standard SPARQL `PREFIX` line, see the
 [Vocabulary index](../../vocab.md).
+
+How the emitter writes parts of the graph is described on
+[asset classes](asset-classes.md), [an output's assets](output-assets.md),
+[plutus data](plutus-data.md) and [redeemers](redeemers.md).

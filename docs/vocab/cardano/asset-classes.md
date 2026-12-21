@@ -66,19 +66,20 @@ A rule that asks for an output carrying a token of a policy, whatever the asset
 name, names the policy by its bytes:
 
 ```sparql
-?output cardano:hasAssetValue ?assets .
-?assets rdf:first ?entry .
+?output cardano:hasAsset ?entry .
 ?entry cardano:hasIdentifier ?class .
 ?class cardano:hasPolicy ?policy .
 ?policy cardano:bytesHex "11111111111111111111111111111111111111111111111111111111" .
 ```
 
 and one that asks for an asset name adds `?class cardano:hasAssetName ?name .
-?name cardano:bytesHex "616c706861" .`. The rule subset has no property path, so
-a pattern like the one above reads one asset of the value's list. The
-`attestation-token` package under `test/fixtures/rule-set-packages/packages` holds
-such a rule, with examples that carry a token whatever its name and controls whose
-token is under another policy.
+?name cardano:bytesHex "616c706861" .`. The pattern reaches any asset of an
+output by one triple, `cardano:hasAsset`, described in
+[An output's assets](output-assets.md). The `attestation-token` package under
+`test/fixtures/rule-set-packages/packages` holds a rule with examples that carry a
+token whatever its name and controls whose token is under another policy; the
+`attestation-among-assets` package finds the token among several assets of an
+output.
 
 ## An overlay entity reaches the edges through the transaction
 
