@@ -130,6 +130,40 @@ entities:
     paid-via: amaru.cag-payee
 ```
 
+## Turtle entities keep their literal properties
+
+An entity written in Turtle keeps every literal property it carries, not
+only its label and its identifiers. Each literal reaches the overlay with
+its predicate, its lexical form and its datatype or language tag
+unchanged: a plain string such as `cardano:bech32`, a typed literal such
+as `"7"^^xsd:integer` (a bare `7` is an `xsd:integer`), a language tagged
+string, and a predicate outside the `cardano:` vocabulary, written in the
+overlay as an IRI reference. A prefix a literal uses must be declared in
+the file.
+
+A rule can then match an entity by the literal it carries. The payer of a
+transaction is declared with its whole address, and a rule joins that
+address to the `cardano:bech32` of an output:
+
+```turtle
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix : <urn:example:overlay#> .
+
+:signer_payer a cardano:Entity ;
+  rdfs:label "signer.payer" ;
+  cardano:bech32 "addr_test1vrujxvwcstf4upvh332cx54xd3slga5r3c0zl5wy4elup4s36t0ct" ;
+  cardano:hasIdentifier _:signer_payer .
+
+_:signer_payer a cardano:Identifier ;
+  cardano:leafType "PaymentKey" ;
+  cardano:bytesHex "f92331d882d35e05978c558352a66c61f476838e1e2fd1c4ae7fc0d6" .
+```
+
+`cq-rdf overlay --in` writes the entity with its `cardano:bech32`, so
+`?payer a cardano:Entity ; cardano:bech32 ?text` matches the entity, and
+`?address cardano:bech32 ?text` matches the output that pays it.
+
 ## Blueprints
 
 `blueprints:` registers a CIP-57 JSON file for a named script entity:
