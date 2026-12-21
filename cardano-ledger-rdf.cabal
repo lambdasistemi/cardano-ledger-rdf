@@ -259,6 +259,7 @@ test-suite unit-tests
     Cardano.Tx.Graph.Rules.LoadGoldenSpec
     Cardano.Tx.Graph.Rules.LoadImportsSpec
     Cardano.Tx.Graph.Rules.LoadIriIdentifierSpec
+    Cardano.Tx.Graph.Rules.LoadLiteralsSpec
     Cardano.Tx.Graph.Rules.LoadSmokeSpec
     Cardano.Tx.Graph.Rules.LoadTurtleSpec
     Cardano.Tx.Graph.Rules.LoadValidationSpec

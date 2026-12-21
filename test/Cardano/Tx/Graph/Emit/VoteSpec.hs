@@ -369,4 +369,5 @@ govActionEntity =
         , entityRole = Nothing
         , entityPaidVia = Nothing
         , entitySourceFile = "<in-memory>"
+        , entityLiterals = []
         }

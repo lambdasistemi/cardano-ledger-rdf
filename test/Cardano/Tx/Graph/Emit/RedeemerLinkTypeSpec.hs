@@ -370,6 +370,7 @@ spec = describe "redeemer-link-type" $ do
                         , entityRole = Nothing
                         , entityPaidVia = Nothing
                         , entitySourceFile = "<in-memory>"
+                        , entityLiterals = []
                         }
             triples <- emittedWithEntities [entity] [] Map.empty mintTx
             let index = indexOf triples

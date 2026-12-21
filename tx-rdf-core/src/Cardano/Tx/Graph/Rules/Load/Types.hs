@@ -13,6 +13,8 @@ re-exports them.
 -}
 module Cardano.Tx.Graph.Rules.Load.Types (
     EntityDecl (..),
+    EntityLiteral (..),
+    LiteralForm (..),
     EntityIdentifier (..),
     LeafType (..),
     Attestation (..),
@@ -85,8 +87,40 @@ data EntityDecl = EntityDecl
     -- duplicate entity slugs that originate from two different
     -- imported files (spec FR-011 / US6) — first-wins,
     -- 'Cardano.Tx.Graph.Rules.Load.RulesLoadWarning' emitted.
+    , entityLiterals :: ![EntityLiteral]
+    -- ^ The literal properties of a Turtle entity other than its
+    -- label, in source order: each keeps its predicate, its lexical
+    -- form and its datatype or language tag. Always empty for an
+    -- entity declared in YAML, whose literals are the fields above.
     }
     deriving stock (Eq, Show)
+
+{- | A literal property of an entity, as the operator wrote it in Turtle.
+
+The predicate is the full IRI the prefixed name or IRI reference of the
+source stands for. The lexical form is the text between the quotes with
+its escapes resolved, or, for a bare integer, the digits as written.
+-}
+data EntityLiteral = EntityLiteral
+    { entityLiteralPredicate :: !Text
+    -- ^ The IRI of the predicate.
+    , entityLiteralLexical :: !Text
+    -- ^ The lexical form.
+    , entityLiteralForm :: !LiteralForm
+    -- ^ What the literal is: a plain string, a typed literal or a
+    -- language tagged string.
+    }
+    deriving stock (Eq, Ord, Show)
+
+-- | The datatype or the language of a literal.
+data LiteralForm
+    = -- | A plain string, which is an @xsd:string@.
+      PlainString
+    | -- | A literal with the IRI of its datatype.
+      Datatyped !Text
+    | -- | A string with its language tag, as written.
+      Language !Text
+    deriving stock (Eq, Ord, Show)
 
 -- | A single (leafType, bytesHex) identifier carried by an 'EntityDecl'.
 data EntityIdentifier = EntityIdentifier

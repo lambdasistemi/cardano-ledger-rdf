@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The overlay loader keeps every literal property of a Turtle entity: its
+  predicate, its lexical form and its datatype or language tag reach the
+  overlay that `cq-rdf overlay --in` writes, so a rule can match an entity by
+  its `cardano:bech32`. Typed literals (`"7"^^xsd:integer`, a bare integer) and
+  language tagged strings are read instead of refused, and `EntityDecl` has a
+  new field, `entityLiterals`. The label and the identifiers are unchanged. See
+  `docs/overlay-yaml.md`.
 - An address whose stake reference is a pointer has one `cardano:hasStakePointer`
   edge to a `cardano:StakePointer` node carrying the pointer's slot, transaction
   index and certificate index as integers (`cardano:pointerSlot`,

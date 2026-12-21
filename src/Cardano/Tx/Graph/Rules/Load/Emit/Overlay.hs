@@ -39,10 +39,13 @@ import Cardano.Tx.Graph.Rules.Load.Types (
     Attestation (..),
     EntityDecl (..),
     EntityIdentifier (..),
+    EntityLiteral (..),
     LeafType (..),
+    LiteralForm (..),
  )
 
 import Data.ByteString (ByteString)
+import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
 import Data.Maybe (isJust)
 import Data.Set (Set)
 import Data.Set qualified as Set
@@ -199,6 +202,7 @@ renderEntity
         , entityBech32
         , entityRole
         , entityPaidVia
+        , entityLiterals
         }
     emitted =
         let
@@ -238,6 +242,7 @@ renderEntity
                     <> bechLine
                     <> roleLine
                     <> paidViaLine
+                    <> Text.concat (map renderEntityLiteral entityLiterals)
             idLines = renderIdentifierLines table entityIdentifiers
             (idBlocksText, emitted') =
                 renderEntityIdentifierBlocks table entityIdentifiers emitted
@@ -253,6 +258,60 @@ renderEntity
             ( closer <> "\n" <> idBlocksText
             , emitted'
             )
+
+{- | Render a literal property of a Turtle entity: its predicate, its
+lexical form between quotes with the characters that need it escaped,
+and its datatype or language tag. A predicate in the cardano vocabulary
+is written with the @cardano:@ prefix, any other as an IRI reference.
+-}
+renderEntityLiteral :: EntityLiteral -> Text
+renderEntityLiteral
+    EntityLiteral
+        { entityLiteralPredicate
+        , entityLiteralLexical
+        , entityLiteralForm
+        } =
+        "  "
+            <> renderPredicate entityLiteralPredicate
+            <> " \""
+            <> escapeLexical entityLiteralLexical
+            <> "\""
+            <> suffix
+            <> " ;\n"
+      where
+        suffix = case entityLiteralForm of
+            PlainString -> ""
+            Datatyped iri -> "^^<" <> iri <> ">"
+            Language tag -> "@" <> tag
+
+renderPredicate :: Text -> Text
+renderPredicate iri = case Text.stripPrefix cardanoIri iri of
+    Just local
+        | prefixedLocal local -> "cardano:" <> local
+    _ -> "<" <> iri <> ">"
+
+{- | Whether a local name can be written after a prefix: it starts with a
+letter or an underscore and goes on with letters, digits, underscores and
+hyphens. Any other local name is written as part of an IRI reference.
+-}
+prefixedLocal :: Text -> Bool
+prefixedLocal local = case Text.uncons local of
+    Just (c, rest) -> start c && Text.all inside rest
+    Nothing -> False
+  where
+    letter c = isAsciiLower c || isAsciiUpper c
+    start c = letter c || c == '_'
+    inside c = letter c || isDigit c || c == '_' || c == '-'
+
+-- | Escape what a Turtle string literal cannot hold as it is.
+escapeLexical :: Text -> Text
+escapeLexical = Text.concatMap $ \case
+    '\\' -> "\\\\"
+    '"' -> "\\\""
+    '\n' -> "\\n"
+    '\r' -> "\\r"
+    '\t' -> "\\t"
+    c -> Text.singleton c
 
 {- | Replace the trailing @ ;\n@ of an entity head with @ .\n@ so an
 identifier-less overlay entity terminates legally as a Turtle
