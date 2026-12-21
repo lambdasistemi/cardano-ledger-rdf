@@ -81,16 +81,19 @@ The payment credential of each of the three leads to the same identifier,
 ## What a rule does with them
 
 A rule that says "an output at script S has no stake reference" names the script by
-its payment credential, not by the whole address, and reports an output whose address
-has a stake reference. A stake reference is a credential or a pointer, and the rule
-subset has no alternative of two patterns, so the rule has one constraint for each
-edge. The first reports an output at the script whose address has a stake credential:
+its payment credential, not by the whole address, and by the kind of that credential as
+well as its bytes (`cardano:leafType "PaymentScript"`): a payment key whose hash has the
+same 28 bytes is another credential, with `cardano:leafType "PaymentKey"`, and is not the
+script. The rule reports an output at the script whose address has a stake
+reference. A stake reference is a credential or a pointer, and the rule subset has no
+alternative of two patterns, so the rule has one constraint for each edge. The first reports an output at the script whose address has a stake credential:
 
 ```sparql
 ?output cardano:atAddress ?address .
 ?address cardano:hasPaymentCredential ?credential .
 ?credential cardano:hasIdentifier ?identifier .
 ?identifier cardano:bytesHex "f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a" .
+?identifier cardano:leafType "PaymentScript" .
 ?address cardano:hasStakeCredential ?stake .
 ```
 
@@ -101,6 +104,7 @@ and the second one whose address has a pointer:
 ?address cardano:hasPaymentCredential ?credential .
 ?credential cardano:hasIdentifier ?identifier .
 ?identifier cardano:bytesHex "f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a" .
+?identifier cardano:leafType "PaymentScript" .
 ?address cardano:hasStakePointer ?pointer .
 ```
 

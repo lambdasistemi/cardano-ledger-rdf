@@ -4,7 +4,8 @@
 # rule subset has no alternative of two patterns, so the rule has one
 # constraint for each edge: an output at the script whose address has either
 # is reported. The script is named by the bytes of the payment credential,
-# not by the whole address.
+# not by the whole address, and only a script credential: a payment key whose
+# hash has the same 28 bytes is another credential and is not the script.
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix ref: <https://example.test/rules/stake-reference#> .
 
@@ -22,6 +23,7 @@ ref:none
                 ?address cardano:hasPaymentCredential ?credential .
                 ?credential cardano:hasIdentifier ?identifier .
                 ?identifier cardano:bytesHex "f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a" .
+                ?identifier cardano:leafType "PaymentScript" .
                 ?address cardano:hasStakeCredential ?stake .
             }
         """ ;
@@ -36,6 +38,7 @@ ref:none
                 ?address cardano:hasPaymentCredential ?credential .
                 ?credential cardano:hasIdentifier ?identifier .
                 ?identifier cardano:bytesHex "f2eda709c815f04752ac946de58c53fe40801a34cfff99c6614b687a" .
+                ?identifier cardano:leafType "PaymentScript" .
                 ?address cardano:hasStakePointer ?pointer .
             }
         """ ;
