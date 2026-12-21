@@ -1,0 +1,113 @@
+# Format-owned coverage check: every effect of the transaction is claimed
+# exactly once by the witness, and every claim names an effect of it.
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix cov:  <https://example.test/coverage#> .
+
+cov:coverage a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#isValid> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Unclaimed effect {?p} {?e} of {$this}." ;
+        sh:select """
+            PREFIX eff: <https://example.test/effects#>
+            PREFIX wit: <https://example.test/witness#>
+            SELECT $this ?p ?e WHERE {
+                $this ?p ?e . ?p eff:keyedBy eff:node .
+                FILTER NOT EXISTS { ?c wit:of $this ; wit:effect ?p ; wit:key ?e . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Unclaimed field {?p} = {?e} of {$this}." ;
+        sh:select """
+            PREFIX eff: <https://example.test/effects#>
+            PREFIX wit: <https://example.test/witness#>
+            SELECT $this ?p ?e WHERE {
+                $this ?p ?e . ?p eff:keyedBy eff:field .
+                FILTER NOT EXISTS { ?c wit:of $this ; wit:effect ?p ; wit:key ?e . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Unclaimed effect {?p} keyed {?k} of {$this}." ;
+        sh:select """
+            PREFIX eff: <https://example.test/effects#>
+            PREFIX wit: <https://example.test/witness#>
+            SELECT $this ?p ?k WHERE {
+                $this ?p ?e . ?p eff:keyedBy ?kp . ?e ?kp ?k .
+                FILTER NOT EXISTS { ?c wit:of $this ; wit:effect ?p ; wit:key ?k . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Effect {?p} {?k} of {$this} claimed more than once." ;
+        sh:select """
+            PREFIX wit: <https://example.test/witness#>
+            SELECT DISTINCT $this ?p ?k WHERE {
+                ?c1 wit:of $this ; wit:effect ?p ; wit:key ?k .
+                ?c2 wit:of $this ; wit:effect ?p ; wit:key ?k .
+                FILTER (?c1 != ?c2)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Claim of {?p} {?k} names no effect of {$this}." ;
+        sh:select """
+            PREFIX eff: <https://example.test/effects#>
+            PREFIX wit: <https://example.test/witness#>
+            SELECT $this ?p ?k WHERE {
+                ?c wit:of $this ; wit:effect ?p ; wit:key ?k .
+                FILTER NOT EXISTS { $this ?p ?k . }
+                FILTER NOT EXISTS { $this ?p ?e . ?p eff:keyedBy ?kp . ?e ?kp ?k . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Unclaimed singleton {?p} of {$this}." ;
+        sh:select """
+            PREFIX eff: <https://example.test/effects#>
+            PREFIX wit: <https://example.test/witness#>
+            SELECT DISTINCT $this ?p WHERE {
+                $this ?p ?e . ?p eff:keyedBy eff:singleton .
+                FILTER NOT EXISTS { ?c wit:of $this ; wit:effect ?p . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Singleton {?p} of {$this} claimed more than once." ;
+        sh:select """
+            PREFIX eff: <https://example.test/effects#>
+            PREFIX wit: <https://example.test/witness#>
+            SELECT DISTINCT $this ?p WHERE {
+                ?p eff:keyedBy eff:singleton .
+                ?c1 wit:of $this ; wit:effect ?p .
+                ?c2 wit:of $this ; wit:effect ?p .
+                FILTER (?c1 != ?c2)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Claim of singleton {?p} names no effect of {$this}." ;
+        sh:select """
+            PREFIX eff: <https://example.test/effects#>
+            PREFIX wit: <https://example.test/witness#>
+            SELECT DISTINCT $this ?p WHERE {
+                ?p eff:keyedBy eff:singleton .
+                ?c wit:of $this ; wit:effect ?p .
+                FILTER NOT EXISTS { $this ?p ?e . }
+            }""" ] .
+
+cov:claims a sh:NodeShape ;
+    sh:targetSubjectsOf <https://example.test/witness#of> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Claim {$this} is about {?t}, which is not the transaction under check." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            SELECT $this ?t WHERE {
+                $this wit:of ?t .
+                FILTER NOT EXISTS { ?t a cardano:Transaction . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Claim {$this} has no role the package declares." ;
+        sh:select """
+            PREFIX wit: <https://example.test/witness#>
+            SELECT $this WHERE {
+                $this wit:of ?t .
+                FILTER NOT EXISTS { $this wit:role ?r . ?r a wit:Role . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Claim {$this} has two roles." ;
+        sh:select """
+            PREFIX wit: <https://example.test/witness#>
+            SELECT DISTINCT $this WHERE {
+                $this wit:role ?r1 ; wit:role ?r2 .
+                FILTER (?r1 != ?r2)
+            }""" ] .

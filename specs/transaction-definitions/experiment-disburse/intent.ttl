@@ -1,0 +1,17 @@
+# The signer's parameters p, from the transaction's intent.json: disburse
+# 18,750 USDM from network_compliance to the Crypto Accounting Group address,
+# anchored on one treasury input, valid until slot 196296876.
+@prefix ctx: <https://example.test/context#> .
+@prefix int: <https://example.test/intent#> .
+int:p a int:Disburse ;
+    int:scope ctx:network_compliance ;
+    int:anchor "0abab118fb103b983b177fb80c247803f3b5ff7f5d98202ddd2f071b017cb23d#0" ;
+    int:validUntil 196296876 ;
+    int:event "disburse" ;
+    int:label "Pay USDM" ;
+    int:destinationLabel "Crypto Accounting Group" ;
+    int:pays [ int:address "addr1q8qrds2nnx7clx3kcpp2l0eu45twmdcahsfu9m0xcwy59j6xz3vs0hnfaz9nhje8z34kfnds4jyk7hs6dnrag6e2lfgqtyf4rl" ;
+               int:asset <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> ;
+               int:policy "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad" ;
+               int:assetName "0014df105553444d" ;
+               int:quantity 18750000000 ] .
