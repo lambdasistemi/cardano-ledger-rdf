@@ -1,7 +1,7 @@
 # The datum of a resolved output
 
-A graph built with the outputs the transaction spends (`cq-rdf` resolves them,
-or the caller passes them to `emit`) gives each spent input a
+A graph built with the outputs the transaction spends (the caller passes them to
+`emit`, and `cq-rdf` resolves them for the examples of a rule set package) gives each spent input a
 `cardano:resolvedTo` edge to a `cardano:Output` node with its address, its
 value and, when the spent output has one, its datum. A rule that needs a field
 of the datum of a spent output, for example the address a script's datum
@@ -38,6 +38,11 @@ A transaction that spends an output with the inline datum
 `cardano:hasDatum` to the datum node below, and the node leads to its data:
 
 ```turtle
+_:ce49319f5e41f76097519faaa1480d157f93d23886c2bf2305730eb9bc3af638_resolvedInput1 a cardano:Output ;
+  cardano:atAddress _:6000000000000000000000000000000000000000000000000000000002Addr ;
+  cardano:lovelace 2000000 ;
+  cardano:hasDatum _:ce49319f5e41f76097519faaa1480d157f93d23886c2bf2305730eb9bc3af638_resolvedInputDatum1 .
+
 _:ce49319f5e41f76097519faaa1480d157f93d23886c2bf2305730eb9bc3af638_resolvedInputDatum1 a cardano:Datum ;
   cardano:hasHash <urn:cardano:id:DatumHash:c64405427289d3af6637cb09c45539137340ce5704b836b893f3ee7e535dfdbd> ;
   cardano:hasRawBytes "d8799f46726566756e6401ff" ;

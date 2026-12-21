@@ -9,8 +9,9 @@ The page @docs\/vocab\/cardano\/resolved-datum.md@ names the edges that lead
 from a spent input to the datum of its resolved output and quotes, as its
 example, Turtle that the emitter writes for a transaction spending an output
 with an inline datum, byte for byte. The quoted blocks, read as Turtle, are
-exactly the triples of the datum node and of its structure: a block cut short, or one that holds no
-triple, differs from them. The changelog of @tx-rdf-core@ names the edge.
+exactly the triples of the resolved output (its @cardano:hasDatum@ edge
+included), of the datum node and of its structure: a block cut short, or
+one that holds no triple, differs from them. The changelog of @tx-rdf-core@ names the edge.
 -}
 module Cardano.Tx.Graph.Emit.ResolvedDatumDocsSpec (spec) where
 
@@ -62,15 +63,16 @@ example = do
             readTurtleGraph defaultLimits "transaction.ttl" turtle
     pure (turtle, triples)
 
-{- | The datum node of a resolved output and what lies below it: its hash
-node, its data tree.
+{- | What the page quotes: the triples of each resolved output, the
+@cardano:hasDatum@ edge among them, and the datum node and what lies below
+it (its hash node, its data tree).
 -}
 datumTriples :: [Triple] -> Set.Set Triple
 datumTriples triples =
     Set.fromList
         [ t
         | t@(Triple s _ _) <- triples
-        , s `Set.member` inside
+        , s `elem` resolved || s `Set.member` inside
         ]
   where
     index = indexOf triples
@@ -112,15 +114,23 @@ spec = describe "resolved-datum docs" $ do
         blocks `shouldSatisfy` (not . any Text.null)
         map TextEncoding.encodeUtf8 blocks `shouldSatisfy` all (`BS8.isInfixOf` turtle)
 
-    it "its examples hold the datum node and its structure, all of them" $ do
+    it "its examples hold the datum edge of the resolved output, the datum node and its structure, all of them" $ do
         let prefixes =
                 BS8.unlines [l | l <- BS8.lines turtle, "@prefix" `BS8.isPrefixOf` l]
             quoted =
                 prefixes <> TextEncoding.encodeUtf8 (Text.unlines (turtleBlocks markdown))
             expected = datumTriples triples
         Set.size expected `shouldSatisfy` (>= 10)
-        fmap (Set.fromList . graphTriples) (readTurtleGraph defaultLimits "docs.ttl" quoted)
-            `shouldBe` Right expected
+        let parsed =
+                fmap
+                    (Set.fromList . graphTriples)
+                    (readTurtleGraph defaultLimits "docs.ttl" quoted)
+        parsed `shouldBe` Right expected
+        -- the edge of the resolved output is quoted, not only named in prose
+        parsed
+            `shouldSatisfy` either
+                (const False)
+                (any (\(Triple _ p _) -> p == cardano "hasDatum"))
 
     it "the changelog of tx-rdf-core names the datum of a resolved output" $ do
         let unreleased = fst (Text.breakOn "\n## 0." changelog)
