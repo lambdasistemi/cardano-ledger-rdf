@@ -40,6 +40,7 @@ import Data.Text.IO qualified as TextIO
 import Lens.Micro ((.~), (^.))
 import PlutusCore.Data qualified as PLC
 import System.Directory (createDirectoryIfMissing)
+import System.Environment (lookupEnv)
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec (
@@ -287,6 +288,16 @@ spec = describe "resolved-datum" $ do
             decoded `shouldBe` predicatesOfNode outputIx outputDatum
             decoded `shouldSatisfy` ("hasRawBytes" `notElem`)
             predicatesOfNode opaqueIx opaqueDatum `shouldSatisfy` ("hasRawBytes" `elem`)
+
+    describe "golden" $ do
+        it "the graph of the real transaction over its resolved outputs is the committed one" $ do
+            emitted <- either (fail . renderEmitError) pure (emit tx utxo [] [])
+            let actual = serialize Turtle "38-resolved-datum" emitted
+                path = "test/fixtures/tx-graph/38-resolved-datum/expected.ttl"
+            regen <- lookupEnv "EMIT_GOLDEN_REGEN"
+            if regen == Just "1"
+                then BS.writeFile path actual
+                else BS.readFile path >>= (`shouldBe` actual)
 
     describe "no-datum" $ do
         it "a resolved output with no datum gets no hasDatum" $ do

@@ -13,8 +13,10 @@ module Cardano.Tx.RuleSet.Compile (
 ) where
 
 import Cardano.Crypto.Hash (hashFromTextAsHex)
-import Cardano.Ledger.Api.Tx (bodyTxL, txIdTx)
+import Cardano.Ledger.Alonzo.TxWits (TxDats (..))
+import Cardano.Ledger.Api.Tx (bodyTxL, txIdTx, witsTxL)
 import Cardano.Ledger.Api.Tx.Body (outputsTxBodyL)
+import Cardano.Ledger.Api.Tx.Wits (datsTxWitsL)
 import Cardano.Ledger.BaseTypes (TxIx (..))
 import Cardano.Ledger.Hashes (ScriptHash (..))
 import Cardano.Ledger.TxIn (TxIn (..))
@@ -172,8 +174,17 @@ exampleOf contents entry = do
     let file = exampleEntryTransaction entry
     tx <- decoded contents file
     producers <- traverse (decoded contents) (exampleEntryProducers entry)
-    pure (PackageExample file tx (Map.unions (map outputsOf producers)))
+    pure
+        ( PackageExample
+            file
+            tx
+            (Map.unions (map outputsOf producers))
+            (Map.unions (map datumsOf producers))
+        )
   where
+    datumsOf producer =
+        let TxDats datums = producer ^. witsTxL . datsTxWitsL
+         in datums
     outputsOf producer =
         Map.fromList
             [ (TxIn (txIdTx producer) (TxIx index), out)
