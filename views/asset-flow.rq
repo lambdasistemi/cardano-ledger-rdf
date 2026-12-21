@@ -28,7 +28,9 @@
 # * asset: "ada" or <policy hex>.<asset name hex>.
 # * label: the label of the cardano:Entity declaring the asset, else
 #   "-". A label never replaces the identity in the asset column.
-# * quantity: an integer, or "<unresolved>".
+# * quantity: an integer; "<unresolved>" for an input with no entry;
+#   "<unknown>" for a deposit or refund whose amount the graph does not
+#   carry.
 # * party: an output's address (bech32), followed by " (label)" when an
 #   entity declares its payment credential; a resolved input's address;
 #   "<mint>"; a withdrawal account's label or credential hash; else "-".

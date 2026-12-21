@@ -810,15 +810,49 @@ depositSpec exe =
             docs <- Text.lines . Text.pack <$> readFile "docs/tx-view.md"
             reg <- viewOutput exe registrationUtxo registrationTx
             dereg <- viewOutput exe deregistrationUtxo deregistrationTx
-            let shown = lines' reg <> lines' dereg
-                depositLines =
-                    filter
-                        (\l -> any (`Text.isPrefixOf` l) ["deposit\t", "refund\t"])
-            depositLines shown `shouldSatisfy` ((== 2) . length)
-            -- every rendered row is in the docs, and the docs show no other
-            -- deposit or refund row
-            filter (`notElem` docs) shown `shouldBe` []
-            filter (`notElem` shown) (depositLines docs) `shouldBe` []
+            let isMovement l =
+                    any (`Text.isPrefixOf` l) ["deposit\t", "refund\t"]
+                shown = [lines' reg, lines' dereg]
+                -- the example blocks of the docs: those with a deposit or
+                -- refund row
+                blocks = [b | b <- fencedBlocks docs, any isMovement b]
+                -- the same rows with the deposit and refund exchanged
+                exchanged =
+                    [ [if isMovement l then m else l | l <- block]
+                    | (block, m) <- zip shown (reverse moved)
+                    ]
+                moved = concatMap (filter isMovement) shown
+            -- one block per example, each the rows of its own transaction
+            blocks `shouldBe` shown
+            moved `shouldSatisfy` ((== 2) . length)
+            exchanged `shouldNotBe` shown
+
+        it "docs: the quantity entry of the contract and of the docs lists unknown and unresolved" $ do
+            header <- Text.pack <$> readFile "views/asset-flow.rq"
+            docs <- Text.pack <$> readFile "docs/tx-view.md"
+            let headerEntry =
+                    fst
+                        ( Text.breakOn "\n# * "
+                            . Text.drop (Text.length "# * quantity:")
+                            . snd
+                            $ Text.breakOn "# * quantity:" header
+                        )
+                docsEntry =
+                    Text.concat
+                        [l | l <- Text.lines docs, "| `quantity` |" `Text.isPrefixOf` l]
+            mapM_
+                ( \(name, entry) ->
+                    ( name
+                    , [ alternative
+                      | alternative <- ["<unresolved>", "<unknown>"]
+                      , alternative `Text.isInfixOf` entry
+                      ]
+                    )
+                        `shouldBe` (name, ["<unresolved>", "<unknown>"])
+                )
+                [ ("views/asset-flow.rq" :: String, headerEntry)
+                , ("docs/tx-view.md", docsEntry)
+                ]
 
         it "docs: the contract and the docs no longer say deposits are not shown" $ do
             header <- Text.pack <$> readFile "views/asset-flow.rq"
@@ -1678,3 +1712,13 @@ listed kinds = Text.intercalate ", " (init kinds) <> " or " <> last kinds
 
 tick :: Text -> Text
 tick kind = "`" <> kind <> "`"
+
+-- | The lines between fences of a markdown document, one list per block.
+fencedBlocks :: [Text] -> [[Text]]
+fencedBlocks = \case
+    [] -> []
+    line : rest
+        | "```" `Text.isPrefixOf` line ->
+            let (block, after) = break ("```" `Text.isPrefixOf`) rest
+             in block : fencedBlocks (drop 1 after)
+        | otherwise -> fencedBlocks rest

@@ -35,7 +35,9 @@ kind  tx  ref  asset  label  quantity  party  trust
 * @asset@: @ada@ or @\<policy hex\>.\<asset name hex\>@.
 * @label@: the label of the @cardano:Entity@ that declares the asset,
   else @-@.
-* @quantity@: an integer, or @\<unresolved\>@.
+* @quantity@: an integer; @\<unresolved\>@ for an input with no entry;
+  @\<unknown\>@ for a deposit or refund whose amount the graph does not
+  carry.
 * @party@: an output's address, followed by @(label)@ when an entity
   declares its payment credential; a resolved input's address; the
   literal @\<mint\>@; a withdrawal account's label or credential hash;

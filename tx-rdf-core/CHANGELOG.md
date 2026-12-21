@@ -9,8 +9,9 @@
   stake and DRep deregistration certificate. Both are rendered like `fee`, with the
   certificate class (or `Proposal`) as `ref` and the deposit the graph carries as
   quantity, `<unknown>` when it carries none (a pool registration, an older
-  registration or deregistration form). With every input resolved, inputs plus
-  refunds plus withdrawals equal outputs plus fee plus donation plus deposits. Rows
+  registration or deregistration form). With every input resolved and every deposit and refund known, inputs plus
+  refunds plus withdrawals equal outputs plus fee plus donation plus deposits;
+  a pool registration or an older form has an `<unknown>` row and no balance. Rows
   of transactions without deposits are unchanged. See `docs/tx-view.md`.
 - The overlay loader keeps every literal property of a Turtle entity: its
   predicate, its lexical form and its datatype or language tag reach the

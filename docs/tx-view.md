@@ -76,7 +76,7 @@ tx-view --graph lattice.ttl --view asset-flow --tx <txid>
 | `ref` | input: `txid#index`; output: index; withdrawal: reward account; deposit and refund: what it is for (a certificate class such as `RegDeposit`, or `Proposal`); else `-` |
 | `asset` | `ada` or `<policy hex>.<asset name hex>` |
 | `label` | entity label of the asset, else `-` |
-| `quantity` | integer, or `<unresolved>` |
+| `quantity` | integer; `<unresolved>` for an input with no entry; `<unknown>` for a deposit or refund whose amount the graph does not carry |
 | `party` | output: address, with `(label)` when an entity declares its payment credential; input: source address; `<mint>`; withdrawal account; else `-` |
 | `trust` | `body`, or for inputs `resolved` or `unresolved` |
 
@@ -102,8 +102,11 @@ transaction, so it has no row.
 
 No row pairs an input with an output. A fact the graph does not carry is printed as `<unknown>`.
 
-When every input is resolved, the rows balance: inputs plus refunds plus withdrawals
-equal outputs plus fee plus donation plus deposits, in lovelace. A transaction that
+When every input is resolved and every deposit and refund amount is known, the rows
+balance: inputs plus refunds plus withdrawals equal outputs plus fee plus donation
+plus deposits, in lovelace. A transaction with a pool registration or an older
+registration or deregistration form has a row with the quantity `<unknown>` and does
+not balance in the rows. A transaction that
 registers a stake credential (10 000 000 in; 6 800 000 out, 200 000 fee, 1 000 000
 donation, 2 000 000 deposit):
 
