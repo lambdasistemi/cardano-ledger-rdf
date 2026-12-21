@@ -2,9 +2,9 @@
 
 ## Slice asset-class-parts
 
-- [ ] policy-on-every-asset-class
-- [ ] asset-name-on-every-asset-class
-- [ ] policy-rule
-- [ ] nothing-removed
-- [ ] vocabulary-declared
-- [ ] docs
+- [x] policy-on-every-asset-class
+- [x] asset-name-on-every-asset-class
+- [x] policy-rule
+- [x] nothing-removed
+- [x] vocabulary-declared
+- [x] docs

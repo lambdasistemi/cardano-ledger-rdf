@@ -13,15 +13,19 @@ policy and to its asset name with two triple patterns.
 
 ## Requirements
 
-- **policy-on-every-asset-class** — every asset-class node the graph emits (an
-  output's assets, a resolved input's assets, the mint, and any other place an
-  asset class appears) has one `cardano:hasPolicy` edge. The edge goes to the
+- **policy-on-every-asset-class** — every asset-class node the transaction
+  carries (an output's assets, a resolved input's assets, the collateral return,
+  the mint) has one `cardano:hasPolicy` edge. The edge goes to the
   policy's identifier node `urn:cardano:id:Policy:<hash>`, the node a mint
   redeemer already links to (#123) and the node an overlay entity names with
   `cardano:hasIdentifier`. A rule joins an output's token to an overlay-named
-  policy with no string function.
+  policy with no string function. An overlay entity's own block for an asset
+  class carries no edges (the overlay writer is unchanged, answer A-001); the
+  edges reach it through the same IRI when the transaction holds that asset class.
 - **asset-name-on-every-asset-class** — every asset-class node has one
-  `cardano:hasAssetName` edge to a node carrying `cardano:bytesHex`, the asset
+  `cardano:hasAssetName` edge to the node `urn:cardano:id:AssetName:<policy
+  hex><name hex>` (named by the asset class alone, so merged graphs share it),
+  carrying `cardano:bytesHex`, the asset
   name's bytes in lowercase hex. The empty asset name has `""`. Two asset classes
   of one policy with different names give different values. A name that is a
   32-byte digest is emitted like any other.

@@ -98,7 +98,15 @@ _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_inputTxOutRef
 
 <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
-  cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d" .
+  cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d" ;
+  cardano:hasPolicy <urn:cardano:id:Policy:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad> ;
+  cardano:hasAssetName <urn:cardano:id:AssetName:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> .
+
+<urn:cardano:id:Policy:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad> a cardano:Identifier ;
+  cardano:leafType "Policy" ;
+  cardano:bytesHex "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad" .
+
+<urn:cardano:id:AssetName:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad5553444d> cardano:bytesHex "5553444d" .
 
 _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_outputMultiAsset1 rdf:first _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_assetEntry_output1_1 ;
   rdf:rest rdf:nil .
@@ -113,7 +121,15 @@ _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_assetEntry_ou
 
 <urn:cardano:id:AssetClass:000000000000000000000000000000000000000000000000000000015553444d> a cardano:Identifier ;
   cardano:leafType "AssetClass" ;
-  cardano:bytesHex "000000000000000000000000000000000000000000000000000000015553444d" .
+  cardano:bytesHex "000000000000000000000000000000000000000000000000000000015553444d" ;
+  cardano:hasPolicy <urn:cardano:id:Policy:00000000000000000000000000000000000000000000000000000001> ;
+  cardano:hasAssetName <urn:cardano:id:AssetName:000000000000000000000000000000000000000000000000000000015553444d> .
+
+<urn:cardano:id:Policy:00000000000000000000000000000000000000000000000000000001> a cardano:Identifier ;
+  cardano:leafType "Policy" ;
+  cardano:bytesHex "00000000000000000000000000000000000000000000000000000001" .
+
+<urn:cardano:id:AssetName:000000000000000000000000000000000000000000000000000000015553444d> cardano:bytesHex "5553444d" .
 
 _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_mint1 a cardano:Mint ;
   cardano:mintsAsset _:a0d30b1842751ab8ce64a145c6ce08593352adc0543cbea5e71749574dbac6d9_asset1 ;

@@ -38,7 +38,9 @@ import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Char8 qualified as BS8
 import Data.ByteString.Lazy qualified as LBS
+import Data.ByteString.Short (toShort)
 import Data.Function ((&))
+import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
 import Data.Word (Word32)
 import Lens.Micro ((.~))
@@ -57,7 +59,12 @@ import Cardano.Ledger.Credential (
  )
 import Cardano.Ledger.Hashes (ScriptHash (..), unsafeMakeSafeHash)
 import Cardano.Ledger.Keys (KeyHash (..), KeyRole (Payment))
-import Cardano.Ledger.Mary.Value (MaryValue (..), MultiAsset (..))
+import Cardano.Ledger.Mary.Value (
+    AssetName (..),
+    MaryValue (..),
+    MultiAsset (..),
+    PolicyID (..),
+ )
 import Cardano.Ledger.Plutus.Data (mkInlineDatum)
 import Cardano.Ledger.TxIn (TxId (..), TxIn (..))
 import PlutusCore.Data qualified as PLC
@@ -65,7 +72,7 @@ import PlutusCore.Data qualified as PLC
 import PlutusTx.Builtins.Internal (BuiltinData (..))
 import PlutusTx.IsData.Class (ToData (..))
 
-import Cardano.Tx.Build (collateral, output, spend, spendScript)
+import Cardano.Tx.Build (collateral, mint, output, spend, spendScript)
 import Cardano.Tx.Decode (ConwayTx)
 
 import Fixtures.RuleSet.Support (packagesRoot)
@@ -165,7 +172,12 @@ producerOf tag lovelace =
 -- | Every transaction file of every fixture package.
 exampleFiles :: [ExampleFile]
 exampleFiles =
-    minimalFiles <> paymentsFiles <> walletFiles <> repaymentFiles <> advanceFiles
+    minimalFiles
+        <> paymentsFiles
+        <> walletFiles
+        <> repaymentFiles
+        <> advanceFiles
+        <> attestationFiles
 
 minimalFiles :: [ExampleFile]
 minimalFiles =
@@ -534,3 +546,74 @@ advanceFiles =
   where
     -- the successor checkpoint, the payee, and the change
     layout = [registerOutput 25_000_000, pay 1 2_000_000, pay 2 300_000_000]
+
+-- ----------------------------------------------------------------
+-- The attestation token rule
+-- ----------------------------------------------------------------
+
+{- | The policy of the freshness attestation of the preprod registry of
+cardano-keri: the id @ckeri attestation publish@ printed
+(@docs/architecture/attestation-preprod-record.md@ of cardano-keri).
+-}
+attestationPolicyHex :: String
+attestationPolicyHex =
+    "ed40fe60b4437667784f3b56dd0681eb47595418c13b6dd9b659d3e6"
+
+{- | The name of the attestation token the record shows: a 32-byte digest,
+the hash of the datum of its output.
+-}
+attestationTokenName :: BS.ByteString
+attestationTokenName =
+    either error id $
+        Base16.decode
+            "6cf0d34ae84fa344ee83226ce020009a39573eeb1b5f052f2055e410f1b523b7"
+
+-- | An output at an ordinary key holding one unit of the given asset.
+holdingOne :: String -> BS.ByteString -> TxOut ConwayEra
+holdingOne policyHex name =
+    mkBasicTxOut
+        (keyAddr 7)
+        ( MaryValue
+            (Coin 2_000_000)
+            ( MultiAsset
+                ( Map.singleton
+                    (PolicyID (scriptHashFromHex policyHex))
+                    (Map.singleton (AssetName (toShort name)) 1)
+                )
+            )
+        )
+
+{- | A mint of one unit under the given policy, paid to the first output.
+The redeemer is the unit constructor: the rule does not read it.
+-}
+mintingOne :: String -> BS.ByteString -> ConwayTx
+mintingOne policyHex name = mkTx . TxBuilder $ do
+    _ <- spend (stubTxIn 51)
+    _ <- output (holdingOne policyHex name)
+    _ <- output (pay 1 3_000_000)
+    mint
+        (PolicyID (scriptHashFromHex policyHex))
+        (Map.singleton (AssetName (toShort name)) 1)
+        (RawData (PLC.Constr 0 []))
+
+{- | The attestation token rule: a transaction pays a token of the
+attestation policy, whatever its asset name.
+-}
+attestationFiles :: [ExampleFile]
+attestationFiles =
+    [ -- satisfying
+      file "attestation-token" "examples/token-named-by-a-digest.hex" CborHex $
+        mintingOne attestationPolicyHex attestationTokenName
+    , file "attestation-token" "examples/token-with-a-short-name.hex" CborHex $
+        mintingOne attestationPolicyHex "attested"
+    , file "attestation-token" "examples/token-with-the-empty-name.hex" CborHex $
+        mintingOne attestationPolicyHex BS.empty
+    , -- violating
+      file "attestation-token" "examples/same-name-under-another-policy.hex" CborHex $
+        mintingOne anotherPolicyHex attestationTokenName
+    , file "attestation-token" "examples/no-token.hex" CborHex $
+        transaction [stubTxIn 52] [pay 1 3_000_000]
+    ]
+  where
+    -- the checkpoint register of the same registry
+    anotherPolicyHex = "0c16c12ce8ca60872cadd545d1282f07dc93b5d22a134e4425355734"

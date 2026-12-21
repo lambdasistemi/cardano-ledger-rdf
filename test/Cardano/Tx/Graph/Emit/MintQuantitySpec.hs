@@ -17,7 +17,10 @@ _:assetN a cardano:Asset ;
 
 The earlier @cardano:hasPolicy _:policyN@ + @cardano:hasAsset
 _:assetN@ pair plus a separate @_:policyN a cardano:Policy@ block
-must not appear inside any @Mint@ section. The Asset block
+must not appear inside any @Mint@ section. Since issue 124 the asset
+class node written inside each Mint section carries one
+@cardano:hasPolicy <urn:cardano:id:Policy:...>@ edge to its policy
+identifier node; the legacy edge to a blank policy node stays absent. The Asset block
 remains (carries @hasIdentifier@), so @# Mint @-section
 @cardano:Asset@ count is preserved.
 
@@ -119,9 +122,12 @@ fixtureSpec (slug, tx) = describe slug $ do
                     `shouldBe` nMints
                 countOccurrences "cardano:quantity" mintSectionBytes
                     `shouldBe` nMints
-            it "does NOT emit cardano:hasPolicy inside Mint sections" $
-                countOccurrences "cardano:hasPolicy" mintSectionBytes
+            it "does NOT emit the legacy cardano:hasPolicy edge to a policy bnode inside Mint sections" $ do
+                countOccurrences "cardano:hasPolicy _:" mintSectionBytes
                     `shouldBe` 0
+                -- the asset class node of each entry carries its policy (issue 124)
+                countOccurrences "cardano:hasPolicy <urn:cardano:id:Policy:" mintSectionBytes
+                    `shouldBe` nMints
             it "does NOT emit bare cardano:hasAsset edge inside Mint sections" $
                 -- The needle " cardano:hasAsset " (leading + trailing space)
                 -- distinguishes the legacy mint-cluster edge from the
@@ -139,7 +145,7 @@ fixtureSpec (slug, tx) = describe slug $ do
             countOccurrences "# Mint " bytes `shouldBe` 0
             countOccurrences "a cardano:Mint" bytes `shouldBe` 0
             countOccurrences "cardano:mintsAsset" bytes `shouldBe` 0
-            countOccurrences "cardano:hasPolicy" bytes `shouldBe` 0
+            countOccurrences "cardano:hasPolicy _:" bytes `shouldBe` 0
 
 ----------------------------------------------------------------------
 -- Helpers

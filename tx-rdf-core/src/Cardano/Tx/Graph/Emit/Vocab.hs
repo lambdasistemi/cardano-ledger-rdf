@@ -164,6 +164,7 @@ data VocabTerm
     | TermHasIdentifier
     | TermHasMint
     | TermHasPolicy
+    | TermHasAssetName
     | TermHasAsset
     | TermHasWithdrawal
     | TermOnCredential
@@ -492,6 +493,7 @@ vocabIri = \case
     TermHasIdentifier -> cardanoPrefix <> "hasIdentifier"
     TermHasMint -> cardanoPrefix <> "hasMint"
     TermHasPolicy -> cardanoPrefix <> "hasPolicy"
+    TermHasAssetName -> cardanoPrefix <> "hasAssetName"
     TermHasAsset -> cardanoPrefix <> "hasAsset"
     TermHasWithdrawal -> cardanoPrefix <> "hasWithdrawal"
     TermOnCredential -> cardanoPrefix <> "onCredential"
@@ -764,6 +766,7 @@ vocabCurie = \case
     TermHasIdentifier -> "cardano:hasIdentifier"
     TermHasMint -> "cardano:hasMint"
     TermHasPolicy -> "cardano:hasPolicy"
+    TermHasAssetName -> "cardano:hasAssetName"
     TermHasAsset -> "cardano:hasAsset"
     TermHasWithdrawal -> "cardano:hasWithdrawal"
     TermOnCredential -> "cardano:onCredential"
