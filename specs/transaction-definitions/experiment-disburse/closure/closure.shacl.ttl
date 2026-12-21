@@ -1,0 +1,35 @@
+# Witness closure, run on the witness ALONE before it is joined with anything:
+# only claim triples, each claim with exactly one of each of the four
+# predicates. The verifier adds one fixed triple, <urn:closure> <urn:closure#check>
+# <urn:closure>, as the target.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix cl: <urn:closure#> .
+cl:closure a sh:NodeShape ;
+    sh:targetSubjectsOf cl:check ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Witness triple {?s} {?p} is not a claim triple." ;
+        sh:select """
+            PREFIX wit: <https://example.test/witness#>
+            SELECT $this ?s ?p WHERE {
+                ?s ?p ?o .
+                FILTER (?p != wit:of) FILTER (?p != wit:effect)
+                FILTER (?p != wit:key) FILTER (?p != wit:role)
+                FILTER (?p != <urn:closure#check>)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Claim {?c} repeats {?p}." ;
+        sh:select """
+            PREFIX wit: <https://example.test/witness#>
+            SELECT DISTINCT $this ?c ?p WHERE {
+                ?c ?p ?a . ?c ?p ?b . FILTER (?a != ?b)
+                FILTER (?p != <urn:closure#check>)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Claim {?c} lacks wit:of, wit:effect or wit:role." ;
+        sh:select """
+            PREFIX wit: <https://example.test/witness#>
+            SELECT DISTINCT $this ?c WHERE {
+                ?c ?p ?o . FILTER (?p != <urn:closure#check>)
+                FILTER NOT EXISTS { ?c wit:of ?t . ?c wit:effect ?e . ?c wit:role ?r . }
+            }""" ] .

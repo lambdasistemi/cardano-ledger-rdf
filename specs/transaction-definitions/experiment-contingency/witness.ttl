@@ -1,0 +1,26 @@
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix wit: <https://example.test/witness#> .
+@prefix db:  <https://example.test/disburse#> .
+# Witness W from the proposer: one role per effect of 18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e.
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasInput ; wit:key "46c11538f39bce1e6d3bf1f9273f30b75b4eb094bbb5d121b76083eab0113d71#0" ; wit:role db:treasurySpend .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasInput ; wit:key "59e10ca5e03b8d243c699fc45e1e18a2a825e2a09c5efa6954aec820a4d64dfe#2" ; wit:role db:feeFunding .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasReferenceInput ; wit:key "11ace24a7b0caad4a68a38ef2fff18185dc9ea604e84425dab487cae94e4cf54#0" ; wit:role db:scriptReference .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasReferenceInput ; wit:key "25ba96f5deb14bb5c56e7542d6a9ba8450f52cc698ebd74574e1a0525d861095#4" ; wit:role db:scriptReference .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasReferenceInput ; wit:key "b25328336bbba240d5906952534e84bb8edf1a690f86a4160c38703396853c90#0" ; wit:role db:scriptReference .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasReferenceInput ; wit:key "e7b395a93d49a17994d66df0e4778a01dee05e7711e6612f28d97b63e4e6311c#4" ; wit:role db:scriptReference .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasCollateralInput ; wit:key "59e10ca5e03b8d243c699fc45e1e18a2a825e2a09c5efa6954aec820a4d64dfe#2" ; wit:role db:collateral .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasOutput ; wit:key <urn:cardano:utxo:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e:0> ; wit:role db:treasuryRemainder .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasOutput ; wit:key <urn:cardano:utxo:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e:1> ; wit:role db:beneficiary .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasOutput ; wit:key <urn:cardano:utxo:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e:2> ; wit:role db:payerChange .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasWithdrawal ; wit:key <urn:cardano:id:StakeScript:2810b46b73cb27292cd8511274b6930188eee61b7d8635af6b1b626a> ; wit:role db:validatorTrigger .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasRequiredSigner ; wit:key <urn:cardano:id:PaymentKey:7095faf3d48d582fbae8b3f2e726670d7a35e2400c783d992bbdeffb> ; wit:role db:approver .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasRequiredSigner ; wit:key <urn:cardano:id:PaymentKey:8bd03209d227956aaf9670751e0aa2057b51c1537a43f155b24fb1c1> ; wit:role db:approver .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasRequiredSigner ; wit:key <urn:cardano:id:PaymentKey:97e0f6d6c86dbebf15cc8fdf0981f939b2f2b70928a46511edd49df2> ; wit:role db:approver .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasRequiredSigner ; wit:key <urn:cardano:id:PaymentKey:f3ab64b0f97dcf0f91232754603283df5d75a1201337432c04d23e2e> ; wit:role db:approver .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasFee ; wit:key 415814 ; wit:role db:fee .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:totalCollateral ; wit:key 623721 ; wit:role db:fee .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasValidityInterval ; wit:role db:window .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasCollateralReturn ; wit:role db:collateral .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasAuxiliaryData ; wit:role db:note .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasRedeemer ; wit:key "46c11538f39bce1e6d3bf1f9273f30b75b4eb094bbb5d121b76083eab0113d71#0" ; wit:role db:disburseAction .
+[] wit:of <urn:cardano:tx:18d57a4f104df4cc776104ce626958e2110122392e4c4c7671edc8861b48452e> ; wit:effect cardano:hasRedeemer ; wit:key <urn:cardano:id:StakeScript:2810b46b73cb27292cd8511274b6930188eee61b7d8635af6b1b626a> ; wit:role db:permissionsAction .

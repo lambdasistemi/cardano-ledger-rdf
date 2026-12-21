@@ -1,0 +1,99 @@
+# Package K (internal movement), witnessed form: one constraint per role.
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix im:   <https://example.test/internal-movement#> .
+
+im:roles a sh:NodeShape ;
+    sh:targetSubjectsOf <https://example.test/witness#role> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "treasurySpend claim {$this}: input {?k} is not held by an overlay treasury." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX im: <https://example.test/internal-movement#>
+            SELECT $this ?k WHERE {
+                $this wit:role im:treasurySpend ; wit:of ?t ; wit:key ?k .
+                ?t cardano:hasInput ?i . ?i cardano:txOutRef ?k .
+                FILTER NOT EXISTS {
+                    ?i cardano:resolvedTo ?o . ?o cardano:atAddress ?a .
+                    ?a cardano:hasPaymentCredential ?c . ?c cardano:hasIdentifier ?id . ?id cardano:bytesHex ?h .
+                    ?en a cardano:Entity ; cardano:hasIdentifier ?eid . ?eid cardano:bytesHex ?h .
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "feeFunding claim {$this}: input {?k} is held by a treasury or is unresolved." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX im: <https://example.test/internal-movement#>
+            SELECT $this ?k WHERE {
+                $this wit:role im:feeFunding ; wit:of ?t ; wit:key ?k .
+                ?t cardano:hasInput ?i . ?i cardano:txOutRef ?k .
+                FILTER NOT EXISTS {
+                    ?i cardano:resolvedTo ?o . ?o cardano:atAddress ?a .
+                    ?a cardano:hasPaymentCredential ?c . ?c cardano:hasIdentifier ?id . ?id cardano:bytesHex ?h .
+                    FILTER NOT EXISTS { ?en a cardano:Entity ; cardano:hasIdentifier ?eid . ?eid cardano:bytesHex ?h . }
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "treasuryDestination claim {$this}: output {?k} does not pay an overlay treasury." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX im: <https://example.test/internal-movement#>
+            SELECT $this ?k WHERE {
+                $this wit:role im:treasuryDestination ; wit:key ?k .
+                FILTER NOT EXISTS {
+                    ?k cardano:atAddress ?a .
+                    ?a cardano:hasPaymentCredential ?c . ?c cardano:hasIdentifier ?id . ?id cardano:bytesHex ?h .
+                    ?en a cardano:Entity ; cardano:hasIdentifier ?eid . ?eid cardano:bytesHex ?h .
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "payerChange claim {$this}: output {?k} does not pay the credential of a feeFunding input." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX im: <https://example.test/internal-movement#>
+            SELECT $this ?k WHERE {
+                $this wit:role im:payerChange ; wit:of ?t ; wit:key ?k .
+                FILTER NOT EXISTS {
+                    ?k cardano:atAddress ?a .
+                    ?a cardano:hasPaymentCredential ?c . ?c cardano:hasIdentifier ?id . ?id cardano:bytesHex ?h .
+                    ?f wit:of ?t ; wit:role im:feeFunding ; wit:key ?fk .
+                    ?t cardano:hasInput ?i . ?i cardano:txOutRef ?fk ; cardano:resolvedTo ?o .
+                    ?o cardano:atAddress ?pa . ?pa cardano:hasPaymentCredential ?pc .
+                    ?pc cardano:hasIdentifier ?pid . ?pid cardano:bytesHex ?h .
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "payerChange claim {$this}: output {?k} carries native assets." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX im: <https://example.test/internal-movement#>
+            SELECT $this ?k WHERE {
+                $this wit:role im:payerChange ; wit:key ?k .
+                ?k cardano:hasAssetValue ?v .
+            }""" ] ;
+    sh:sparql [
+        sh:message "validatorTrigger claim {$this}: withdrawal from {?k} moves {?l} lovelace, not 0." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX im: <https://example.test/internal-movement#>
+            SELECT $this ?k ?l WHERE {
+                $this wit:role im:validatorTrigger ; wit:of ?t ; wit:key ?k .
+                ?t cardano:hasWithdrawal ?w . ?w cardano:withdrawalAccount ?k ; cardano:lovelace ?l .
+                FILTER (?l != 0)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Role {?r} of claim {$this} is not allowed on effect {?p}." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX im: <https://example.test/internal-movement#>
+            SELECT $this ?r ?p WHERE {
+                $this wit:role ?r ; wit:effect ?p .
+                FILTER NOT EXISTS { ?r im:on ?p . }
+            }""" ] .

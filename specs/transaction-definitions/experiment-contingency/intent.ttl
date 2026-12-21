@@ -1,0 +1,14 @@
+# The signer's parameters p, from the transaction's intent.json: disburse
+# 205,000 ADA from contingency to the network_compliance treasury address,
+# anchored on the one treasury input, valid until slot 187878776.
+@prefix ctx: <https://example.test/context#> .
+@prefix int: <https://example.test/intent#> .
+int:p a int:Disburse ;
+    int:scope ctx:contingency ;
+    int:anchor "46c11538f39bce1e6d3bf1f9273f30b75b4eb094bbb5d121b76083eab0113d71#0" ;
+    int:validUntil 187878776 ;
+    int:event "disburse" ;
+    int:label "Contingency disburse" ;
+    int:destinationLabel "Network Compliance treasury" ;
+    int:pays [ int:address "addr1xyezq8wpaqnssdjvd3p220uf7e6nzjae44w6yu625y965rfjyqwur6p8pqmycmzz55lcnan4x99mnt2a5fe54ggt4gxs8thzgk" ;
+               int:lovelace 205000000000 ] .
