@@ -160,9 +160,26 @@ _:signer_payer a cardano:Identifier ;
   cardano:bytesHex "f92331d882d35e05978c558352a66c61f476838e1e2fd1c4ae7fc0d6" .
 ```
 
-`cq-rdf overlay --in` writes the entity with its `cardano:bech32`, so
-`?payer a cardano:Entity ; cardano:bech32 ?text` matches the entity, and
-`?address cardano:bech32 ?text` matches the output that pays it.
+`cq-rdf overlay --in` writes the entity with its `cardano:bech32`. As the
+`sh:select` of a `sh:sparql` constraint on a transaction, this pattern joins
+the address of an output to the payer through the equal `cardano:bech32`
+value:
+
+```sparql
+PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+SELECT $this ?output WHERE {
+  $this cardano:hasOutput ?output .
+  ?output cardano:atAddress ?address .
+  ?address cardano:bech32 ?text .
+  ?payer a cardano:Entity ;
+         cardano:bech32 ?text .
+}
+```
+
+`?address` is the address node of an output and `?payer` is the overlay
+entity; the two are different nodes that carry the same text. A transaction
+that pays the payer selects its output, and one that pays only another
+address selects nothing.
 
 ## Blueprints
 
