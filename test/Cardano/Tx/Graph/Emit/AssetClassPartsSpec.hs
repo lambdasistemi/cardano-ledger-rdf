@@ -19,7 +19,19 @@ and a 32-byte digest) and the same asset class in more than one place, so
 that the edges are shown to be written once per node and to tell names
 apart.
 -}
-module Cardano.Tx.Graph.Emit.AssetClassPartsSpec (spec) where
+module Cardano.Tx.Graph.Emit.AssetClassPartsSpec (
+    spec,
+
+    -- * The values the specification builds, shared with the asset triples
+    policyOf,
+    nameOf,
+    digest,
+    emptyName,
+    alpha,
+    beta,
+    holding,
+    hexOf,
+) where
 
 import Control.Monad (forM_, unless)
 import Data.ByteString (ByteString)

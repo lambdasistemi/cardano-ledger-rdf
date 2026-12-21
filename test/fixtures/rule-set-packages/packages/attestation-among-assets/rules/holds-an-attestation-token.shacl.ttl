@@ -1,0 +1,29 @@
+# A transaction of the attestation flow pays some output a token of the
+# attestation policy, whatever the token's asset name and however many
+# other assets the output holds. The rule goes from the output to one of
+# its asset entries with one triple, cardano:hasAsset: it needs no property
+# path to walk the output's list. The entry's asset class is joined to its
+# policy by cardano:hasPolicy, and the policy node is named by its bytes.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix att: <https://example.test/rules/attestation-among-assets#> .
+
+att:holds
+    a sh:NodeShape ;
+    sh:targetClass <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#Transaction> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "{$this} pays no output a token of the attestation policy." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this WHERE {
+                $this a cardano:Transaction .
+                FILTER NOT EXISTS {
+                    $this cardano:hasOutput ?output .
+                    ?output cardano:hasAsset ?entry .
+                    ?entry cardano:hasIdentifier ?class .
+                    ?class cardano:hasPolicy ?policy .
+                    ?policy cardano:bytesHex "ed40fe60b4437667784f3b56dd0681eb47595418c13b6dd9b659d3e6" .
+                }
+            }
+        """ ;
+    ] .

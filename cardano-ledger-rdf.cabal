@@ -203,6 +203,8 @@ test-suite unit-tests
     Cardano.Tx.Graph.CqRdfShaclSpec
     Cardano.Tx.Graph.Emit.AssetClassDocsSpec
     Cardano.Tx.Graph.Emit.AssetClassPartsSpec
+    Cardano.Tx.Graph.Emit.AssetTriplesDocsSpec
+    Cardano.Tx.Graph.Emit.AssetTriplesSpec
     Cardano.Tx.Graph.Emit.BlockfrostSampleSmokeSpec
     Cardano.Tx.Graph.Emit.BlueprintPredicateTraceabilitySpec
     Cardano.Tx.Graph.Emit.BlueprintSpec
@@ -262,6 +264,7 @@ test-suite unit-tests
     Cardano.Tx.Graph.ShapesAmaruMay2026Spec
     Cardano.Tx.Graph.TxGraphExeSpec
     Cardano.Tx.RuleSetAdvanceSpec
+    Cardano.Tx.RuleSetAssetsSpec
     Cardano.Tx.RuleSetAttestationSpec
     Cardano.Tx.RuleSetDocsSpec
     Cardano.Tx.RuleSetExamplesSpec
