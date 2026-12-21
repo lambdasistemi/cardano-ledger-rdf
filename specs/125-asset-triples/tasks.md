@@ -2,8 +2,8 @@
 
 ## Slice asset-triples
 
-- [ ] asset-per-triple
-- [ ] membership-rule
-- [ ] nothing-removed
-- [ ] vocabulary-declared
-- [ ] docs
+- [x] asset-per-triple
+- [x] membership-rule
+- [x] nothing-removed
+- [x] vocabulary-declared
+- [x] docs
