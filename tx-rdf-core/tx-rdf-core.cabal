@@ -1,6 +1,6 @@
 cabal-version:   3.4
 name:            tx-rdf-core
-version:         0.5.4.0
+version:         0.5.5.0
 synopsis:        Pure Cardano transaction RDF core
 description:
   Lean library for decoding Cardano Conway transactions, emitting
