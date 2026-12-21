@@ -27,13 +27,22 @@ provider it was fetched from.
 
 ## What is derived
 
-`examples/cancel-pays-another-address.hex` is the file above with one byte
-changed: the first byte of the payment script hash of output 0 (`32` becomes
-`33`), the first occurrence of the hash in the transaction. Nothing else
-differs, so the control has one fault and its transaction id is not the one on
-chain. Reproduce it with
+Two controls, each the file above with one byte changed, so each has one fault and
+its transaction id is not the one on chain.
+
+`examples/cancel-pays-another-address.hex`: the first byte of the payment script
+hash of output 0 (`32` becomes `33`), the first occurrence of the hash in the
+transaction. Reproduce it with
 
     sed '0,/32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d/s//33201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d/' \
+        examples/cancel-pays-the-destination.hex
+
+`examples/cancel-pays-a-key-with-the-script-bytes.hex`: the address type byte of
+output 0 (`31`, a script payment credential with a script stake credential,
+becomes `01`, a key and a key), so output 0 pays the key `32201dc1…`, with the
+same 28 bytes as the script. Reproduce it with
+
+    sed 's/58393132201dc1e82708/58390132201dc1e82708/' \
         examples/cancel-pays-the-destination.hex
 
 ## The examples
@@ -42,3 +51,4 @@ chain. Reproduce it with
 |---|---|---|---|
 | `cancel-pays-the-destination` | `32201dc1…` | `32201dc1…` | silent |
 | `cancel-pays-another-address` | `32201dc1…` | `33201dc1…` | reported |
+| `cancel-pays-a-key-with-the-script-bytes` | `32201dc1…` | the key `32201dc1…` | reported |

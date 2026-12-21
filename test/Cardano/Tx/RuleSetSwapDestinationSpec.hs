@@ -9,11 +9,11 @@ License     : Apache-2.0
 The @swap-destination@ fixture package holds a rule that reads a field of the
 datum of an output the transaction spends: the order a swap cancellation
 spends names, in its datum, the script that must be paid, and the rule
-requires an output of the transaction to pay that script. Both examples are
+requires an output of the transaction to pay that script. The three examples are
 the cancellation of a real mainnet order with its producer transaction (see
 @SWAP-DESTINATION-PROVENANCE.md@): the honest one as it was built, the control
-with exactly one fault, the payment credential of the output that pays the
-destination.
+and two controls, each with exactly one fault: the payment credential of the output that pays the
+destination changes its bytes, or is a key with the bytes of the script.
 
 The rule is judged through the path a rule set package takes: loaded, and its
 examples checked on the graph the emitter writes for each transaction with
@@ -60,13 +60,13 @@ outcomesWith change =
 
 spec :: Spec
 spec = describe "swap-destination-rule" $ do
-    it "the honest cancellation passes and the control is reported" $
+    it "the honest cancellation passes and each control is reported" $
         withPackageCopy "swap-destination" $
             loadRuleSetPackage Nothing >=> \case
                 Left refusal -> fail (Text.unpack (renderPackageRefusal refusal))
                 Right package -> do
                     let outcomes = checkPackageExamples package
-                    length outcomes `shouldBe` 2
+                    length outcomes `shouldBe` 3
                     forM_ outcomes $ \outcome ->
                         ( outcomeExample outcome
                         , outcomeObserved outcome
@@ -77,12 +77,16 @@ spec = describe "swap-destination-rule" $ do
                                             ExpectSilent -> ObservedSilent
                                        )
                     [outcomeExpected o | o <- outcomes]
-                        `shouldBe` [ExpectFires, ExpectSilent]
+                        `shouldBe` [ExpectFires, ExpectFires, ExpectSilent]
 
     describe "a rule that reads the wrong part of the datum is noticed by the examples" $ do
         it "the stake credential of an output instead of its payment credential" $ do
             outcomes <-
                 outcomesWith (Text.replace "cardano:hasPaymentCredential" "cardano:hasStakeCredential")
+            outcomes `shouldSatisfy` (not . examplesHold)
+        it "a payment credential of any leaf type, a key with the script's bytes included" $ do
+            outcomes <-
+                outcomesWith (Text.replace "                    ?paidId cardano:leafType \"PaymentScript\" .\n" "")
             outcomes `shouldSatisfy` (not . examplesHold)
         it "a field of the datum that is not the destination" $ do
             outcomes <-

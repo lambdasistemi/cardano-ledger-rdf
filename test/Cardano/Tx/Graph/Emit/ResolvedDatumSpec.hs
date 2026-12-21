@@ -1,3 +1,4 @@
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 {- |
@@ -22,9 +23,11 @@ a count, a hash and a name cannot coincide by accident.
 module Cardano.Tx.Graph.Emit.ResolvedDatumSpec (spec) where
 
 import Control.Monad (forM_, (<=<))
+import Data.Aeson qualified as Aeson
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
+import Data.ByteString.Lazy qualified as LBS
 import Data.Foldable (toList)
 import Data.List (sort)
 import Data.Map.Strict (Map)
@@ -33,8 +36,12 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
+import Data.Text.IO qualified as TextIO
 import Lens.Micro ((.~), (^.))
 import PlutusCore.Data qualified as PLC
+import System.Directory (createDirectoryIfMissing)
+import System.FilePath ((</>))
+import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec (
     Spec,
     describe,
@@ -53,7 +60,7 @@ import Cardano.Ledger.Api.Tx.Body (outputsTxBodyL)
 import Cardano.Ledger.Api.Tx.Out (TxOut, datumTxOutL)
 import Cardano.Ledger.BaseTypes (TxIx (..))
 import Cardano.Ledger.Conway (ConwayEra)
-import Cardano.Ledger.Hashes (EraIndependentData, SafeHash, extractHash, originalBytes)
+import Cardano.Ledger.Hashes (EraIndependentData, SafeHash, ScriptHash, extractHash, originalBytes)
 import Cardano.Ledger.Plutus.Data (
     Data (..),
     binaryDataToData,
@@ -63,6 +70,7 @@ import Cardano.Ledger.Plutus.Data (
  )
 import Cardano.Ledger.TxIn (TxId (..), TxIn (..))
 
+import Cardano.Tx.Blueprint (Blueprint, parseBlueprintJSON)
 import Cardano.Tx.Decode (ConwayTx, decodeConwayTxInput)
 import Cardano.Tx.Graph.Emit (
     EmitFormat (Turtle),
@@ -70,6 +78,14 @@ import Cardano.Tx.Graph.Emit (
     emit,
     renderEmitError,
     serialize,
+ )
+import Cardano.Tx.RuleSet (
+    ExampleOutcome (..),
+    Observation (..),
+    checkPackageExamples,
+    examplesHold,
+    loadRuleSetPackage,
+    renderPackageRefusal,
  )
 import Cardano.Tx.Shacl (
     Literal (..),
@@ -83,6 +99,8 @@ import Cardano.Tx.Shacl (
 
 import Cardano.Tx.Graph.Emit.PlutusDataFixtures
 import Cardano.Tx.Graph.Emit.PlutusDataStructureSpec (Tree, readTree, treeOf)
+import Fixtures.RuleSet.Transactions (Encoding (CborHex), encodeExample)
+import Fixtures.TxGraph.S12BlueprintTyped (swapScriptHash)
 
 realDir :: FilePath
 realDir = "test/fixtures/mainnet-txbuild/swap-cancel-issue-8"
@@ -112,8 +130,13 @@ loadReal = do
 
 -- | The graph's triples for a transaction over resolved outputs.
 emittedWith :: ResolvedUTxO -> ConwayTx -> IO [Triple]
-emittedWith utxo tx = do
-    emitted <- either (fail . renderEmitError) pure (emit tx utxo [] [])
+emittedWith = emittedUnder []
+
+-- | The same, under the given blueprints.
+emittedUnder ::
+    [(ScriptHash, Blueprint, Text)] -> ResolvedUTxO -> ConwayTx -> IO [Triple]
+emittedUnder blueprints utxo tx = do
+    emitted <- either (fail . renderEmitError) pure (emit tx utxo [] blueprints)
     graph <-
         either
             (fail . Text.unpack . renderRefusal)
@@ -240,6 +263,27 @@ spec = describe "resolved-datum" $ do
             node <- datumNodeOf index orderNode
             predicatesOfNode index node `shouldBe` predicatesOfNode outIndex outDatum
             treeBelowDatum index node `shouldBe` treeBelowDatum outIndex outDatum
+        it "a matching blueprint types the datum of the resolved output as it types the datum of an output" $ do
+            let datum = PLC.Constr 0 [PLC.B "a", PLC.B "b"]
+                spent = txInOf (replicate 64 'f') 0
+                held = scriptOutputAt swapScriptHash datum
+                spending = transactionOf [spent] [keyOutput 1 (PLC.I 0)]
+            blueprint <- either fail pure (parseBlueprintJSON (twoFieldBlueprint "first" "second"))
+            let under = [(swapScriptHash, blueprint, "two-fields")]
+                only ix = case datumNodesOf ix of
+                    [d] -> pure (ix, d)
+                    ds -> fail (show (length ds) <> " datum nodes")
+            (resolvedIx, resolvedDatum) <-
+                emittedUnder under (Map.singleton spent held) spending >>= only . indexOf
+            (outputIx, outputDatum) <-
+                emittedUnder under Map.empty (transactionOf [] [held]) >>= only . indexOf
+            (opaqueIx, opaqueDatum) <-
+                emittedUnder [] (Map.singleton spent held) spending >>= only . indexOf
+            let decoded = predicatesOfNode resolvedIx resolvedDatum
+            -- the decoded form of an output: typed fields, and not the opaque bytes
+            decoded `shouldBe` predicatesOfNode outputIx outputDatum
+            decoded `shouldSatisfy` ("hasRawBytes" `notElem`)
+            predicatesOfNode opaqueIx opaqueDatum `shouldSatisfy` ("hasRawBytes" `elem`)
 
     describe "no-datum" $ do
         it "a resolved output with no datum gets no hasDatum" $ do
@@ -284,6 +328,17 @@ spec = describe "resolved-datum" $ do
             hashOf i node `shouldBe` Just (hashHex (hashOfData other))
             predicatesOfNode i node `shouldBe` ["hasHash", "type"]
 
+    describe "hash-datum through a producer the package supplies" $ do
+        it "the producer carries the datum and the spender does not: the resolved output carries the data" $ do
+            outcomes <- producerPackageOutcomes
+            -- the unread example (the producer holds no datum bytes) is reported, the
+            -- read one (the producer holds them) is not
+            [(outcomeExample o, outcomeObserved o) | o <- outcomes]
+                `shouldBe` [ ("examples/unread.hex", ObservedFires)
+                           , ("examples/read.hex", ObservedSilent)
+                           ]
+            examplesHold outcomes `shouldBe` True
+
     describe "node names that cannot collide with the transaction's outputs" $ do
         it "two resolved datums and two output datums are four datum nodes with their own trees" $ do
             let (d1, d2, d3, d4) = (PLC.I 1, PLC.I 2, PLC.I 3, PLC.I 4)
@@ -313,3 +368,84 @@ spec = describe "resolved-datum" $ do
         it "a transaction whose resolved outputs carry no datum has no datum node" $ do
             without <- emittedWith stripped tx
             [() | Triple _ p _ <- without, p == cardano "hasDatum"] `shouldBe` []
+
+{- | A package, written to a temporary directory, whose rule requires the
+data of a spent output: the datum of the resolved output is a datum hash, the
+data is in the witness set of the producer, and the spender has no witness
+datum. The control has the same producer without the data.
+-}
+producerPackageOutcomes :: IO [ExampleOutcome]
+producerPackageOutcomes =
+    withSystemTempDirectory "producer-datum" $ \root -> do
+        let held = PLC.Constr 2 [PLC.B "refund", PLC.I 7]
+            producer = transactionOf [txInOf (replicate 64 'e') 0] [keyOutputNamingDatum 1 held]
+            spender = transactionOf [TxIn (txIdTx producer) (TxIx 0)] [keyOutput 2 (PLC.I 0)]
+            write name = BS.writeFile (root </> name) . encodeExample CborHex
+            file = Aeson.String
+        mapM_ (createDirectoryIfMissing True . (root </>)) ["rules", "examples", "producers"]
+        write "producers/with-data.hex" (withDatumWitness held producer)
+        write "producers/without-data.hex" producer
+        write "examples/read.hex" spender
+        write "examples/unread.hex" spender
+        TextIO.writeFile (root </> "rules/data-read.shacl.ttl") dataReadRule
+        BS.writeFile (root </> "rule-set.json") . LBS.toStrict . Aeson.encode $
+            Aeson.object
+                [ "format" Aeson..= (1 :: Int)
+                , "name" Aeson..= ("producer-datum" :: Text)
+                , "version" Aeson..= ("1.0.0" :: Text)
+                , "vocabulary"
+                    Aeson..= Aeson.object
+                        [ "iri" Aeson..= ("https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions" :: Text)
+                        , "version" Aeson..= ("0.1.0-phaseA" :: Text)
+                        ]
+                , "evidence" Aeson..= ([] :: [Text])
+                , "rules"
+                    Aeson..= [ Aeson.object
+                                [ "file" Aeson..= ("rules/data-read.shacl.ttl" :: Text)
+                                , "examples"
+                                    Aeson..= Aeson.object
+                                        [ "violating"
+                                            Aeson..= [ Aeson.object
+                                                        [ "transaction" Aeson..= file "examples/unread.hex"
+                                                        , "producers" Aeson..= [file "producers/without-data.hex"]
+                                                        ]
+                                                     ]
+                                        , "satisfying"
+                                            Aeson..= [ Aeson.object
+                                                        [ "transaction" Aeson..= file "examples/read.hex"
+                                                        , "producers" Aeson..= [file "producers/with-data.hex"]
+                                                        ]
+                                                     ]
+                                        ]
+                                ]
+                             ]
+                ]
+        loadRuleSetPackage Nothing root >>= \case
+            Left refusal -> fail (Text.unpack (renderPackageRefusal refusal))
+            Right package -> pure (checkPackageExamples package)
+
+-- | A transaction is reported unless the data of a spent output has the field 7 at index 1 of constructor 2.
+dataReadRule :: Text
+dataReadRule =
+    Text.unlines
+        [ "@prefix sh:  <http://www.w3.org/ns/shacl#> ."
+        , "@prefix pd:  <https://example.test/rules/producer-datum#> ."
+        , "pd:data-read a sh:NodeShape ;"
+        , "    sh:targetClass <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#Transaction> ;"
+        , "    sh:severity sh:Violation ;"
+        , "    sh:sparql [ sh:message \"{$this} spends no output whose datum data is read.\" ; sh:select \"\"\""
+        , "        PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>"
+        , "        SELECT $this WHERE {"
+        , "            $this a cardano:Transaction ."
+        , "            FILTER NOT EXISTS {"
+        , "                $this cardano:hasInput ?input ."
+        , "                ?input cardano:resolvedTo ?spent ."
+        , "                ?spent cardano:hasDatum ?datum ."
+        , "                ?datum cardano:hasPlutusData ?data ."
+        , "                ?data cardano:constrIndex 2 ; cardano:hasField ?field ."
+        , "                ?field cardano:fieldIndex 1 ; cardano:fieldValue ?value ."
+        , "                ?value cardano:integerValue 7 ."
+        , "            }"
+        , "        }"
+        , "    \"\"\" ] ."
+        ]

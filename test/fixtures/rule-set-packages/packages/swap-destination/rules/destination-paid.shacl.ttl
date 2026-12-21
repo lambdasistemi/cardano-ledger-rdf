@@ -4,7 +4,8 @@
 # whose field 0 is the payment credential, a script credential (constructor 1)
 # whose field 0 is the script hash. The hash is joined by its shared
 # cardano:bytesHex value to the payment credential of an output of the
-# transaction. A transaction with no such pair, including one whose spent
+# transaction, a script credential (leaf type PaymentScript): a key with the
+# same 28 bytes is not the script. A transaction with no such pair, including one whose spent
 # outputs carry no datum in the graph, is reported.
 @prefix sh:  <http://www.w3.org/ns/shacl#> .
 @prefix swp: <https://example.test/rules/swap-destination#> .
@@ -43,6 +44,7 @@ swp:destination-paid
                     ?paid cardano:hasPaymentCredential ?paidCredential .
                     ?paidCredential cardano:hasIdentifier ?paidId .
                     ?paidId cardano:bytesHex ?hex .
+                    ?paidId cardano:leafType "PaymentScript" .
                 }
             }
         """ ;
