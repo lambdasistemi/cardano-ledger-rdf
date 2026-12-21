@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## [0.7.0.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.6.0...v0.7.0.0) (2026-12-21)
+
+### Packages
+
+* cardano-ledger-rdf 0.7.0.0
+* tx-rdf-core 0.6.0.0
+* tx-rdf-rules 0.5.1.0
+
+### Breaking Changes
+
+* name the breaking changes to projectBody and PackageExample ([90f6c4f](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/90f6c4fddd0828a1db2bcc61ffa0b4db1145dda3))
+
+### Features
+
+* **tx-rdf-core:** resolved outputs carry their datum ([b7411f4](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/b7411f48a03358071bb6b33557f00d56ac99a40b))
+* **tx-rdf-core:** the output of a resolved input carries its datum ([b3e6876](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/b3e68763e807026f79a0f431fc228915ce37253b))
+
 ## [0.6.6.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.5.0...v0.6.6.0) (2026-12-21)
 
 ### Packages
