@@ -11,7 +11,7 @@ two assets, with the list behind @cardano:hasAssetValue@ and the
 @cardano:hasAsset@ edges, as Turtle the emitter writes byte for byte, and
 the entries the edges lead to are the entries the list holds.
 -}
-module Cardano.Tx.Graph.Emit.AssetTriplesDocsSpec (spec, mentionsTerm) where
+module Cardano.Tx.Graph.Emit.AssetTriplesDocsSpec (spec, mentionsTerm, matchesExample) where
 
 import Control.Exception (IOException, try)
 import Control.Monad (forM_, void)

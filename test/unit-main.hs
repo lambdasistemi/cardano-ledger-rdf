@@ -40,6 +40,8 @@ import Cardano.Tx.Graph.Emit.RedeemerDocsSpec qualified as GraphEmitRedeemerDocs
 import Cardano.Tx.Graph.Emit.RedeemerLinkTypeSpec qualified as GraphEmitRedeemerLinkTypeSpec
 import Cardano.Tx.Graph.Emit.ReproducibilitySpec qualified as GraphEmitReproducibilitySpec
 import Cardano.Tx.Graph.Emit.RequiredSignersSpec qualified as GraphEmitRequiredSignersSpec
+import Cardano.Tx.Graph.Emit.StakePointerDocsSpec qualified as GraphEmitStakePointerDocsSpec
+import Cardano.Tx.Graph.Emit.StakePointerSpec qualified as GraphEmitStakePointerSpec
 import Cardano.Tx.Graph.Emit.SubjectDeDupSpec qualified as GraphEmitSubjectDeDupSpec
 import Cardano.Tx.Graph.Emit.TotalCollateralSpec qualified as GraphEmitTotalCollateralSpec
 import Cardano.Tx.Graph.Emit.TurtleStringSpec qualified as GraphEmitTurtleStringSpec
@@ -76,6 +78,7 @@ import Cardano.Tx.RuleSetIdentitySpec qualified as RuleSetIdentitySpec
 import Cardano.Tx.RuleSetRefusalSpec qualified as RuleSetRefusalSpec
 import Cardano.Tx.RuleSetRepaymentSpec qualified as RuleSetRepaymentSpec
 import Cardano.Tx.RuleSetReportSpec qualified as RuleSetReportSpec
+import Cardano.Tx.RuleSetStakeReferenceSpec qualified as RuleSetStakeReferenceSpec
 import Cardano.Tx.RuleSetValidateSpec qualified as RuleSetValidateSpec
 import Cardano.Tx.RuleSetVocabularySpec qualified as RuleSetVocabularySpec
 import Cardano.Tx.RuleSetWalletSpec qualified as RuleSetWalletSpec
@@ -125,6 +128,8 @@ main = hspec $ do
     GraphEmitProposalVariantsSpec.spec
     GraphEmitReproducibilitySpec.spec
     GraphEmitRequiredSignersSpec.spec
+    GraphEmitStakePointerDocsSpec.spec
+    GraphEmitStakePointerSpec.spec
     GraphEmitSubjectDeDupSpec.spec
     GraphEmitTotalCollateralSpec.spec
     GraphEmitTurtleStringSpec.spec
@@ -162,6 +167,7 @@ main = hspec $ do
     RuleSetAssetsSpec.spec
     RuleSetRepaymentSpec.spec
     RuleSetReportSpec.spec
+    RuleSetStakeReferenceSpec.spec
     RuleSetValidateSpec.spec
     RuleSetVocabularySpec.spec
     RuleSetWalletSpec.spec
