@@ -13,6 +13,12 @@
   `exampleDatums` field of `PackageExample`). `projectBody` takes the same map. A graph
   with no resolved datum is byte for byte what it was. See
   `docs/vocab/cardano/resolved-datum.md`.
+- Breaking, two exported signatures. `Cardano.Tx.Graph.Emit.Project.projectBody`
+  takes a further argument, the known datums (`Map DataHash (Data ConwayEra)`),
+  after the blueprints: a caller that has none passes `Map.empty`, or calls `emit`
+  (unchanged) or `emitWithDatums`. `Cardano.Tx.RuleSet.PackageExample` has a
+  further field, `exampleDatums`, last: a caller that builds one by position adds
+  `Map.empty`, or builds it with record syntax and names the field.
 - The asset-flow view shows the deposits a transaction pays and the deposits it
   takes back. A `deposit` row follows the `donation` row for each stake, pool and
   DRep registration certificate (including the combined certificates that register
