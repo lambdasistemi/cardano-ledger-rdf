@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## [0.7.1.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.7.0.0...v0.7.1.0) (2026-12-21)
+
+### Packages
+
+* cardano-ledger-rdf 0.7.1.0
+* tx-rdf-core 0.6.1.0
+* tx-rdf-rules 0.5.1.0
+
+### Features
+
+* **tx-rdf-core:** the address node writes the hex of the whole ledger address ([3380b46](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/3380b465890a0ac54929e7ef71b27addef790bdb))
+* **tx-rdf-core:** an address node carries the hex of the whole ledger address ([37b7d37](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/37b7d375fbd9965a948b497ea26db641f9bfe035))
+
 ## [0.7.0.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.6.0...v0.7.0.0) (2026-12-21)
 
 ### Packages
