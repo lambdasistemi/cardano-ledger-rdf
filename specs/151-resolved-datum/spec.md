@@ -40,6 +40,14 @@ transaction itself carries `cardano:hasDatum` and the plutus data tree.
 - **docs** — the graph docs show the datum on a resolved output, and the
   changelog names it.
 
+## Decisions
+
+- **The datum bodies:** `emitWithDatums` takes the known datum bodies by hash, and `emit` is `emitWithDatums` with none, so `emit` keeps its signature. A hash datum takes its bytes from the spending transaction's witness datums first, then from the producers' witness datums, the earliest producer first. A hash whose body is not known stays hash-only. The rule set package path and `tx-graph --producer` both pass the producers' witness datums.
+- **Not taken:** another argument to `emit`, or a record in place of `ResolvedUTxO`. Both break every caller.
+- **Breaking changes:** `projectBody` takes the known datums, and `PackageExample` has a field for them. Both are exported, so the change is declared with a `BREAKING CHANGE:` footer, and the release is a PVP major for tx-rdf-core.
+- **Node names:** the datum of a resolved output reuses the output datum emission, including the blueprint decode, and its nodes are named apart from the nodes of the transaction's own outputs.
+- **Script credentials:** the SHACL rule ties the script bytes to the payment script credential of the same identifier. A key paid with the script's bytes is refused.
+
 ## Out of scope
 
 Reference inputs, collateral inputs, the asset-flow view, and changes to the

@@ -1,8 +1,8 @@
 # Tasks — 151
 
-- [ ] inline-datum
-- [ ] hash-datum
-- [ ] no-datum
-- [ ] rule-reads-the-datum
-- [ ] rest-unchanged
-- [ ] docs
+- [x] inline-datum
+- [x] hash-datum
+- [x] no-datum
+- [x] rule-reads-the-datum
+- [x] rest-unchanged
+- [x] docs
