@@ -16,18 +16,28 @@ Row format (tab-separated, terminated by a newline):
 kind  tx  ref  asset  label  quantity  party  trust
 @
 
-* @kind@: @fee@, @donation@, @input@, @output@, @mint@ or @withdrawal@.
-  Rows come in that order, inputs and outputs in their body order. The
-  @donation@ row exists only when the transaction donates to the treasury
-  (body field 22) and is rendered like @fee@: ref, label and party @-@,
-  asset @ada@, the donated lovelace, trust @body@.
+* @kind@: @fee@, @donation@, @deposit@, @input@, @output@, @mint@,
+  @withdrawal@ or @refund@. Rows come in that order, inputs and outputs in
+  their body order. The @donation@ row exists only when the transaction
+  donates to the treasury (body field 22) and is rendered like @fee@: ref,
+  label and party @-@, asset @ada@, the donated lovelace, trust @body@.
+  A @deposit@ row is one deposit the transaction pays (a stake, pool or
+  DRep registration certificate, or a proposal) and a @refund@ row one it
+  takes back (a stake or DRep deregistration certificate). Both are
+  rendered like @fee@, with the certificate class or @Proposal@ as ref and
+  the deposit the graph carries as quantity, @\<unknown\>@ when it carries
+  none (a pool registration, an older registration or deregistration form).
+  Certificates come before proposals, each in body order.
 * @tx@: the 64-hex id of the selected transaction.
 * @ref@: an input's out-ref @txid#index@, an output's index, a
-  withdrawal's reward account (bech32), else @-@.
+  withdrawal's reward account (bech32), what a deposit or refund is for
+  (a certificate class or @Proposal@), else @-@.
 * @asset@: @ada@ or @\<policy hex\>.\<asset name hex\>@.
 * @label@: the label of the @cardano:Entity@ that declares the asset,
   else @-@.
-* @quantity@: an integer, or @\<unresolved\>@.
+* @quantity@: an integer; @\<unresolved\>@ for an input with no entry;
+  @\<unknown\>@ for a deposit or refund whose amount the graph does not
+  carry.
 * @party@: an output's address, followed by @(label)@ when an entity
   declares its payment credential; a resolved input's address; the
   literal @\<mint\>@; a withdrawal account's label or credential hash;
@@ -38,8 +48,7 @@ kind  tx  ref  asset  label  quantity  party  trust
   with asset @-@ and no value.
 
 No row pairs an input with an output: input rows name no destination
-and output rows name no source. Certificate and proposal
-deposits and their refunds are not shown. A fact the graph does not carry is
+and output rows name no source. A fact the graph does not carry is
 printed as @\<unknown\>@.
 -}
 module Cardano.Tx.View.AssetFlow (
@@ -57,19 +66,28 @@ module Cardano.Tx.View.AssetFlow (
 ) where
 
 import Control.Applicative ((<|>))
+import Control.Monad (guard)
 import Data.Bits ((.|.))
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.Char (isControl, isDigit)
 import Data.Containers.ListUtils (nubOrd)
-import Data.List (sortOn)
+import Data.List (find, sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, listToMaybe, mapMaybe)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
+
+import Cardano.Ledger.Api.Tx.Cert (
+    pattern RegTxCert,
+    pattern UnRegTxCert,
+ )
+import Cardano.Ledger.Binary (decodeFull')
+import Cardano.Ledger.Conway (ConwayEra)
+import Cardano.Ledger.Core (TxCert, eraProtVerLow)
 
 import Cardano.Tx.Bech32 (encodeBech32Text)
 import Cardano.Tx.View.Turtle (
@@ -214,16 +232,21 @@ rows :: Map Subject Text -> Graph -> Subject -> [Row]
 rows labels g tx =
     feeRow g tx
         : donationRows g tx
+            <> depositRows
             <> concatMap (inputRows labels g) (edges "cardano:hasInput")
             <> concatMap
                 (outputRows labels g)
                 (sortOn outputIndex (edges "cardano:hasOutput"))
             <> map (mintRow labels g) (edges "cardano:hasMint")
             <> map (withdrawalRow labels g) (edges "cardano:hasWithdrawal")
+            <> refundRows
   where
     -- A graph is a set of triples: a repeated edge is the same edge.
     edges predicate = nubOrd (resources g predicate tx)
     outputIndex = integer g "cardano:hasIndex"
+    moved = movements g (edges "cardano:hasCertificate") (edges "cardano:hasProposal")
+    depositRows = [row | (Paid, row) <- moved]
+    refundRows = [row | (Taken, row) <- moved]
 
 feeRow :: Graph -> Subject -> Row
 feeRow g tx =
@@ -320,6 +343,85 @@ withdrawalRow labels g withdrawal =
         either (const Nothing) Just
             . Base16.decode
             . TextEncoding.encodeUtf8
+
+----------------------------------------------------------------------
+-- Deposits and refunds
+----------------------------------------------------------------------
+
+-- | Which way a deposit moves.
+data Direction
+    = -- | Paid by the transaction.
+      Paid
+    | -- | Taken back by the transaction.
+      Taken
+    deriving stock (Eq)
+
+{- | The deposits and refunds of the certificates, then of the proposals,
+in body order. Every row is rendered like the fee; its reference names
+what the deposit is for, its quantity is the deposit the graph carries
+for it, or unknown.
+-}
+movements :: Graph -> [Subject] -> [Subject] -> [(Direction, Row)]
+movements g certificates proposals =
+    mapMaybe certificateMovement certificates
+        <> [ (Paid, movementRow "deposit" "Proposal" proposal)
+           | proposal <- proposals
+           , hasClass proposal "Proposal"
+           ]
+  where
+    certificateMovement cert =
+        case find (hasClass cert) paidCertificates of
+            Just name -> Just (Paid, movementRow "deposit" name cert)
+            Nothing -> case find (hasClass cert) takenCertificates of
+                Just name -> Just (Taken, movementRow "refund" name cert)
+                Nothing -> legacyMovement cert
+    -- An older form carries no deposit: the amount is not in the graph.
+    legacyMovement cert = do
+        (direction, name) <- legacyForm cert
+        pure $ case direction of
+            Paid -> (Paid, movementRow "deposit" name cert)
+            Taken -> (Taken, movementRow "refund" name cert)
+    legacyForm cert = do
+        guard (hasClass cert "OpaqueLeaf")
+        guard (string g "cardano:leafType" cert == Just "ConwayLegacyCertPassThrough")
+        bytes <-
+            string g "cardano:hasRawBytes" cert
+                >>= either (const Nothing) Just
+                    . Base16.decode
+                    . TextEncoding.encodeUtf8
+        decoded <-
+            either (const Nothing) Just $
+                decodeFull' (eraProtVerLow @ConwayEra) bytes
+        case (decoded :: TxCert ConwayEra) of
+            RegTxCert _ -> Just (Paid, "LegacyRegistration")
+            UnRegTxCert _ -> Just (Taken, "LegacyDeregistration")
+            _ -> Nothing
+    hasClass subject name =
+        (PA, OIri ("cardano:" <> name)) `elem` lookupPreds subject g
+    movementRow kind name subject =
+        Row
+            kind
+            name
+            ada
+            none
+            (amount g "cardano:hasDeposit" subject)
+            none
+            body
+
+-- | The certificate classes that pay a deposit.
+paidCertificates :: [Text]
+paidCertificates =
+    [ "RegDeposit"
+    , "StakeRegDeleg"
+    , "VoteRegDeleg"
+    , "StakeVoteRegDeleg"
+    , "RegDRep"
+    , "PoolRegistration"
+    ]
+
+-- | The certificate classes that take a deposit back.
+takenCertificates :: [Text]
+takenCertificates = ["UnRegDeposit", "UnRegDRep"]
 
 ----------------------------------------------------------------------
 -- Values, assets and addresses

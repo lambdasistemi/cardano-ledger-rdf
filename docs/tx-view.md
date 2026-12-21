@@ -71,12 +71,12 @@ tx-view --graph lattice.ttl --view asset-flow --tx <txid>
 
 | Column | Content |
 |---|---|
-| `kind` | `fee`, `donation`, `input`, `output`, `mint` or `withdrawal`, in that order |
+| `kind` | `fee`, `donation`, `deposit`, `input`, `output`, `mint`, `withdrawal` or `refund`, in that order |
 | `tx` | 64-hex id of the selected transaction |
-| `ref` | input: `txid#index`; output: index; withdrawal: reward account; else `-` |
+| `ref` | input: `txid#index`; output: index; withdrawal: reward account; deposit and refund: what it is for (a certificate class such as `RegDeposit`, or `Proposal`); else `-` |
 | `asset` | `ada` or `<policy hex>.<asset name hex>` |
 | `label` | entity label of the asset, else `-` |
-| `quantity` | integer, or `<unresolved>` |
+| `quantity` | integer; `<unresolved>` for an input with no entry; `<unknown>` for a deposit or refund whose amount the graph does not carry |
 | `party` | output: address, with `(label)` when an entity declares its payment credential; input: source address; `<mint>`; withdrawal account; else `-` |
 | `trust` | `body`, or for inputs `resolved` or `unresolved` |
 
@@ -84,9 +84,49 @@ Input values come from the UTxO map the operator supplied when the graph
 was built, not from the signed body: those rows say `resolved`. An input
 with no entry has one row marked `unresolved` and no value. The `donation` row
 appears only when the transaction donates to the treasury (body field 22): it
-is rendered like `fee`, with the donated lovelace as its quantity. The view
-does not show certificate and proposal deposits or their refunds. No row pairs
-an input with an output. A fact the graph does not carry is printed as `<unknown>`.
+is rendered like `fee`, with the donated lovelace as its quantity.
+
+A `deposit` row is a deposit the transaction pays and a `refund` row a deposit it
+takes back. Both are rendered like `fee`: asset `ada`, label and party `-`, trust
+`body`; the `ref` names what the deposit is for and the quantity is the deposit the
+graph carries for it, never one taken from protocol parameters. Deposits come from
+stake, pool and DRep registration certificates (including the combined certificates
+that register and delegate) and from proposals; refunds from stake and DRep
+deregistration certificates. Certificates come before proposals, each in body order.
+A deposit the graph does not carry is printed as `<unknown>`: a pool registration
+(whether it pays a deposit depends on whether the pool is already registered, which
+the transaction does not show) and an older registration or deregistration form with
+no deposit field (`LegacyRegistration`, `LegacyDeregistration`). Such a row means the
+rows cannot be balanced. A pool retirement refunds at the epoch boundary, not in the
+transaction, so it has no row.
+
+No row pairs an input with an output. A fact the graph does not carry is printed as `<unknown>`.
+
+When every input is resolved and every deposit and refund amount is known, the rows
+balance: inputs plus refunds plus withdrawals equal outputs plus fee plus donation
+plus deposits, in lovelace. A transaction with a pool registration or an older
+registration or deregistration form has a row with the quantity `<unknown>` and does
+not balance in the rows. A transaction that
+registers a stake credential (10 000 000 in; 6 800 000 out, 200 000 fee, 1 000 000
+donation, 2 000 000 deposit):
+
+```text
+fee	82931dd7fc92de113ca0900d2aaf1d49ddd0d2ba9e6abd5994b8495a252b5bcf	-	ada	-	200000	-	body
+donation	82931dd7fc92de113ca0900d2aaf1d49ddd0d2ba9e6abd5994b8495a252b5bcf	-	ada	-	1000000	-	body
+deposit	82931dd7fc92de113ca0900d2aaf1d49ddd0d2ba9e6abd5994b8495a252b5bcf	RegDeposit	ada	-	2000000	-	body
+input	82931dd7fc92de113ca0900d2aaf1d49ddd0d2ba9e6abd5994b8495a252b5bcf	0000000000000000000000000000000000000000000000000000000000000001#0	ada	-	10000000	addr1qx9aqvsf6gne2640jec828s25gzhk5wp2day8u24kf8mrs2v0zyuvk80fay35dx008p45ts0u6cdrv9g2maetq8jm8psznjcrz	resolved
+output	82931dd7fc92de113ca0900d2aaf1d49ddd0d2ba9e6abd5994b8495a252b5bcf	0	ada	-	6800000	addr1qy5yrukx9ysjqqa79jrl6qkql7glhqwcnycjjqmdwk962j89fcz6lc7tj6k5yegw8zdnj7chytcfrr9fwlernl2etg2qdhrzz0	body
+```
+
+A transaction that deregisters it (5 000 000 in and the 2 000 000 refund pay for
+6 800 000 out and 200 000 fee):
+
+```text
+fee	c7985253abce3539a429e668e292146b198738ee97d519fb373cd9ae9a96ebbb	-	ada	-	200000	-	body
+input	c7985253abce3539a429e668e292146b198738ee97d519fb373cd9ae9a96ebbb	0000000000000000000000000000000000000000000000000000000000000001#0	ada	-	5000000	addr1qx9aqvsf6gne2640jec828s25gzhk5wp2day8u24kf8mrs2v0zyuvk80fay35dx008p45ts0u6cdrv9g2maetq8jm8psznjcrz	resolved
+output	c7985253abce3539a429e668e292146b198738ee97d519fb373cd9ae9a96ebbb	0	ada	-	6800000	addr1qy5yrukx9ysjqqa79jrl6qkql7glhqwcnycjjqmdwk962j89fcz6lc7tj6k5yegw8zdnj7chytcfrr9fwlernl2etg2qdhrzz0	body
+refund	c7985253abce3539a429e668e292146b198738ee97d519fb373cd9ae9a96ebbb	UnRegDeposit	ada	-	2000000	-	body
+```
 
 The view refuses, with one line on stderr and a non-zero exit: a graph with
 no transaction; a graph with several and no `--tx` (the line names their
