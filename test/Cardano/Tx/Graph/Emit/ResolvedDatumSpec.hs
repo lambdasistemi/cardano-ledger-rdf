@@ -273,12 +273,15 @@ spec = describe "resolved-datum" $ do
                 only ix = case datumNodesOf ix of
                     [d] -> pure (ix, d)
                     ds -> fail (show (length ds) <> " datum nodes")
+                resolvedOnly ix = case Map.elems (resolvedNodes ix) of
+                    [out] -> (,) ix <$> datumNodeOf ix out
+                    outs -> fail (show (length outs) <> " resolved outputs")
             (resolvedIx, resolvedDatum) <-
-                emittedUnder under (Map.singleton spent held) spending >>= only . indexOf
+                emittedUnder under (Map.singleton spent held) spending >>= resolvedOnly . indexOf
             (outputIx, outputDatum) <-
                 emittedUnder under Map.empty (transactionOf [] [held]) >>= only . indexOf
             (opaqueIx, opaqueDatum) <-
-                emittedUnder [] (Map.singleton spent held) spending >>= only . indexOf
+                emittedUnder [] (Map.singleton spent held) spending >>= resolvedOnly . indexOf
             let decoded = predicatesOfNode resolvedIx resolvedDatum
             -- the decoded form of an output: typed fields, and not the opaque bytes
             decoded `shouldBe` predicatesOfNode outputIx outputDatum
