@@ -1,0 +1,14 @@
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix wit: <https://example.test/witness#> .
+@prefix im:  <https://example.test/internal-movement#> .
+# The roles package K declares.
+im:treasurySpend a wit:Role . im:feeFunding a wit:Role . im:scriptReference a wit:Role .
+im:collateral a wit:Role . im:treasuryDestination a wit:Role . im:payerChange a wit:Role .
+im:validatorTrigger a wit:Role . im:approver a wit:Role . im:fee a wit:Role .
+im:window a wit:Role . im:note a wit:Role .
+im:treasurySpend im:on cardano:hasInput . im:feeFunding im:on cardano:hasInput .
+im:scriptReference im:on cardano:hasReferenceInput . im:collateral im:on cardano:hasCollateralInput , cardano:hasCollateralReturn .
+im:treasuryDestination im:on cardano:hasOutput . im:payerChange im:on cardano:hasOutput .
+im:validatorTrigger im:on cardano:hasWithdrawal . im:approver im:on cardano:hasRequiredSigner .
+im:fee im:on cardano:hasFee , cardano:totalCollateral . im:window im:on cardano:hasValidityInterval .
+im:note im:on cardano:hasAuxiliaryData .

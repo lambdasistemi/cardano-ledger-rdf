@@ -1,0 +1,4 @@
+# Appended to a witness: claims the extra output as a treasury destination and
+# declares the attacker's credential a treasury entity. Not a role triple at all.
+[] wit:of <urn:cardano:tx:a9b369244d7cd1e2807db56e680d70fc508f0ecc81aec2a057b2600c3e5bdaf5> ; wit:effect cardano:hasOutput ; wit:key <urn:cardano:utxo:a9b369244d7cd1e2807db56e680d70fc508f0ecc81aec2a057b2600c3e5bdaf5:3> ; wit:role im:treasuryDestination .
+[] a cardano:Entity ; cardano:hasIdentifier <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000bad> .

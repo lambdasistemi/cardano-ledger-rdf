@@ -1,0 +1,24 @@
+# Base effect list (vocabulary-owned in the design). Each effect predicate on a
+# Transaction says how a claim names one occurrence: by the node itself
+# (eff:node), by the value of the field (eff:field), or by a key property
+# of the node.
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix eff:     <https://example.test/effects#> .
+cardano:hasOutput           eff:keyedBy eff:node .
+cardano:hasRequiredSigner   eff:keyedBy eff:node .
+cardano:hasInput            eff:keyedBy cardano:txOutRef .
+cardano:hasReferenceInput   eff:keyedBy cardano:txOutRef .
+cardano:hasCollateralInput  eff:keyedBy cardano:txOutRef .
+cardano:hasWithdrawal       eff:keyedBy cardano:withdrawalAccount .
+cardano:hasFee              eff:keyedBy eff:field .
+cardano:totalCollateral     eff:keyedBy eff:field .
+cardano:hasDonation         eff:keyedBy eff:field .
+cardano:hasCurrentTreasuryValue eff:keyedBy eff:field .
+cardano:hasValidityInterval eff:keyedBy eff:singleton .
+cardano:hasCollateralReturn eff:keyedBy eff:singleton .
+cardano:hasAuxiliaryData    eff:keyedBy eff:singleton .
+cardano:hasMint             eff:keyedBy eff:node .
+cardano:hasCertificate      eff:keyedBy eff:node .
+cardano:hasVote             eff:keyedBy eff:node .
+cardano:hasProposal         eff:keyedBy eff:node .
+cardano:hasRedeemer         eff:keyedBy eff:redeemerTarget .

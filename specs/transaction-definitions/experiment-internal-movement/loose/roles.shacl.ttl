@@ -1,0 +1,15 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix im: <https://example.test/internal-movement#> .
+im:looseRoles a sh:NodeShape ;
+    sh:targetSubjectsOf <https://example.test/witness#role> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "payerChange claim {$this}: output {?k} has no address." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX im: <https://example.test/internal-movement#>
+            SELECT $this ?k WHERE {
+                $this wit:role im:payerChange ; wit:key ?k .
+                FILTER NOT EXISTS { ?k cardano:atAddress ?a . }
+            }""" ] .

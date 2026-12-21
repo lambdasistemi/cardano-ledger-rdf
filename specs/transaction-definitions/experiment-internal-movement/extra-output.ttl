@@ -1,0 +1,7 @@
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+<urn:cardano:tx:a9b369244d7cd1e2807db56e680d70fc508f0ecc81aec2a057b2600c3e5bdaf5> cardano:hasOutput <urn:cardano:utxo:a9b369244d7cd1e2807db56e680d70fc508f0ecc81aec2a057b2600c3e5bdaf5:3> .
+<urn:cardano:utxo:a9b369244d7cd1e2807db56e680d70fc508f0ecc81aec2a057b2600c3e5bdaf5:3> a cardano:Output ; cardano:hasIndex 3 ; cardano:lovelace 50000000000 ;
+  cardano:atAddress _:attackerAddr .
+_:attackerAddr a cardano:Address ; cardano:hasPaymentCredential _:attackerCred .
+_:attackerCred cardano:hasIdentifier <urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000bad> .
+<urn:cardano:id:PaymentKey:00000000000000000000000000000000000000000000000000000bad> cardano:bytesHex "00000000000000000000000000000000000000000000000000000bad" .
