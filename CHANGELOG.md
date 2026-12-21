@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## [0.6.5.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.4.0...v0.6.5.0) (2026-12-21)
+
+### Packages
+
+* cardano-ledger-rdf 0.6.5.0
+* tx-rdf-core 0.5.6.0
+* tx-rdf-rules 0.5.1.0
+
+### Features
+
+* **tx-rdf-core:** an address with a pointer stake reference has a pointer edge ([463a541](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/463a541bb4427386257d95c5ee0294567a245e06))
+* **tx-rdf-core:** a pointer stake reference is distinguishable from no stake reference ([fdf4c0d](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/fdf4c0d951f29dbf69a1a821b164c296228ee8db))
+
+### Bug Fixes
+
+* **tx-rdf-core:** the rule names the script by the kind of its credential and its bytes ([1b8d325](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/1b8d3251ce0ad15460c09f9dd3509c4d345280e2))
+* **tx-rdf-core:** the overlay loader keeps the literal properties of a Turtle entity ([b7af7e1](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/b7af7e1cecec48fb049b7288f748ca15ec5a0d38))
+* **tx-rdf-core:** Turtle prefixes resolve where they are written and identifier fields of any literal form are checked ([8acedce](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/8acedce1b615a9475df029c76ec8b3114d9d9529))
+* **tx-rdf-core:** the loader reads Turtle fields by their IRI and keeps the end of a statement ([3a40dea](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/3a40dea3b632956375113097f1e1b121ec2acb0a))
+* **tx-rdf-core:** the overlay loader keeps the literal properties of a Turtle entity ([ca8537a](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/ca8537a4a6c3e176c96bc8e6c9645e5c4c7dfbf1))
+
 ## [0.6.4.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.6.3.0...v0.6.4.0) (2026-12-21)
 
 ### Packages
