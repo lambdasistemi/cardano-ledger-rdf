@@ -68,6 +68,7 @@ equality of the two literals. The pattern below is the heart of the rule of the
 form that a transaction matches when it pays the refund address:
 
 ```sparql
+$this cardano:hasOutput ?output .
 $this cardano:hasInput ?input .
 ?input cardano:resolvedTo ?spent .
 ?spent cardano:hasDatum ?datum .
