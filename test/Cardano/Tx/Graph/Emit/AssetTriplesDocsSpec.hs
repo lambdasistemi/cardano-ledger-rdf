@@ -11,12 +11,13 @@ two assets, with the list behind @cardano:hasAssetValue@ and the
 @cardano:hasAsset@ edges, as Turtle the emitter writes byte for byte, and
 the entries the edges lead to are the entries the list holds.
 -}
-module Cardano.Tx.Graph.Emit.AssetTriplesDocsSpec (spec) where
+module Cardano.Tx.Graph.Emit.AssetTriplesDocsSpec (spec, mentionsTerm) where
 
 import Control.Exception (IOException, try)
 import Control.Monad (forM_, void)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
+import Data.Char (isAlphaNum)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -146,9 +147,27 @@ spec = describe "asset triples docs" $ do
         $ \phrase -> (phrase, Text.isInfixOf phrase markdown) `shouldBe` (phrase, True)
 
     it "the asset class page shows a rule that reads every asset of an output by hasAsset" $ do
-        classes `shouldSatisfy` Text.isInfixOf "cardano:hasAsset ?entry"
+        classes `shouldSatisfy` mentionsTerm "cardano:hasAsset"
         classes `shouldSatisfy` (not . Text.isInfixOf "reads one asset of the value's list")
+
+    describe "a term is matched as a whole token" $
+        it "a text with only the terms that begin with it does not mention it, one that has it does" $ do
+            let neighbours = "cardano:hasAssetName and cardano:hasAssetValue and cardano:hasAsset_x"
+            mentionsTerm "cardano:hasAsset" neighbours `shouldBe` False
+            mentionsTerm "cardano:hasAssetName" neighbours `shouldBe` True
+            mentionsTerm "cardano:hasAsset" (neighbours <> " and cardano:hasAsset.") `shouldBe` True
+            mentionsTerm "cardano:hasAsset" "an edge, cardano:hasAsset, then" `shouldBe` True
 
     it "the changelog of tx-rdf-core names the edge" $ do
         let unreleased = fst (Text.breakOn "\n## 0." changelog)
-        unreleased `shouldSatisfy` Text.isInfixOf "cardano:hasAsset"
+        unreleased `shouldSatisfy` mentionsTerm "cardano:hasAsset"
+
+{- | Whether a term occurs as a whole token: not followed by a character
+a name goes on with, so @cardano:hasAssetName@ is not @cardano:hasAsset@.
+-}
+mentionsTerm :: Text -> Text -> Bool
+mentionsTerm term text =
+    any (endsHere . Text.drop (Text.length term) . snd) (Text.breakOnAll term text)
+  where
+    endsHere rest = maybe True (not . nameChar . fst) (Text.uncons rest)
+    nameChar c = isAlphaNum c || c `elem` ("_-" :: String)

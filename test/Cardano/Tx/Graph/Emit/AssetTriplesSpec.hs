@@ -74,6 +74,7 @@ import Cardano.Tx.Graph.Emit.AssetClassPartsSpec (
     nameOf,
     policyOf,
  )
+import Cardano.Tx.Graph.Emit.AssetTriplesDocsSpec (mentionsTerm)
 import Cardano.Tx.Graph.Emit.PlutusDataFixtures (
     Index,
     cardano,
@@ -284,7 +285,7 @@ spec = describe "asset triples (issue 125)" $ do
                     ]
             case comments of
                 [comment] -> do
-                    comment `shouldSatisfy` Text.isInfixOf "cardano:hasAssetValue"
+                    comment `shouldSatisfy` mentionsTerm "cardano:hasAssetValue"
                     comment `shouldSatisfy` Text.isInfixOf "same"
                     -- the edge is not written for a mint: the old sentence is gone
                     Text.toLower comment `shouldSatisfy` (not . Text.isInfixOf "mint")
