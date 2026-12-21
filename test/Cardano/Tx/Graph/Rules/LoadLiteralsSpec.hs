@@ -421,6 +421,139 @@ spec = describe "overlay-literals" $ do
                 `shouldSatisfy` ((> 2) . Set.size)
             written `shouldBe` declared
 
+    describe "fields-are-recognised-by-their-iri" $ do
+        let cardanoNamespace = "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#"
+            rdfsNamespace = "http://www.w3.org/2000/01/rdf-schema#"
+            -- the predicate of a field in each spelling the document can give it
+            spellings :: Text -> Text -> [(Text, Text)]
+            spellings namespace local =
+                [ ("prefixed", prefix namespace <> ":" <> local)
+                , ("full IRI", "<" <> namespace <> local <> ">")
+                , ("another prefix for the namespace", "alias:" <> local)
+                ]
+            prefix namespace
+                | namespace == cardanoNamespace = "cardano"
+                | otherwise = "rdfs"
+            aliased namespace =
+                Text.replace
+                    "@prefix : <urn:literals:overlay#> ."
+                    ( "@prefix alias: <"
+                        <> namespace
+                        <> "> .\n@prefix : <urn:literals:overlay#> ."
+                    )
+            refusedWith needle document =
+                withSystemTempDirectory "overlay-literals" $ \dir -> do
+                    let path = dir </> "rules.ttl"
+                    BS.writeFile path (TextEncoding.encodeUtf8 document)
+                    loadRulesFile path >>= \case
+                        Left (ParserError _ _ message) ->
+                            message `shouldSatisfy` Text.isInfixOf needle
+                        _ -> expectationFailure "the document was accepted"
+            hexA = Text.replicate 56 "a"
+            hexB = Text.replicate 56 "b"
+        forM_ (spellings cardanoNamespace "bytesHex") $ \(how, predicate) ->
+            forM_
+                [ ("a typed second value", "\"" <> hexB <> "\"^^xsd:string")
+                , ("a plain second value", "\"" <> hexB <> "\"")
+                , ("a language tagged second value", "\"" <> hexB <> "\"@en")
+                ]
+                $ \(what, object) ->
+                    it ("an identifier node with " <> Text.unpack what <> " of bytesHex, the predicate written as " <> Text.unpack how <> ", is refused") $
+                        refusedWith "bytesHex" . aliased cardanoNamespace . Text.concat $
+                            [ prefixes
+                            , entityNode
+                                "alice"
+                                []
+                                [ "  cardano:leafType \"PaymentKey\" ;"
+                                , "  cardano:bytesHex \"" <> hexA <> "\" ;"
+                                , "  " <> predicate <> " " <> object <> " ."
+                                ]
+                            ]
+        forM_ (spellings cardanoNamespace "leafType") $ \(how, predicate) ->
+            it ("an identifier node with a second leafType, the predicate written as " <> Text.unpack how <> ", is refused") $
+                refusedWith "leafType" . aliased cardanoNamespace . Text.concat $
+                    [ prefixes
+                    , entityNode
+                        "alice"
+                        []
+                        [ "  cardano:leafType \"PaymentKey\" ;"
+                        , "  " <> predicate <> " \"PaymentScript\"^^xsd:string ;"
+                        , "  cardano:bytesHex \"" <> hexA <> "\" ."
+                        ]
+                    ]
+        forM_ (spellings rdfsNamespace "label") $ \(how, predicate) -> do
+            it ("an entity with a plain label and a language tagged second label, the predicate written as " <> Text.unpack how <> ", is refused") $
+                refusedWith "label" . aliased rdfsNamespace . Text.concat $
+                    [prefixes, entity "alice" ["  " <> predicate <> " \"second\"@en ;"] 'a']
+            it ("an entity with two plain labels, the second written as " <> Text.unpack how <> ", is refused") $
+                refusedWith "label" . aliased rdfsNamespace . Text.concat $
+                    [prefixes, entity "alice" ["  " <> predicate <> " \"second\" ;"] 'a']
+        it "an entity whose only label is language tagged is refused" $
+            refusedWith "label" . Text.concat $
+                [ prefixes
+                , Text.replace "rdfs:label \"alice\"" "rdfs:label \"alice\"@en" (entity "alice" [] 'a')
+                ]
+        it "the identifier node of the fixture with a second bytesHex by IRI is refused" $ do
+            source <- TextEncoding.decodeUtf8 <$> BS.readFile fixture
+            let anchor = "_:signer_payer a cardano:Identifier ;\n"
+                extra =
+                    "  <" <> cardanoNamespace <> "bytesHex> \"" <> hexB <> "\"^^<http://www.w3.org/2001/XMLSchema#string> ;\n"
+                changed = Text.replace anchor (anchor <> extra) source
+            changed == source `shouldBe` False
+            refusedWith "bytesHex" changed
+
+    describe "turtle-syntax-edges" $ do
+        it "a predicate whose local name cannot be written as a prefixed name is written as an IRI the reader reads back, in the cardano namespace too" $
+            keepsLiterals . Text.concat $
+                [ prefixes
+                , entity
+                    "alice"
+                    [ "  <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#-note> \"dash\" ;"
+                    , "  <https://example.org/vocab#-note> \"other\" ;"
+                    , "  <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#9lives> \"digit\" ;"
+                    , "  <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#a.b> \"dot\" ;"
+                    ]
+                    'a'
+                ]
+
+        it "a language tag directly before the final dot keeps the terminator" $
+            keepsLiterals . Text.concat $
+                [ prefixes
+                , Text.unlines
+                    [ ":alice a cardano:Entity ;"
+                    , "  rdfs:label \"alice\" ;"
+                    , "  cardano:hasIdentifier _:alice ;"
+                    , "  ex:greeting \"hello\"@en-GB."
+                    , "_:alice a cardano:Identifier ;"
+                    , "  cardano:leafType \"PaymentKey\" ;"
+                    , "  cardano:bytesHex \"" <> Text.replicate 56 "a" <> "\"."
+                    ]
+                ]
+
+        it "a datatype, a prefixed name and an integer directly before the final dot keep the terminator" $
+            keepsLiterals . Text.concat $
+                [ prefixes
+                , Text.unlines
+                    [ "_:alice a cardano:Identifier ;"
+                    , "  cardano:leafType \"PaymentKey\" ;"
+                    , "  cardano:bytesHex \"" <> Text.replicate 56 "a" <> "\"."
+                    , ":alice a cardano:Entity ;"
+                    , "  rdfs:label \"alice\" ;"
+                    , "  cardano:hasIdentifier _:alice ;"
+                    , "  ex:size \"3\"^^xsd:integer."
+                    ]
+                ]
+
+        it "an empty language tag is refused naming the tag" $
+            withSystemTempDirectory "overlay-literals" $ \dir -> do
+                let path = dir </> "rules.ttl"
+                BS.writeFile path . TextEncoding.encodeUtf8 . Text.concat $
+                    [prefixes, entity "alice" ["  ex:greeting \"hello\"@ ;"] 'a']
+                loadRulesFile path >>= \case
+                    Left (ParserError _ _ message) ->
+                        message `shouldSatisfy` Text.isInfixOf "language tag"
+                    _ -> expectationFailure "the document was accepted"
+
     describe "rest-unchanged" $ do
         it "the literal is the only statement the payer's address adds to the overlay of the burn" $ do
             source <- TextEncoding.decodeUtf8 <$> BS.readFile fixture

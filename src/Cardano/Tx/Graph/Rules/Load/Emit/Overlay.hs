@@ -45,7 +45,7 @@ import Cardano.Tx.Graph.Rules.Load.Types (
  )
 
 import Data.ByteString (ByteString)
-import Data.Char (isAlphaNum)
+import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
 import Data.Maybe (isJust)
 import Data.Set (Set)
 import Data.Set qualified as Set
@@ -287,11 +287,21 @@ renderEntityLiteral
 renderPredicate :: Text -> Text
 renderPredicate iri = case Text.stripPrefix cardanoIri iri of
     Just local
-        | not (Text.null local) && Text.all nameChar local ->
-            "cardano:" <> local
+        | prefixedLocal local -> "cardano:" <> local
     _ -> "<" <> iri <> ">"
+
+{- | Whether a local name can be written after a prefix: it starts with a
+letter or an underscore and goes on with letters, digits, underscores and
+hyphens. Any other local name is written as part of an IRI reference.
+-}
+prefixedLocal :: Text -> Bool
+prefixedLocal local = case Text.uncons local of
+    Just (c, rest) -> start c && Text.all inside rest
+    Nothing -> False
   where
-    nameChar c = isAlphaNum c || c == '_' || c == '-'
+    letter c = isAsciiLower c || isAsciiUpper c
+    start c = letter c || c == '_'
+    inside c = letter c || isDigit c || c == '_' || c == '-'
 
 -- | Escape what a Turtle string literal cannot hold as it is.
 escapeLexical :: Text -> Text

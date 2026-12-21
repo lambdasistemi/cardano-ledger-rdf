@@ -80,10 +80,10 @@ import Cardano.Tx.Graph.Rules.Load.Types (
  )
 
 import Data.ByteString (ByteString)
-import Data.Char (isAlphaNum, isDigit, isSpace)
+import Data.Char (isAlphaNum, isAsciiLower, isAsciiUpper, isDigit, isSpace)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (mapMaybe)
+import Data.Maybe (listToMaybe, mapMaybe)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
@@ -319,7 +319,7 @@ lexTurtle file = go 1
                                     skipWhitespace ln' (Text.tail rest)
                             (TokLoc ln' TokCaretCaret :) <$> go ln'' rest''
                         | c == '@' -> do
-                            let (kwTxt, rest') = Text.span isPnChar rest
+                            let (kwTxt, rest') = spanName rest
                             case kwTxt of
                                 "prefix" -> do
                                     let (ln'', rest'') =
@@ -332,14 +332,23 @@ lexTurtle file = go 1
                                     (TokLoc ln' TokBaseKw :)
                                         <$> go ln'' rest''
                                 _ -> do
-                                    let (ln'', rest'') =
-                                            skipWhitespace ln' rest'
-                                    (TokLoc ln' (TokLangTag kwTxt) :)
-                                        <$> go ln'' rest''
+                                    let (tag, afterTag) = takeLanguageTag rest
+                                        (ln'', rest'') =
+                                            skipWhitespace ln' afterTag
+                                    if Text.null tag
+                                        then
+                                            Left $
+                                                ParserError
+                                                    file
+                                                    ln'
+                                                    "empty language tag after '@'"
+                                        else
+                                            (TokLoc ln' (TokLangTag tag) :)
+                                                <$> go ln'' rest''
                         | c == '_' && Text.isPrefixOf ":" rest -> do
                             let afterColon = Text.tail rest
                                 (name, rest') =
-                                    Text.span isPnChar afterColon
+                                    spanName afterColon
                             if Text.null name
                                 then
                                     Left $
@@ -353,7 +362,7 @@ lexTurtle file = go 1
                                     (TokLoc ln' (TokBnode name) :)
                                         <$> go ln'' rest''
                         | isDigit c || (c == '-' && startsDigit rest) -> do
-                            let (numTxt, rest') = Text.span isNumChar t'
+                            let (numTxt, rest') = spanNumber t'
                             case readInteger numTxt of
                                 Just _ -> do
                                     let (ln'', rest'') =
@@ -369,11 +378,11 @@ lexTurtle file = go 1
                                                 <> numTxt
                                             )
                         | isPnNameStart c -> do
-                            let (word, rest') = Text.span isPnChar t'
+                            let (word, rest') = spanName t'
                             case Text.uncons rest' of
                                 Just (':', afterColon) -> do
                                     let (local, rest'') =
-                                            Text.span isPnChar afterColon
+                                            spanName afterColon
                                         (ln'', rest''') =
                                             skipWhitespace ln' rest''
                                     (TokLoc ln' (TokPrefixed word local) :)
@@ -402,7 +411,7 @@ lexTurtle file = go 1
                                         (TokLoc ln' (TokIdent word) :)
                                             <$> go ln'' rest''
                         | c == ':' -> do
-                            let (local, rest') = Text.span isPnChar rest
+                            let (local, rest') = spanName rest
                                 (ln'', rest'') = skipWhitespace ln' rest'
                             (TokLoc ln' (TokPrefixed "" local) :)
                                 <$> go ln'' rest''
@@ -442,6 +451,39 @@ strict Turtle PN_CHARS but never less.
 -}
 isPnChar :: Char -> Bool
 isPnChar c = isAlphaNum c || c == '_' || c == '-' || c == '.'
+
+{- | The name at the start of the text and what follows it. The dots that
+end the name are left in the rest: a dot after a name ends the statement.
+-}
+spanName :: Text -> (Text, Text)
+spanName t =
+    let (name, _) = Text.span isPnChar t
+        body = Text.dropWhileEnd (== '.') name
+     in (body, Text.drop (Text.length body) t)
+
+-- | The number at the start of the text, without a final dot.
+spanNumber :: Text -> (Text, Text)
+spanNumber t =
+    let (number, _) = Text.span isNumChar t
+        body = Text.dropWhileEnd (== '.') number
+     in (body, Text.drop (Text.length body) t)
+
+{- | A language tag at the start of the text: letters, then groups of a
+hyphen and letters or digits. Empty when the text does not start with a
+letter.
+-}
+takeLanguageTag :: Text -> (Text, Text)
+takeLanguageTag t =
+    let (primary, rest) = Text.span isAsciiLetter t
+     in if Text.null primary then ("", t) else more primary rest
+  where
+    isAsciiLetter c = isAsciiLower c || isAsciiUpper c
+    more acc rest = case Text.uncons rest of
+        Just ('-', after)
+            | (sub, rest') <- Text.span (\c -> isAsciiLetter c || isDigit c) after
+            , not (Text.null sub) ->
+                more (acc <> "-" <> sub) rest'
+        _ -> (acc, rest)
 
 {- | True for characters that can _start_ a prefix or local name. The
 canonical YAML-compiler output emits slugs whose first character is a
@@ -603,9 +645,10 @@ parseDocument file = go (ParsedDocument Map.empty [] [])
     go acc toks = do
         (triples, rest) <- parseTripleBlock file toks
         let found = literalsIn (pdPrefixes acc) triples
+            canonical = map (canonicalTriple (pdPrefixes acc)) triples
         go
             acc
-                { pdTriples = reverse triples ++ pdTriples acc
+                { pdTriples = reverse canonical ++ pdTriples acc
                 , pdLiterals = reverse found ++ pdLiterals acc
                 }
             rest
@@ -953,7 +996,17 @@ requireLabel ::
     [(Predicate, Object)] ->
     Either RulesLoadError Text
 requireLabel file ln slug pairs = case mapMaybe isLabel pairs of
-    [lbl] -> Right lbl
+    [ObjString lbl] -> Right lbl
+    [object] ->
+        Left $
+            ParserError
+                file
+                ln
+                ( "entity :"
+                    <> slug
+                    <> " has an 'rdfs:label' that is not a plain string literal: "
+                    <> renderObject object
+                )
     [] ->
         Left $
             ParserError
@@ -973,7 +1026,7 @@ requireLabel file ln slug pairs = case mapMaybe isLabel pairs of
                     <> " has multiple 'rdfs:label' triples"
                 )
   where
-    isLabel (PredPrefixed "rdfs" "label", ObjString s) = Just s
+    isLabel (PredPrefixed "rdfs" "label", object) = Just object
     isLabel _ = Nothing
 
 {- | Collect every @cardano:hasIdentifier@ object in the entity's
@@ -1308,6 +1361,82 @@ renderObject = \case
     ObjBnode name -> "_:" <> name
 
 ----------------------------------------------------------------------
+-- Vocabulary terms by their IRI
+----------------------------------------------------------------------
+
+{- | The vocabularies whose terms the loader reads, with the prefix name each
+is known by in the parsed document.
+-}
+knownNamespaces :: [(Text, Text)]
+knownNamespaces =
+    [ ("cardano", "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#")
+    , ("rdfs", "http://www.w3.org/2000/01/rdf-schema#")
+    , ("owl", "http://www.w3.org/2002/07/owl#")
+    ]
+
+rdfTypeIri :: Text
+rdfTypeIri = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+
+{- | The term of a known vocabulary an IRI is: the prefix name the document
+parser knows the vocabulary by, and the local name.
+-}
+knownTerm :: Text -> Maybe (Text, Text)
+knownTerm iri =
+    listToMaybe
+        [ (name, local)
+        | (name, namespace) <- knownNamespaces
+        , Just local <- [Text.stripPrefix namespace iri]
+        , not (Text.null local)
+        ]
+
+{- | Predicates and objects are rewritten, as each block of the document is
+read with the prefixes in force, to the one form the reshape phase matches:
+a term of a known vocabulary is a prefixed name with the prefix name the
+parser knows the vocabulary by, whatever the document wrote (a prefixed
+name, a full IRI, another prefix bound to the namespace). A name written
+with the prefix of a known vocabulary that the document bound to another
+namespace becomes an IRI, so it is not mistaken for the term. A name with a
+prefix the document did not declare is left as written.
+-}
+canonicalPredicate :: Map Text Text -> Predicate -> Predicate
+canonicalPredicate prefixes = \case
+    PredA -> PredA
+    PredIri iri -> fromIri iri
+    written@(PredPrefixed pfx local) -> case Map.lookup pfx prefixes of
+        Nothing -> written
+        Just namespace -> case fromIri (namespace <> local) of
+            PredIri iri | pfx `elem` map fst knownNamespaces -> PredIri iri
+            PredIri _ -> written
+            term -> term
+  where
+    fromIri iri
+        | iri == rdfTypeIri = PredA
+        | Just (name, local) <- knownTerm iri = PredPrefixed name local
+        | otherwise = PredIri iri
+
+canonicalObject :: Map Text Text -> Object -> Object
+canonicalObject prefixes = \case
+    ObjIri iri -> maybe (ObjIri iri) (uncurry ObjPrefixed) (knownTerm iri)
+    written@(ObjPrefixed pfx local) -> case Map.lookup pfx prefixes of
+        Nothing -> written
+        Just namespace ->
+            case knownTerm (namespace <> local) of
+                Just (name, known) -> ObjPrefixed name known
+                Nothing
+                    | pfx `elem` map fst knownNamespaces ->
+                        ObjIri (namespace <> local)
+                    | otherwise -> written
+    written -> written
+
+canonicalTriple :: Map Text Text -> LocTriple -> LocTriple
+canonicalTriple prefixes (LocTriple ln subject predicate object) =
+    LocTriple
+        ln
+        subject
+        (canonicalPredicate prefixes predicate)
+        (canonicalObject prefixes object)
+
+----------------------------------------------------------------------
 -- Literal properties
 ----------------------------------------------------------------------
 
@@ -1335,7 +1464,8 @@ literalsIn prefixes = mapMaybe $ \(LocTriple _ subject predicate object) ->
         )
         (literalOf object)
   where
-    isLabel (PredPrefixed "rdfs" "label") (ObjString _) = True
+    isLabel predicate (ObjString _) =
+        canonicalPredicate prefixes predicate == PredPrefixed "rdfs" "label"
     isLabel _ _ = False
     literalOf = \case
         ObjString s -> Just (Right (s, PlainString))
