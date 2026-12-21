@@ -620,7 +620,21 @@ resolveCredentialAndIntroduceIdent ::
     LeafType ->
     ByteString ->
     Emit Object
-resolveCredentialAndIntroduceIdent _tbl lt bytes = do
+resolveCredentialAndIntroduceIdent _tbl =
+    introduceIdentifierWith (const (pure ()))
+
+{- | 'resolveCredentialAndIntroduceIdent' with more triples about the
+identifier node, written in the same once-only block as the node's
+own triples: the extra body receives the node's subject, and runs
+exactly when the node's block does, so whatever it adds is repeated
+across clusters as often as the block is and never within one.
+-}
+introduceIdentifierWith ::
+    (Subject -> Emit ()) ->
+    LeafType ->
+    ByteString ->
+    Emit Object
+introduceIdentifierWith extra lt bytes = do
     let iri = identifierIri lt bytes
         identSubj = SIri iri
     introduce identSubj $ do
@@ -638,6 +652,7 @@ resolveCredentialAndIntroduceIdent _tbl lt bytes = do
                 (PIri (vocabCurie TermBytesHex))
                 (OStringLit (hexText bytes))
             )
+        extra identSubj
     pure (OIri iri)
 
 {- | Canonical camelCase string form of a 'LeafType'. Matches the
@@ -963,10 +978,7 @@ emitAssetListCell lookupTbl va total (m, (policy, assetName, qty)) = do
             | otherwise = OBnode (valueListTail va m)
         entryBnode = valueAssetEntry va m
         entrySubj = SBnode entryBnode
-        policyBytes = policyIdBytes policy
-        assetBytes = policyBytes <> assetClassNameBytes assetName
-    assetIdObj <-
-        resolveCredentialAndIntroduceIdent lookupTbl AssetClass assetBytes
+    assetIdObj <- introduceAssetClass lookupTbl policy assetName
     tellTriple
         (Triple cellSubj (PIri "rdf:first") (OBnode entryBnode))
     tellTriple
@@ -2266,12 +2278,9 @@ standalone @cardano:Policy@ block.
 emitMintCluster ::
     LookupTable -> Int -> PolicyID -> AssetName -> Integer -> Emit ()
 emitMintCluster lookupTbl k policyId assetName quantity = do
-    let policyBytes = policyIdBytes policyId
-        assetBytes = policyBytes <> assetClassNameBytes assetName
-        mintSubj = SBnode (idMintBnode k)
+    let mintSubj = SBnode (idMintBnode k)
         assetSubj = SBnode (idAssetBnode k)
-    assetIdObj <-
-        resolveCredentialAndIntroduceIdent lookupTbl AssetClass assetBytes
+    assetIdObj <- introduceAssetClass lookupTbl policyId assetName
     tellTriple (Triple mintSubj PRdfType (OIri (vocabCurie TermMint)))
     tellTriple
         ( Triple
@@ -2292,6 +2301,50 @@ emitMintCluster lookupTbl k policyId assetName quantity = do
             (PIri (vocabCurie TermHasIdentifier))
             assetIdObj
         )
+
+{- | Introduce the identifier node of an asset class, and give it its two
+parts: one @cardano:hasPolicy@ edge to the identifier node of its
+policy (the node a mint redeemer links to and an overlay entity names
+with @cardano:hasIdentifier@), and one @cardano:hasAssetName@ edge to a
+node carrying the asset name's bytes in @cardano:bytesHex@, the empty
+string for the empty name. The edges are written in the block of the
+asset class node, so once wherever the node is introduced; the policy
+node comes from the same identifier helper as every other identifier.
+The name node is the IRI @urn:cardano:id:AssetName:<class bytes>@, a
+function of the asset class alone, so every transaction graph that holds
+the asset class names the same node and merged graphs keep one name per
+asset class.
+-}
+introduceAssetClass ::
+    LookupTable -> PolicyID -> AssetName -> Emit Object
+introduceAssetClass lookupTbl policy assetName =
+    introduceIdentifierWith parts AssetClass assetBytes
+  where
+    policyBytes = policyIdBytes policy
+    nameBytes = assetClassNameBytes assetName
+    assetBytes = policyBytes <> nameBytes
+    nameIri = "urn:cardano:id:AssetName:" <> hexText assetBytes
+    parts classSubj = do
+        policyObj <-
+            resolveCredentialAndIntroduceIdent lookupTbl Policy policyBytes
+        tellTriple
+            ( Triple
+                classSubj
+                (PIri (vocabCurie TermHasPolicy))
+                policyObj
+            )
+        tellTriple
+            ( Triple
+                classSubj
+                (PIri (vocabCurie TermHasAssetName))
+                (OIri nameIri)
+            )
+        tellTriple
+            ( Triple
+                (SIri nameIri)
+                (PIri (vocabCurie TermBytesHex))
+                (OStringLit (hexText nameBytes))
+            )
 
 policyIdBytes :: PolicyID -> ByteString
 policyIdBytes (PolicyID (ScriptHash h)) = hashToBytes h

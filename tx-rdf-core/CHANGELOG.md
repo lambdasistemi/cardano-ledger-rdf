@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- An asset class node leads to its policy and to its asset name: every
+  `urn:cardano:id:AssetClass:...` node the emitter writes (the value of an
+  output, a resolved input, a resolved collateral input, the collateral return,
+  and the mint) has one `cardano:hasPolicy` edge to the identifier node of its
+  policy, the node a mint redeemer links to, and one `cardano:hasAssetName`
+  edge to the node `urn:cardano:id:AssetName:<policy><name>`, named by the asset
+  class so graphs of different transactions agree on it, whose
+  `cardano:bytesHex` is the asset name in lowercase hex, empty for the empty
+  name. Triples emitted before are unchanged. See
+  `docs/vocab/cardano/asset-classes.md`.
 - A redeemer node leads to what it drives: `cardano:redeemerFor` reaches the
   output reference of the spent input, the withdrawal, certificate or
   proposal node, the identifier node of the minted policy, or the identifier

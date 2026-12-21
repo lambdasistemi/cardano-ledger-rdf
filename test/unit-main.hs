@@ -7,6 +7,8 @@ import Cardano.Tx.Graph.CaseStudyPackageSpec qualified as GraphCaseStudyPackageS
 import Cardano.Tx.Graph.CliDocsSpec qualified as GraphCliDocsSpec
 import Cardano.Tx.Graph.CqRdfExeSpec qualified as GraphCqRdfExeSpec
 import Cardano.Tx.Graph.CqRdfShaclSpec qualified as GraphCqRdfShaclSpec
+import Cardano.Tx.Graph.Emit.AssetClassDocsSpec qualified as GraphEmitAssetClassDocsSpec
+import Cardano.Tx.Graph.Emit.AssetClassPartsSpec qualified as GraphEmitAssetClassPartsSpec
 import Cardano.Tx.Graph.Emit.BlockfrostSampleSmokeSpec qualified as GraphEmitBlockfrostSampleSmokeSpec
 import Cardano.Tx.Graph.Emit.BlueprintPredicateTraceabilitySpec qualified as GraphEmitBlueprintPredicateTraceabilitySpec
 import Cardano.Tx.Graph.Emit.BlueprintSpec qualified as GraphEmitBlueprintSpec
@@ -63,6 +65,7 @@ import Cardano.Tx.Graph.RulesCliSpec qualified as GraphRulesCliSpec
 import Cardano.Tx.Graph.ShapesAmaruMay2026Spec qualified as GraphShapesAmaruMay2026Spec
 import Cardano.Tx.Graph.TxGraphExeSpec qualified as GraphTxGraphExeSpec
 import Cardano.Tx.RuleSetAdvanceSpec qualified as RuleSetAdvanceSpec
+import Cardano.Tx.RuleSetAttestationSpec qualified as RuleSetAttestationSpec
 import Cardano.Tx.RuleSetDocsSpec qualified as RuleSetDocsSpec
 import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
 import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
@@ -86,6 +89,8 @@ main = hspec $ do
     DocExamplesSpec.spec
     GraphCqRdfExeSpec.spec
     GraphCqRdfShaclSpec.spec
+    GraphEmitAssetClassDocsSpec.spec
+    GraphEmitAssetClassPartsSpec.spec
     GraphEmitBlockfrostSampleSmokeSpec.spec
     GraphEmitBlueprintPredicateTraceabilitySpec.spec
     GraphEmitBlueprintSpec.spec
@@ -148,6 +153,7 @@ main = hspec $ do
     RuleSetIdentitySpec.spec
     RuleSetRefusalSpec.spec
     RuleSetAdvanceSpec.spec
+    RuleSetAttestationSpec.spec
     RuleSetRepaymentSpec.spec
     RuleSetReportSpec.spec
     RuleSetValidateSpec.spec

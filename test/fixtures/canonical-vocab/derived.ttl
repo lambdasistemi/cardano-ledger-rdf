@@ -331,6 +331,9 @@ cardano:hasAnchor a rdf:Property ;
 cardano:hasAsset a rdf:Property ;
   rdfs:label "hasAsset" .
 
+cardano:hasAssetName a rdf:Property ;
+  rdfs:label "hasAssetName" .
+
 cardano:hasAssetValue a rdf:Property ;
   rdfs:label "hasAssetValue" .
 

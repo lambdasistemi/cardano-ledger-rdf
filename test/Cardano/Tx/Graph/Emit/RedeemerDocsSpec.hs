@@ -12,7 +12,7 @@ as Turtle the emitter writes byte for byte, and says what a redeemer node
 carries in each case: no blueprint, a blueprint that decodes the data, a
 blueprint whose decoding fails, and an item the graph has no node for.
 -}
-module Cardano.Tx.Graph.Emit.RedeemerDocsSpec (spec) where
+module Cardano.Tx.Graph.Emit.RedeemerDocsSpec (spec, fencedBlocks, turtleBlocks) where
 
 import Control.Exception (IOException, try)
 import Control.Monad (forM_, void)

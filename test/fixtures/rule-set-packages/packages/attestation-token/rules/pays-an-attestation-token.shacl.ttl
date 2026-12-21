@@ -1,0 +1,31 @@
+# A transaction of the attestation flow pays an output a token of the
+# attestation policy, whatever the token's asset name. The output's asset
+# is joined to its policy by cardano:hasPolicy, and the policy node is
+# named by its bytes: no string function takes the policy out of the
+# asset class. The rule reads the first asset of an output's value (the
+# subset has no property path to walk the whole list).
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix att: <https://example.test/rules/attestation-token#> .
+
+att:pays
+    a sh:NodeShape ;
+    sh:targetClass <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#Transaction> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "{$this} pays no output a token of the attestation policy." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+            SELECT $this WHERE {
+                $this a cardano:Transaction .
+                FILTER NOT EXISTS {
+                    $this cardano:hasOutput ?output .
+                    ?output cardano:hasAssetValue ?assets .
+                    ?assets rdf:first ?entry .
+                    ?entry cardano:hasIdentifier ?class .
+                    ?class cardano:hasPolicy ?policy .
+                    ?policy cardano:bytesHex "ed40fe60b4437667784f3b56dd0681eb47595418c13b6dd9b659d3e6" .
+                }
+            }
+        """ ;
+    ] .
