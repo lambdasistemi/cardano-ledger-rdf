@@ -19,6 +19,8 @@ module Cardano.Tx.Graph.Emit.AddressBytesFixtures (
     sharedAddress,
     inputOnlyAddress,
     inputAddresses,
+    freshCollateralAddress,
+    freshCollateralTx,
     addressTx,
     addressUtxo,
 ) where
@@ -169,3 +171,24 @@ addressUtxo =
         [ (sharedIn, outputAt sharedAddress)
         , (inputOnlyIn, outputAt inputOnlyAddress)
         ]
+
+{- | An address that only the collateral return holds: no output, no spent
+output and no other collateral pays or holds it.
+-}
+freshCollateralAddress :: Addr
+freshCollateralAddress = Addr Mainnet (scriptOf otherScriptHex) StakeRefNull
+
+{- | A transaction that pays one output and returns collateral to
+'freshCollateralAddress', an address nothing else in it holds, so the node of
+the return is the only place the address is written.
+-}
+freshCollateralTx :: ConwayTx
+freshCollateralTx =
+    mkTx
+        ( TxBuilder $ do
+            _ <- spend sharedIn
+            _ <- output (outputAt sharedAddress)
+            pure ()
+        )
+        & bodyTxL . collateralInputsTxBodyL .~ Set.singleton collateralIn
+        & bodyTxL . collateralReturnTxBodyL .~ SJust (outputAt freshCollateralAddress)

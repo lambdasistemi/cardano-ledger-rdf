@@ -23,7 +23,7 @@ once, by that address alone.
 module Cardano.Tx.Graph.Emit.AddressBytesSpec (spec) where
 
 import Codec.Binary.Bech32 qualified as Bech32
-import Control.Monad (forM_)
+import Control.Monad (forM, forM_)
 import Data.Bits (xor)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
@@ -86,6 +86,12 @@ heldTx :: ConwayTx
 heldTx =
     either (error . show) id . decodeConwayTxInput . serialize' (natVersion @11) $
         addressTx
+
+-- | The transaction that returns collateral to a fresh address, as the ledger reads it.
+heldFresh :: ConwayTx
+heldFresh =
+    either (error . show) id . decodeConwayTxInput . serialize' (natVersion @11) $
+        freshCollateralTx
 
 {- | The addresses the ledger holds in the transaction and in the outputs it
 spends: the outputs, the spent outputs and the collateral return.
@@ -250,6 +256,27 @@ spec = describe "address bytes (issue 155)" $ do
                 `shouldBe` length nodes
             Set.size (Set.fromList [hex | (_, Just hex) <- pairs]) `shouldBe` length nodes
 
+    freshTriples <- runIO (emittedWith [] Map.empty heldFresh)
+    let fresh = indexOf freshTriples
+
+    describe "address-bytes: a collateral return to an address nothing else holds" $ do
+        it "its node is decomposed and carries the literal: the return is the only place the address is written" $ do
+            let returned = collateralNodes fresh
+            length returned `shouldBe` 1
+            length (outputNodes fresh) `shouldBe` 1
+            addressNodes fresh `shouldSatisfy` ((== 2) . length)
+            forM_ returned $ \node -> do
+                map literalLexical (bytesLiterals fresh node)
+                    `shouldBe` [hexOf (serialiseAddr freshCollateralAddress)]
+                faults (pairsOf fresh) `shouldBe` []
+                -- the decomposition: a payment credential with its identifier
+                objectsOf fresh node (cardano "hasPaymentCredential")
+                    `shouldSatisfy` ((== 1) . length)
+                forM_ (objectsOf fresh node (cardano "hasPaymentCredential")) $ \credential ->
+                    objectsOf fresh credential (cardano "hasIdentifier")
+                        `shouldSatisfy` ((== 1) . length)
+            returned `shouldSatisfy` all (`notElem` outputNodes fresh)
+
     describe "every-shape" $ do
         let literalOf =
                 Map.fromList
@@ -269,14 +296,20 @@ spec = describe "address bytes (issue 155)" $ do
                             ledgerAddress bytes `shouldBe` Right address
                             bytes `shouldBe` serialiseAddr address
         it "the sixteen literals begin with sixteen different header bytes" $ do
-            let headers =
-                    [ BS.take 2 (encodedBytes b)
-                    | (b, _) <- pairs
+            -- the header is read from the literal itself: an address node with
+            -- no literal is a failure, not a header taken from its bech32
+            let ofShapes =
+                    [ (b, shown)
+                    | (b, shown) <- pairs
                     , Right a <- [decodeBech32Address b]
                     , a `elem` outputAddresses
                     ]
-            length headers `shouldBe` 16
-            Set.size (Set.fromList (map (BS.take 1) headers)) `shouldBe` 16
+            length ofShapes `shouldBe` 16
+            literals <-
+                forM ofShapes $ \(b, shown) -> case shown of
+                    Nothing -> expectationFailure ("no cardano:addressBytesHex on " <> Text.unpack b) >> fail "literal"
+                    Just hex -> either fail pure (decodeHex hex)
+            Set.size (Set.fromList (map (BS.take 1) literals)) `shouldBe` 16
 
     describe "controls: a literal with one fault is reported, by its address alone" $ do
         let target = bech32 sharedAddress
