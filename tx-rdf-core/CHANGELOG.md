@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- The output of a resolved input carries its datum. A spent output with an inline
+  datum gets `cardano:hasDatum` to a `cardano:Datum` node in the shape of the datum
+  of an output of the transaction: `cardano:hasHash`, the typed fields a blueprint
+  gives or `cardano:hasRawBytes`, and the `cardano:hasPlutusData` tree. One with a
+  datum hash gets `cardano:hasDatum` with `cardano:hasHash`, and the tree when the
+  data is in the witness set of the transaction or in the new map of known datums;
+  one with no datum is unchanged. `emitWithDatums` is `emit` with that map, and a
+  rule set package example passes the witness datums of its producers (the new
+  `exampleDatums` field of `PackageExample`). `projectBody` takes the same map. A graph
+  with no resolved datum is byte for byte what it was. See
+  `docs/vocab/cardano/resolved-datum.md`.
+- Breaking, two exported signatures. `Cardano.Tx.Graph.Emit.Project.projectBody`
+  takes a further argument, the known datums (`Map DataHash (Data ConwayEra)`),
+  after the blueprints: a caller that has none passes `Map.empty`, or calls `emit`
+  (unchanged) or `emitWithDatums`. `Cardano.Tx.RuleSet.PackageExample` has a
+  further field, `exampleDatums`, last: a caller that builds one by position adds
+  `Map.empty`, or builds it with record syntax and names the field.
 - The asset-flow view shows the deposits a transaction pays and the deposits it
   takes back. A `deposit` row follows the `donation` row for each stake, pool and
   DRep registration certificate (including the combined certificates that register

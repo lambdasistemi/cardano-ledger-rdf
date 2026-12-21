@@ -29,7 +29,7 @@ import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit (
     EmitFormat (Turtle),
     ResolvedUTxO,
-    emit,
+    emitWithDatums,
     renderEmitError,
     serialize,
  )
@@ -88,7 +88,7 @@ observe package shapes example =
             either
                 (Left . Text.pack . renderEmitError)
                 Right
-                (emit tx (exampleInputs example) [] (packageBlueprints package))
+                (emitWithDatums (exampleDatums example) tx (exampleInputs example) [] (packageBlueprints package))
         graph <-
             either
                 (Left . renderRefusal)

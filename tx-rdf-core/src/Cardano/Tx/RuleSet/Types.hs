@@ -36,6 +36,8 @@ module Cardano.Tx.RuleSet.Types (
     renderExamplesReport,
 ) where
 
+import Cardano.Ledger.Api.Scripts.Data (Data, DataHash)
+import Cardano.Ledger.Conway (ConwayEra)
 import Cardano.Ledger.Hashes (ScriptHash)
 import Cardano.Tx.Blueprint (Blueprint)
 import Cardano.Tx.Decode (ConwayTx)
@@ -44,6 +46,7 @@ import Cardano.Tx.Shacl (ShapeSet, Triple)
 import Data.ByteString (ByteString)
 import Data.ByteString.Base16 qualified as Base16
 import Data.Char (isPrint)
+import Data.Map.Strict (Map)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
@@ -100,6 +103,8 @@ data PackageExample = PackageExample
     -- ^ the decoded transaction
     , exampleInputs :: ResolvedUTxO
     -- ^ the outputs of the example's producers
+    , exampleDatums :: Map DataHash (Data ConwayEra)
+    -- ^ the witness datums of the example's producers, by the hash of their data
     }
 
 -- | One rule with its examples.

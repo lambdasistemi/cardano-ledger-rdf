@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "name": "swap-destination",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": [],
+  "rules": [
+    {
+      "file": "rules/destination-paid.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/cancel-pays-another-address.hex",
+            "producers": ["producers/59e10ca5e03b8d243c699fc45e1e18a2a825e2a09c5efa6954aec820a4d64dfe.hex"]
+          },
+          {
+            "transaction": "examples/cancel-pays-a-key-with-the-script-bytes.hex",
+            "producers": ["producers/59e10ca5e03b8d243c699fc45e1e18a2a825e2a09c5efa6954aec820a4d64dfe.hex"]
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/cancel-pays-the-destination.hex",
+            "producers": ["producers/59e10ca5e03b8d243c699fc45e1e18a2a825e2a09c5efa6954aec820a4d64dfe.hex"]
+          }
+        ]
+      }
+    }
+  ]
+}

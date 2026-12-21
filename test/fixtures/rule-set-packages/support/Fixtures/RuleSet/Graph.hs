@@ -14,14 +14,18 @@ module Fixtures.RuleSet.Graph (
     allExamples,
 ) where
 
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as Text
 
+import Cardano.Ledger.Api.Scripts.Data (Data, DataHash)
+import Cardano.Ledger.Conway (ConwayEra)
 import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit (
     EmitFormat (Turtle),
     ResolvedUTxO,
-    emit,
+    emitWithDatums,
     renderEmitError,
     serialize,
  )
@@ -40,12 +44,23 @@ import Cardano.Tx.Shacl (
 -- | The graph of a transaction under a package's blueprints.
 transactionGraph ::
     RuleSetPackage -> ConwayTx -> ResolvedUTxO -> Either Text Graph
-transactionGraph package tx inputs = do
+transactionGraph package = transactionGraphWith package Map.empty
+
+{- | The graph of a transaction under a package's blueprints, with the
+datum bodies known besides its own witness set.
+-}
+transactionGraphWith ::
+    RuleSetPackage ->
+    Map DataHash (Data ConwayEra) ->
+    ConwayTx ->
+    ResolvedUTxO ->
+    Either Text Graph
+transactionGraphWith package datums tx inputs = do
     emitted <-
         either
             (Left . Text.pack . renderEmitError)
             Right
-            (emit tx inputs [] (packageBlueprints package))
+            (emitWithDatums datums tx inputs [] (packageBlueprints package))
     either
         (Left . renderRefusal)
         Right
@@ -54,8 +69,9 @@ transactionGraph package tx inputs = do
 -- | The graph of one example of a package.
 exampleGraph :: RuleSetPackage -> PackageExample -> Either Text Graph
 exampleGraph package example =
-    transactionGraph
+    transactionGraphWith
         package
+        (exampleDatums example)
         (exampleTransaction example)
         (exampleInputs example)
 

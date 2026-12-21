@@ -26,6 +26,7 @@ requested 'EmitFormat'.
 module Cardano.Tx.Graph.Emit (
     -- * Entry point
     emit,
+    emitWithDatums,
     serialize,
     serializeScoped,
     serializeLatticeTurtle,
@@ -83,11 +84,13 @@ import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 
 import Cardano.Crypto.Hash (hashToBytes)
+import Cardano.Ledger.Api.Scripts.Data (Data, DataHash)
 import Cardano.Ledger.Api.Tx (bodyTxL)
 import Cardano.Ledger.Api.Tx.Out (TxOut)
 import Cardano.Ledger.Conway (ConwayEra)
@@ -314,7 +317,26 @@ emit ::
     [EntityDecl] ->
     [(ScriptHash, Blueprint, Text)] ->
     Either EmitError EmittedGraph
-emit tx utxo entities blueprints =
+emit = emitWithDatums Map.empty
+
+{- | 'emit', given the datum bodies the caller knows besides the
+witness set of the transaction: a map from the hash of a datum to its
+data, typically the witness datums of the producers of the resolved
+inputs, which the resolved outputs alone do not carry.
+
+A resolved output with a datum hash carries @cardano:hasPlutusData@
+when the data of that hash is found, in the witness datums of the
+transaction first, then in this map. A hash found in neither gives
+the hash alone. 'emit' is 'emitWithDatums' with an empty map.
+-}
+emitWithDatums ::
+    Map DataHash (Data ConwayEra) ->
+    ConwayTx ->
+    ResolvedUTxO ->
+    [EntityDecl] ->
+    [(ScriptHash, Blueprint, Text)] ->
+    Either EmitError EmittedGraph
+emitWithDatums knownDatums tx utxo entities blueprints =
     -- T122 / S21: 'projectBody' is total over @ConwayTx@; the
     -- 'Either' wrapper is preserved here for API compatibility
     -- with callers that still pattern-match on
@@ -329,7 +351,7 @@ emit tx utxo entities blueprints =
                         extractHash $
                             hashAnnotated (tx ^. bodyTxL)
         body =
-            projectBody entities lookupTbl blueprints tx utxo
+            projectBody entities lookupTbl blueprints knownDatums tx utxo
                 <> projectWitness entities lookupTbl blueprints tx utxo
      in Right
             EmittedGraph

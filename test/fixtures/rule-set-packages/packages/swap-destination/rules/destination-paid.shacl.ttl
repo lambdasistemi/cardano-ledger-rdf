@@ -1,0 +1,51 @@
+# A transaction must pay the destination that the datum of an output it spends
+# names. The datum of the spent output (cardano:resolvedTo) is a constructor
+# whose field 3 is the destination: a constructor whose field 0 is an address,
+# whose field 0 is the payment credential, a script credential (constructor 1)
+# whose field 0 is the script hash. The hash is joined by its shared
+# cardano:bytesHex value to the payment credential of an output of the
+# transaction, a script credential (leaf type PaymentScript): a key with the
+# same 28 bytes is not the script. A transaction with no such pair, including one whose spent
+# outputs carry no datum in the graph, is reported.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix swp: <https://example.test/rules/swap-destination#> .
+
+swp:destination-paid
+    a sh:NodeShape ;
+    sh:targetClass <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#Transaction> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "{$this} pays no output to the destination that the datum of a spent output names." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this WHERE {
+                $this a cardano:Transaction .
+                FILTER NOT EXISTS {
+                    $this cardano:hasInput ?input .
+                    ?input cardano:resolvedTo ?spent .
+                    ?spent cardano:hasDatum ?datum .
+                    ?datum cardano:hasPlutusData ?order .
+                    ?order cardano:hasField ?destinationField .
+                    ?destinationField cardano:fieldIndex 3 ;
+                        cardano:fieldValue ?destination .
+                    ?destination cardano:hasField ?addressField .
+                    ?addressField cardano:fieldIndex 0 ;
+                        cardano:fieldValue ?address .
+                    ?address cardano:hasField ?credentialField .
+                    ?credentialField cardano:fieldIndex 0 ;
+                        cardano:fieldValue ?credential .
+                    ?credential cardano:constrIndex 1 ;
+                        cardano:hasField ?hashField .
+                    ?hashField cardano:fieldIndex 0 ;
+                        cardano:fieldValue ?hashNode .
+                    ?hashNode cardano:bytesHex ?hex .
+                    $this cardano:hasOutput ?output .
+                    ?output cardano:atAddress ?paid .
+                    ?paid cardano:hasPaymentCredential ?paidCredential .
+                    ?paidCredential cardano:hasIdentifier ?paidId .
+                    ?paidId cardano:bytesHex ?hex .
+                    ?paidId cardano:leafType "PaymentScript" .
+                }
+            }
+        """ ;
+    ] .

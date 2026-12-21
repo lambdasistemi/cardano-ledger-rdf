@@ -118,6 +118,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 
 import Lens.Micro ((^.))
+import PlutusCore.Data qualified as PLC
 
 import Cardano.Crypto.Hash (hashToBytes)
 import Cardano.Ledger.Address (
@@ -136,6 +137,8 @@ import Cardano.Ledger.Alonzo.TxBody (ScriptIntegrityHash)
 import Cardano.Ledger.Alonzo.TxWits (Redeemers (..), TxDats (..))
 import Cardano.Ledger.Api.Era (eraProtVerLow)
 import Cardano.Ledger.Api.Scripts.Data (
+    Data,
+    DataHash,
     Datum (Datum, DatumHash, NoDatum),
     binaryDataToData,
     getPlutusData,
@@ -256,7 +259,7 @@ import Cardano.Ledger.Plutus.Language (
     Language (PlutusV1, PlutusV2, PlutusV3, PlutusV4),
  )
 import Cardano.Ledger.TxIn (TxId (..), TxIn (..))
-import Data.Foldable (for_, toList)
+import Data.Foldable (for_, toList, traverse_)
 
 import Cardano.Tx.Bech32 (encodeBech32Text)
 import Cardano.Tx.Blueprint (
@@ -323,15 +326,22 @@ Resolved-UTxO entries (when the input's @TxIn@ appears in
 @utxo@) attach a @cardano:resolvedTo@ predicate to the input's
 block and add the resolved output's address to the
 address-decomposition section.
+
+The resolved output also carries its datum (issue 151). The
+datum bodies a datum hash is looked up in are the witness datums
+of the transaction first, then the given map, which holds the
+ones the caller knows from elsewhere (the witness datums of the
+producers).
 -}
 projectBody ::
     [EntityDecl] ->
     LookupTable ->
     [(ScriptHash, Blueprint, Text)] ->
+    Map DataHash (Data ConwayEra) ->
     ConwayTx ->
     Map TxIn (TxOut ConwayEra) ->
     [BodySection]
-projectBody entities lookupTbl blueprints tx utxo =
+projectBody entities lookupTbl blueprints knownDatums tx utxo =
     let body = tx ^. bodyTxL
         inputs = Set.toAscList (body ^. inputsTxBodyL)
         refInputs =
@@ -381,7 +391,13 @@ projectBody entities lookupTbl blueprints tx utxo =
         -- Build per-input data + per-output data + per-collateral
         -- data with a single deduped address bnode registry.
         (inputData, addrRegistry1) =
-            buildInputs entities lookupTbl utxo inputs
+            buildInputs
+                entities
+                lookupTbl
+                blueprints
+                (Map.union datsMap knownDatums)
+                utxo
+                inputs
         (outputData, addrRegistry2) =
             buildOutputs
                 entities
@@ -719,6 +735,15 @@ idOutputRefScriptBnode k =
 idResolvedInputBnode :: Int -> BnodeName
 idResolvedInputBnode k =
     BnodeName ("resolvedInput" <> Text.pack (show k))
+
+{- | Bnode name the datum of a resolved-input output at position @k@
+gets. It starts with neither @outputDatum@ nor @datumWitness@, so it
+cannot be the name of the datum of an output of the transaction or of
+a datum of its witness set.
+-}
+idResolvedInputDatumBnode :: Int -> BnodeName
+idResolvedInputDatumBnode k =
+    BnodeName ("resolvedInputDatum" <> Text.pack (show k))
 
 -- | Bnode name a mint entry at position @k@ (1-based) gets.
 idMintBnode :: Int -> BnodeName
@@ -1551,10 +1576,12 @@ hexText = TextEncoding.decodeLatin1 . Base16.encode
 buildInputs ::
     [EntityDecl] ->
     LookupTable ->
+    [(ScriptHash, Blueprint, Text)] ->
+    Map DataHash (Data ConwayEra) ->
     Map TxIn (TxOut ConwayEra) ->
     [TxIn] ->
     ([[SubjectBlock]], AddrRegistry)
-buildInputs entities lookupTbl utxo = go [] emptyAddrRegistry . zip [1 ..]
+buildInputs entities lookupTbl blueprints witnessed utxo = go [] emptyAddrRegistry . zip [1 ..]
   where
     go acc reg [] = (reverse acc, reg)
     go acc reg ((k, txIn) : rest) =
@@ -1574,10 +1601,12 @@ buildInputs entities lookupTbl utxo = go [] emptyAddrRegistry . zip [1 ..]
                         clusterBlocks
                             ( emitResolvedInput
                                 lookupTbl
+                                blueprints
+                                witnessed
                                 k
                                 txIn
                                 (aeBnodeBase entry)
-                                (resolved ^. valueTxOutL)
+                                resolved
                             )
                  in go (blocks : acc) reg' rest
 
@@ -1604,11 +1633,22 @@ emitUnresolvedInput lookupTbl k txIn = do
 
 T122c / S22 shape: same @cardano:fromTxOutRef _:txOutRef@
 decomposition as the unresolved path, plus the
-@cardano:resolvedTo@ edge to the resolved-output sub-block.
+@cardano:resolvedTo@ edge to the resolved-output sub-block. The
+resolved output carries its datum the way an output of the
+transaction does (issue 151): an inline datum in full, a datum
+hash with the data when the witness set of the transaction holds
+the data of that hash, and nothing for an output with no datum.
 -}
 emitResolvedInput ::
-    LookupTable -> Int -> TxIn -> Text -> MaryValue -> Emit ()
-emitResolvedInput lookupTbl k txIn base value = do
+    LookupTable ->
+    [(ScriptHash, Blueprint, Text)] ->
+    Map DataHash (Data ConwayEra) ->
+    Int ->
+    TxIn ->
+    Text ->
+    TxOut ConwayEra ->
+    Emit ()
+emitResolvedInput lookupTbl blueprints witnessed k txIn base resolved = do
     let inputSubj = SBnode (idInputBnode k)
         resolvedSubj = SBnode (idResolvedInputBnode k)
     tellTriple (Triple inputSubj PRdfType (OIri (vocabCurie TermInput)))
@@ -1634,7 +1674,18 @@ emitResolvedInput lookupTbl k txIn base value = do
         lookupTbl
         (ValueAnchor "resolvedInput" k)
         resolvedSubj
-        value
+        (resolved ^. valueTxOutL)
+    emitOutputDatum
+        lookupTbl
+        blueprints
+        (idResolvedInputDatumBnode k)
+        resolvedSubj
+        resolved
+        (resolved ^. datumTxOutL)
+        ( case resolved ^. datumTxOutL of
+            DatumHash dh -> getPlutusData <$> Map.lookup dh witnessed
+            _ -> Nothing
+        )
 
 {- | Emit the @cardano:fromTxOutRef _:txOutRefK@ edge on the
 parent input subject plus the
@@ -1782,15 +1833,31 @@ emitOutput lookupTbl blueprints txIdBytes k base txOut = do
             (OBnode (addrBnode base))
         )
     emitOutputValue lookupTbl (ValueAnchor "output" k) outSubj value
-    emitOutputDatum lookupTbl blueprints k outSubj txOut datum
+    emitOutputDatum
+        lookupTbl
+        blueprints
+        (idOutputDatumBnode k)
+        outSubj
+        txOut
+        datum
+        Nothing
     emitOutputReferenceScript lookupTbl k outSubj refScript
 
-{- | Emit the @cardano:hasDatum@ edge + per-datum sub-block for an
-output at position @k@ when the output carries a datum.
+{- | Emit the @cardano:hasDatum@ edge + per-datum sub-block, named
+by the given bnode, for an output when the output carries a datum.
+The outputs of the transaction and its collateral return name the
+block by their position; the output of a resolved input by its own
+position ('idResolvedInputDatumBnode').
 @DatumHash@-only outputs emit @cardano:hasHash@ alone; inline
 @Datum@ outputs additionally emit @cardano:hasRawBytes@ — the
 presence of @hasRawBytes@ is the distinguisher between the two
 shapes (per D-002). Outputs with @NoDatum@ emit nothing.
+
+The last argument is the data a datum hash names, for the caller
+that holds it (the witness set of the transaction, for the output of
+a resolved input): the datum-hash block then also carries its
+@cardano:hasPlutusData@ tree. With 'Nothing' a datum hash emits
+@cardano:hasHash@ alone, and an inline datum is not affected.
 
 T122c / S22: the @cardano:hasHash@ value is now an
 Identifier-typed bnode (@DatumHash@ leaf type) rather than a
@@ -1801,18 +1868,18 @@ and the witness-set's datum bag (operator A-007).
 emitOutputDatum ::
     LookupTable ->
     [(ScriptHash, Blueprint, Text)] ->
-    Int ->
+    BnodeName ->
     Subject ->
     TxOut ConwayEra ->
     Datum ConwayEra ->
+    Maybe PLC.Data ->
     Emit ()
-emitOutputDatum _ _ _ _ _ NoDatum = pure ()
-emitOutputDatum lookupTbl _blueprints k outSubj _txOut (DatumHash dh) = do
+emitOutputDatum _ _ _ _ _ NoDatum _ = pure ()
+emitOutputDatum lookupTbl _blueprints datumBnode outSubj _txOut (DatumHash dh) named = do
     -- DatumHash-only outputs: the datum body lives in the witness
     -- set, so the blueprint consultation happens in the
     -- datum-witness path (FR-006), not here.
-    let datumBnode = idOutputDatumBnode k
-        datumSubj = SBnode datumBnode
+    let datumSubj = SBnode datumBnode
         hashBytes = hashToBytes (extractHash dh)
     tellTriple
         ( Triple
@@ -1829,14 +1896,14 @@ emitOutputDatum lookupTbl _blueprints k outSubj _txOut (DatumHash dh) = do
             (PIri (vocabCurie TermHasHash))
             hashObj
         )
-emitOutputDatum lookupTbl blueprints k outSubj txOut (Datum binaryData) = do
-    let datumBnode = idOutputDatumBnode k
-        datumSubj = SBnode datumBnode
+    traverse_ (emitPlutusData datumBnode datumSubj) named
+emitOutputDatum lookupTbl blueprints datumBnode outSubj txOut (Datum binaryData) _ = do
+    let datumSubj = SBnode datumBnode
         hashBytes = hashToBytes (extractHash (hashBinaryData binaryData))
         rawBytes = originalBytes binaryData
         datumData = binaryDataToData binaryData
         decodeResult = decodeDatumForOutput blueprints txOut datumData
-        bnodeBase = "outputDatum" <> Text.pack (show k)
+        bnodeBase = unBnodeName datumBnode
     tellTriple
         ( Triple
             outSubj
@@ -2885,7 +2952,14 @@ emitCollateralReturn lookupTbl blueprints base txOut = do
     -- with k = 0 so the bnode names (outputDatum0,
     -- outputRefScript0) do not collide with regular outputs at
     -- positions [1..]. T117 / S16.
-    emitOutputDatum lookupTbl blueprints 0 outSubj txOut datum
+    emitOutputDatum
+        lookupTbl
+        blueprints
+        (idOutputDatumBnode 0)
+        outSubj
+        txOut
+        datum
+        Nothing
     emitOutputReferenceScript lookupTbl 0 outSubj refScript
 
 ----------------------------------------------------------------------

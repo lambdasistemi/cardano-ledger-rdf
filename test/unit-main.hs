@@ -40,6 +40,8 @@ import Cardano.Tx.Graph.Emit.RedeemerDocsSpec qualified as GraphEmitRedeemerDocs
 import Cardano.Tx.Graph.Emit.RedeemerLinkTypeSpec qualified as GraphEmitRedeemerLinkTypeSpec
 import Cardano.Tx.Graph.Emit.ReproducibilitySpec qualified as GraphEmitReproducibilitySpec
 import Cardano.Tx.Graph.Emit.RequiredSignersSpec qualified as GraphEmitRequiredSignersSpec
+import Cardano.Tx.Graph.Emit.ResolvedDatumDocsSpec qualified as GraphEmitResolvedDatumDocsSpec
+import Cardano.Tx.Graph.Emit.ResolvedDatumSpec qualified as GraphEmitResolvedDatumSpec
 import Cardano.Tx.Graph.Emit.StakePointerDocsSpec qualified as GraphEmitStakePointerDocsSpec
 import Cardano.Tx.Graph.Emit.StakePointerSpec qualified as GraphEmitStakePointerSpec
 import Cardano.Tx.Graph.Emit.SubjectDeDupSpec qualified as GraphEmitSubjectDeDupSpec
@@ -80,6 +82,7 @@ import Cardano.Tx.RuleSetRefusalSpec qualified as RuleSetRefusalSpec
 import Cardano.Tx.RuleSetRepaymentSpec qualified as RuleSetRepaymentSpec
 import Cardano.Tx.RuleSetReportSpec qualified as RuleSetReportSpec
 import Cardano.Tx.RuleSetStakeReferenceSpec qualified as RuleSetStakeReferenceSpec
+import Cardano.Tx.RuleSetSwapDestinationSpec qualified as RuleSetSwapDestinationSpec
 import Cardano.Tx.RuleSetValidateSpec qualified as RuleSetValidateSpec
 import Cardano.Tx.RuleSetVocabularySpec qualified as RuleSetVocabularySpec
 import Cardano.Tx.RuleSetWalletSpec qualified as RuleSetWalletSpec
@@ -121,6 +124,8 @@ main = hspec $ do
     GraphEmitOutputLovelaceSpec.spec
     GraphEmitOutputScriptRefSpec.spec
     GraphEmitPlutusDataDocsSpec.spec
+    GraphEmitResolvedDatumDocsSpec.spec
+    GraphEmitResolvedDatumSpec.spec
     GraphEmitPlutusDataStructureSpec.spec
     GraphEmitRedeemerDocsSpec.spec
     GraphEmitRedeemerLinkTypeSpec.spec
@@ -168,6 +173,7 @@ main = hspec $ do
     RuleSetAttestationSpec.spec
     RuleSetAssetsSpec.spec
     RuleSetRepaymentSpec.spec
+    RuleSetSwapDestinationSpec.spec
     RuleSetReportSpec.spec
     RuleSetStakeReferenceSpec.spec
     RuleSetValidateSpec.spec

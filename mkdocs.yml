@@ -67,6 +67,7 @@ nav:
       - Overview: vocab.md
       - "cardano: namespace": vocab/cardano/index.md
       - Plutus data of a datum: vocab/cardano/plutus-data.md
+      - The datum of a resolved output: vocab/cardano/resolved-datum.md
       - Redeemers: vocab/cardano/redeemers.md
       - Asset classes: vocab/cardano/asset-classes.md
       - An output's assets: vocab/cardano/output-assets.md
