@@ -9,8 +9,7 @@ The page @docs\/vocab\/cardano\/resolved-datum.md@ names the edges that lead
 from a spent input to the datum of its resolved output and quotes, as its
 example, Turtle that the emitter writes for a transaction spending an output
 with an inline datum, byte for byte. The quoted blocks, read as Turtle, are
-exactly the @cardano:hasDatum@ edge of the resolved output and the triples of
-the datum node and of its structure: a block cut short, or one that holds no
+exactly the triples of the datum node and of its structure: a block cut short, or one that holds no
 triple, differs from them. The changelog of @tx-rdf-core@ names the edge.
 -}
 module Cardano.Tx.Graph.Emit.ResolvedDatumDocsSpec (spec) where
@@ -63,17 +62,25 @@ example = do
             readTurtleGraph defaultLimits "transaction.ttl" turtle
     pure (turtle, triples)
 
--- | The edge from the resolved output to its datum, the datum node and what lies below it.
+{- | The datum node of a resolved output and what lies below it: its hash
+node, its data tree.
+-}
 datumTriples :: [Triple] -> Set.Set Triple
 datumTriples triples =
     Set.fromList
         [ t
-        | t@(Triple s p _) <- triples
-        , s `Set.member` inside || p == cardano "hasDatum"
+        | t@(Triple s _ _) <- triples
+        , s `Set.member` inside
         ]
   where
     index = indexOf triples
-    roots = [o | Triple _ p o <- triples, p == cardano "hasDatum"]
+    resolved = [o | Triple _ p o <- triples, p == cardano "resolvedTo"]
+    roots =
+        [ o
+        | Triple s p o <- triples
+        , p == cardano "hasDatum"
+        , s `elem` resolved
+        ]
     inside = go Set.empty roots
     go seen [] = seen
     go seen (n : rest)
@@ -105,7 +112,7 @@ spec = describe "resolved-datum docs" $ do
         blocks `shouldSatisfy` (not . any Text.null)
         map TextEncoding.encodeUtf8 blocks `shouldSatisfy` all (`BS8.isInfixOf` turtle)
 
-    it "its examples hold the datum edge, the datum node and its structure, all of them" $ do
+    it "its examples hold the datum node and its structure, all of them" $ do
         let prefixes =
                 BS8.unlines [l | l <- BS8.lines turtle, "@prefix" `BS8.isPrefixOf` l]
             quoted =
