@@ -567,14 +567,15 @@ errors at the entity's declaration line.
 data LocTriple = LocTriple !Int !Subject !Predicate !Object
     deriving stock (Eq, Ord, Show)
 
-{- | The parsed document: the prefix table and the located triple list
-(in source order). The triple list is what the reshape phase
-consumes, with the prefix table it resolves the predicates and the
-datatypes of literal properties through.
+{- | The parsed document: the prefix table at the end of the document, the
+located triple list (in source order), and the literal objects with their
+predicates and datatypes resolved where they were written. The reshape
+phase consumes the triples and the literals.
 -}
 data ParsedDocument = ParsedDocument
     { pdPrefixes :: !(Map Text Text)
     , pdTriples :: ![LocTriple]
+    , pdLiterals :: ![LocLiteral]
     }
     deriving stock (Eq, Show)
 
@@ -583,9 +584,14 @@ directives at the top level; everything else is a triple block.
 -}
 parseDocument ::
     FilePath -> [TokLoc] -> Either RulesLoadError ParsedDocument
-parseDocument file = go (ParsedDocument Map.empty [])
+parseDocument file = go (ParsedDocument Map.empty [] [])
   where
-    go acc [] = Right acc{pdTriples = reverse (pdTriples acc)}
+    go acc [] =
+        Right
+            acc
+                { pdTriples = reverse (pdTriples acc)
+                , pdLiterals = reverse (pdLiterals acc)
+                }
     go acc (TokLoc _ TokPrefixKw : rest) = do
         (pfx, iri, rest') <- parsePrefixDecl file rest
         let acc' = acc{pdPrefixes = Map.insert pfx iri (pdPrefixes acc)}
@@ -596,7 +602,13 @@ parseDocument file = go (ParsedDocument Map.empty [])
         go acc rest'
     go acc toks = do
         (triples, rest) <- parseTripleBlock file toks
-        go acc{pdTriples = reverse triples ++ pdTriples acc} rest
+        let found = literalsIn (pdPrefixes acc) triples
+        go
+            acc
+                { pdTriples = reverse triples ++ pdTriples acc
+                , pdLiterals = reverse found ++ pdLiterals acc
+                }
+            rest
 
 {- | Parse a @\@prefix \<pfx\>: \<iri\> .@ directive. Returns the prefix
 text (without the trailing colon), the IRI body (without the angle
@@ -819,7 +831,7 @@ reshapeEntities file doc =
         entitySubjects =
             filter (isEntitySubject groups) subjectOrder
      in traverse
-            (buildEntity file (pdPrefixes doc) subjectLines groups)
+            (buildEntity file (pdLiterals doc) subjectLines groups)
             entitySubjects
 
 {- | List subjects in first-occurrence source order. The Turtle
@@ -872,12 +884,12 @@ line, looked up via @subjectLines@.
 -}
 buildEntity ::
     FilePath ->
-    Map Text Text ->
+    [LocLiteral] ->
     Map Subject Int ->
     Map Subject [(Predicate, Object)] ->
     Subject ->
     Either RulesLoadError EntityDecl
-buildEntity file prefixes subjectLines groups subj = do
+buildEntity file literalObjects subjectLines groups subj = do
     let ln = Map.findWithDefault topLevelLine subj subjectLines
     slug <- subjectSlug file ln subj
     let pairs = Map.findWithDefault [] subj groups
@@ -887,7 +899,7 @@ buildEntity file prefixes subjectLines groups subj = do
         traverse
             (resolveIdentifier file ln subjectLines groups slug)
             references
-    literals <- collectLiterals file prefixes ln slug pairs
+    literals <- collectLiterals file ln slug subj literalObjects
     pure
         EntityDecl
             { entityName = name
@@ -1173,29 +1185,49 @@ requireSingleLiteral ::
     Text ->
     Either RulesLoadError Text
 requireSingleLiteral file ln _predLabel pairs label localPart =
-    case mapMaybe pick pairs of
-        [lit] -> Right lit
-        [] ->
+    case filter (not . isPlain) (mapMaybe other pairs) of
+        object : _ ->
             Left $
                 ParserError
                     file
                     ln
                     ( label
-                        <> " is missing required 'cardano:"
+                        <> " has a 'cardano:"
                         <> localPart
-                        <> "' triple"
+                        <> "' that is not a plain string literal: "
+                        <> renderObject object
                     )
-        _ ->
-            Left $
-                ParserError
-                    file
-                    ln
-                    ( label
-                        <> " has multiple 'cardano:"
-                        <> localPart
-                        <> "' triples"
-                    )
+        [] -> case mapMaybe pick pairs of
+            [lit] -> Right lit
+            [] ->
+                Left $
+                    ParserError
+                        file
+                        ln
+                        ( label
+                            <> " is missing required 'cardano:"
+                            <> localPart
+                            <> "' triple"
+                        )
+            _ ->
+                Left $
+                    ParserError
+                        file
+                        ln
+                        ( label
+                            <> " has multiple 'cardano:"
+                            <> localPart
+                            <> "' triples"
+                        )
   where
+    -- every object of the field, whatever its form: a typed or a language
+    -- tagged literal must not be passed over as if it were not there
+    other (PredPrefixed "cardano" l, object)
+        | l == localPart = Just object
+    other _ = Nothing
+    isPlain = \case
+        ObjString _ -> True
+        _ -> False
     pick (PredPrefixed "cardano" l, ObjString s)
         | l == localPart = Just s
     pick _ = Nothing
@@ -1279,29 +1311,32 @@ renderObject = \case
 -- Literal properties
 ----------------------------------------------------------------------
 
-{- | Every literal property of an entity but its label, in source order:
-the predicate as an IRI, the lexical form, and the datatype or the
-language tag. Objects that are not literals are not properties kept
-here. A prefix the document does not declare is refused naming it.
+{- | A literal object in the document: the subject it describes, whether
+it is the @rdfs:label@ of that subject, and the literal with its predicate
+and datatype resolved, or the name of the prefix the document had not
+declared where the name is written.
+
+A prefixed name is resolved with the binding in force where it appears, so
+the literals are resolved while the document is read, before a later
+@\@prefix@ declaration can rebind a prefix.
 -}
-collectLiterals ::
-    FilePath ->
-    Map Text Text ->
-    Int ->
-    Text ->
-    [(Predicate, Object)] ->
-    Either RulesLoadError [EntityLiteral]
-collectLiterals file prefixes ln slug =
-    fmap concat . traverse step . filter (not . isLabel)
+data LocLiteral
+    = LocLiteral !Subject !Bool !(Either Text EntityLiteral)
+    deriving stock (Eq, Show)
+
+{- | The literal objects of a block of triples, resolved through the
+prefixes declared so far.
+-}
+literalsIn :: Map Text Text -> [LocTriple] -> [LocLiteral]
+literalsIn prefixes = mapMaybe $ \(LocTriple _ subject predicate object) ->
+    fmap
+        ( LocLiteral subject (isLabel predicate object)
+            . resolveLiteral predicate
+        )
+        (literalOf object)
   where
-    isLabel (PredPrefixed "rdfs" "label", ObjString _) = True
-    isLabel _ = False
-    step (predicate, object) = case literalOf object of
-        Nothing -> Right []
-        Just parts -> do
-            iri <- predicateIri predicate
-            (lexical, form) <- parts
-            pure [EntityLiteral iri lexical form]
+    isLabel (PredPrefixed "rdfs" "label") (ObjString _) = True
+    isLabel _ _ = False
     literalOf = \case
         ObjString s -> Just (Right (s, PlainString))
         ObjInteger n -> Just (Right (n, Datatyped (xsd "integer")))
@@ -1309,6 +1344,10 @@ collectLiterals file prefixes ln slug =
         ObjTyped s datatype ->
             Just (fmap (\iri -> (s, Datatyped iri)) (datatypeIri datatype))
         _ -> Nothing
+    resolveLiteral predicate parts = do
+        iri <- predicateIri predicate
+        (lexical, form) <- parts
+        pure (EntityLiteral iri lexical form)
     predicateIri = \case
         PredA -> Right (rdf "type")
         PredIri iri -> Right iri
@@ -1318,16 +1357,39 @@ collectLiterals file prefixes ln slug =
         DatatypePrefixed pfx local -> expand pfx local
     expand pfx local = case Map.lookup pfx prefixes of
         Just base -> Right (base <> local)
-        Nothing ->
-            Left $
-                ParserError
-                    file
-                    ln
-                    ( "entity :"
-                        <> slug
-                        <> " uses the prefix "
-                        <> pfx
-                        <> ": which the document does not declare"
-                    )
+        Nothing -> Left pfx
     xsd = ("http://www.w3.org/2001/XMLSchema#" <>)
     rdf = ("http://www.w3.org/1999/02/22-rdf-syntax-ns#" <>)
+
+{- | Every literal property of an entity but its label, in source order:
+the predicate as an IRI, the lexical form, and the datatype or the
+language tag. Objects that are not literals are not properties kept
+here. A prefix the document had not declared where it was used is refused
+naming it.
+-}
+collectLiterals ::
+    FilePath ->
+    Int ->
+    Text ->
+    Subject ->
+    [LocLiteral] ->
+    Either RulesLoadError [EntityLiteral]
+collectLiterals file ln slug subject literals =
+    traverse
+        (either undeclared Right)
+        [ literal
+        | LocLiteral s False literal <- literals
+        , s == subject
+        ]
+  where
+    undeclared pfx =
+        Left $
+            ParserError
+                file
+                ln
+                ( "entity :"
+                    <> slug
+                    <> " uses the prefix "
+                    <> pfx
+                    <> ": which the document does not declare"
+                )

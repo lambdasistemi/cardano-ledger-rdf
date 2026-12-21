@@ -114,6 +114,18 @@ and one payment key identifier of the given byte.
 -}
 entity :: Text -> [Text] -> Char -> Text
 entity slug properties byte =
+    entityNode
+        slug
+        properties
+        [ "  cardano:leafType \"PaymentKey\" ;"
+        , "  cardano:bytesHex \"" <> Text.replicate 56 (Text.singleton byte) <> "\" ."
+        ]
+
+{- | An entity with the given property lines and an identifier node that
+has the given lines after its type.
+-}
+entityNode :: Text -> [Text] -> [Text] -> Text
+entityNode slug properties nodeLines =
     Text.unlines $
         [ ":" <> slug <> " a cardano:Entity ;"
         , "  rdfs:label \"" <> slug <> "\" ;"
@@ -121,10 +133,9 @@ entity slug properties byte =
             <> properties
             <> [ "  cardano:hasIdentifier _:" <> slug <> " ."
                , "_:" <> slug <> " a cardano:Identifier ;"
-               , "  cardano:leafType \"PaymentKey\" ;"
-               , "  cardano:bytesHex \"" <> Text.replicate 56 (Text.singleton byte) <> "\" ."
-               , ""
                ]
+            <> nodeLines
+            <> [""]
 
 ----------------------------------------------------------------------
 -- Running the loader
@@ -240,26 +251,39 @@ transactionTurtle tx =
 -}
 payerPaidRule :: ByteString
 payerPaidRule =
+    ruleSelecting . Text.unlines $
+        [ "PREFIX cardano: <" <> cardanoIri <> ">"
+        , "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>"
+        , "SELECT $this ?output WHERE {"
+        , "  $this cardano:hasOutput ?output ."
+        , "  ?output cardano:atAddress ?address ."
+        , "  ?address cardano:bech32 ?text ."
+        , "  ?payer a cardano:Entity ; rdfs:label \"signer.payer\" ; cardano:bech32 ?text ."
+        , "}"
+        ]
+
+{- | A rule over the outputs of a transaction whose constraint is the given
+select query.
+-}
+ruleSelecting :: Text -> ByteString
+ruleSelecting select =
     TextEncoding.encodeUtf8 . Text.unlines $
         [ "@prefix sh: <http://www.w3.org/ns/shacl#> ."
         , "<https://example.test/payer-paid> a sh:NodeShape ;"
         , "  sh:targetSubjectsOf <" <> cardanoIri <> "hasOutput> ;"
         , "  sh:sparql [ sh:message \"an output pays the payer\" ; sh:select \"\"\""
-        , "    PREFIX cardano: <" <> cardanoIri <> ">"
-        , "    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>"
-        , "    SELECT $this ?output WHERE {"
-        , "      $this cardano:hasOutput ?output ."
-        , "      ?output cardano:atAddress ?address ."
-        , "      ?address cardano:bech32 ?text ."
-        , "      ?payer a cardano:Entity ; rdfs:label \"signer.payer\" ; cardano:bech32 ?text ."
-        , "    }"
+        , select
         , "  \"\"\" ] ."
         ]
 
 -- | How many times the rule fires over the transaction merged with the overlay.
 firings :: ByteString -> ConwayTx -> IO Int
-firings overlay tx =
-    case loadShapes defaultLimits [("payer-paid.shacl.ttl", payerPaidRule)] of
+firings = firingsOf payerPaidRule
+
+-- | How many times a rule fires over a transaction merged with an overlay.
+firingsOf :: ByteString -> ByteString -> ConwayTx -> IO Int
+firingsOf rule overlay tx =
+    case loadShapes defaultLimits [("payer-paid.shacl.ttl", rule)] of
         Left refusal -> fail (show refusal)
         Right rules -> case readTurtleGraph defaultLimits "merged.ttl" (transactionTurtle tx <> overlay) of
             Left refusal -> fail (show refusal)
@@ -378,6 +402,25 @@ spec = describe "overlay-literals" $ do
                             message `shouldSatisfy` Text.isInfixOf (missing <> ":")
                         _ -> expectationFailure "the document was accepted"
 
+        it "a prefix rebound later in the file resolves each name with the binding in force where it is written" $ do
+            let document =
+                    Text.concat
+                        [ prefixes
+                        , entity "alice" ["  ex:score \"1\"^^ex:unit ;", "  ex:score 5 ;"] 'a'
+                        , "@prefix ex: <https://example.org/second#> .\n\n"
+                        , entity "bob" ["  ex:score \"2\"^^ex:unit ;"] 'b'
+                        ]
+            (declared, written) <- declaredAndWritten "rules.ttl" document
+            -- the two bindings give two predicates and two datatypes
+            Set.fromList [p | ps <- Map.elems declared, (p, _) <- Set.toList ps]
+                `shouldBe` Set.fromList
+                    [ "https://example.org/vocab#score"
+                    , "https://example.org/second#score"
+                    ]
+            Set.fromList [literalDatatype l | ps <- Map.elems declared, (_, l) <- Set.toList ps]
+                `shouldSatisfy` ((> 2) . Set.size)
+            written `shouldBe` declared
+
     describe "rest-unchanged" $ do
         it "the literal is the only statement the payer's address adds to the overlay of the burn" $ do
             source <- TextEncoding.decodeUtf8 <$> BS.readFile fixture
@@ -424,6 +467,33 @@ spec = describe "overlay-literals" $ do
                 Right _ -> pure ()
                 Left refusal -> expectationFailure (show refusal)
 
+    describe "identifier-fields-are-not-bypassed" $ do
+        let plainType = "cardano:leafType \"PaymentKey\""
+            plainHex = "cardano:bytesHex \"" <> Text.replicate 56 "a" <> "\""
+            otherHex = Text.replicate 56 "b"
+            statements ls =
+                [ "  " <> l <> if i == length ls then " ." else " ;"
+                | (i, l) <- zip [1 :: Int ..] ls
+                ]
+            cases =
+                [ ("a typed bytesHex beside the plain one", [plainType, plainHex, "cardano:bytesHex \"" <> otherHex <> "\"^^xsd:string"], "bytesHex")
+                , ("a language tagged bytesHex beside the plain one", [plainType, plainHex, "cardano:bytesHex \"" <> otherHex <> "\"@en"], "bytesHex")
+                , ("a typed bytesHex with another datatype", [plainType, plainHex, "cardano:bytesHex \"" <> otherHex <> "\"^^ex:unit"], "bytesHex")
+                , ("a typed bytesHex alone", [plainType, "cardano:bytesHex \"" <> Text.replicate 56 "a" <> "\"^^xsd:string"], "bytesHex")
+                , ("a typed leafType beside the plain one", [plainType, "cardano:leafType \"PaymentScript\"^^xsd:string", plainHex], "leafType")
+                , ("a bare integer leafType beside the plain one", [plainType, "cardano:leafType 7", plainHex], "leafType")
+                ]
+        forM_ cases $ \(name, nodeLines, field) ->
+            it ("does not load " <> Text.unpack name) $
+                withSystemTempDirectory "overlay-literals" $ \dir -> do
+                    let path = dir </> "rules.ttl"
+                    BS.writeFile path . TextEncoding.encodeUtf8 $
+                        Text.concat [prefixes, entityNode "alice" [] (statements nodeLines)]
+                    loadRulesFile path >>= \case
+                        Left (ParserError _ _ message) ->
+                            message `shouldSatisfy` Text.isInfixOf ("cardano:" <> field)
+                        _ -> expectationFailure "the document was accepted"
+
     describe "docs" $ do
         it "the overlay page says a Turtle entity keeps its literal properties" $ do
             section <- turtleSection
@@ -436,6 +506,34 @@ spec = describe "overlay-literals" $ do
                     example `shouldSatisfy` Text.isInfixOf "cardano:bech32"
                     example `shouldSatisfy` Text.isInfixOf "a cardano:Entity"
                     keepsLiterals example
+                [] -> expectationFailure "the section shows no turtle example"
+
+        it "the pattern the page shows joins an output's address to the payer: a transaction that pays the payer matches, one that pays another address does not" $ do
+            section <- turtleSection
+            case ( [body | ("turtle", body) <- fencedBlocks section]
+                 , [body | ("sparql", body) <- fencedBlocks section]
+                 ) of
+                (example : _, query : _) -> do
+                    overlay <- overlayOfDocument "docs.ttl" example
+                    let rule = ruleSelecting query
+                    firingsOf rule overlay (payingTx payerAddress) >>= (`shouldBe` 1)
+                    firingsOf rule overlay (payingTx otherAddress) >>= (`shouldBe` 0)
+                _ -> expectationFailure "the section shows no turtle example and sparql pattern"
+
+        it "the check tells a pattern that binds the entity itself as the address: it matches a transaction that pays another address" $ do
+            section <- turtleSection
+            case [body | ("turtle", body) <- fencedBlocks section] of
+                example : _ -> do
+                    overlay <- overlayOfDocument "docs.ttl" example
+                    let careless =
+                            ruleSelecting . Text.unlines $
+                                [ "PREFIX cardano: <" <> cardanoIri <> ">"
+                                , "SELECT $this ?output WHERE {"
+                                , "  $this cardano:hasOutput ?output ."
+                                , "  ?address a cardano:Entity ; cardano:bech32 ?text ."
+                                , "}"
+                                ]
+                    firingsOf careless overlay (payingTx otherAddress) >>= (`shouldBe` 1)
                 [] -> expectationFailure "the section shows no turtle example"
 
 ----------------------------------------------------------------------
