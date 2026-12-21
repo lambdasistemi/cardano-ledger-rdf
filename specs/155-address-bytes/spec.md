@@ -35,6 +35,15 @@ ledger serialisation, and a rule compares the two by plain equality.
   plus a rule example comparing it with a datum field; the changelog says what
   was added.
 
+## Decisions
+
+- The value is the hex the emitter already computes for the name of the address node, written as one triple in the block that introduces the node. Every address node is written there, so the literal is the same for the same address wherever it appears.
+- The term is declared in the vocabulary with domain `cardano:Address` and range `xsd:string`, in the same commit as the emitter, because an emitted term must be declared.
+- The tests never type an expected hex: they decode the bech32 literal of each node and compare the ledger's serialisation of that address with the new literal.
+- Goldens gain only the new line, after the bech32 line of each address node.
+- The rule example joins a datum field's `cardano:bytesHex` with the address bytes of an output bound to the transaction by `cardano:hasOutput`, so an input spent at the same address does not count as a payment.
+- Resolved collateral inputs and reference inputs reach the same registry. No fixture holds one, so they are covered by the shared code path, not by a test.
+
 ## Out of scope
 
 Byron addresses (refused today); string functions in the rule subset; any
