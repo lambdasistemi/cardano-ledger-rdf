@@ -16,9 +16,9 @@ property path to walk the list behind @cardano:hasAssetValue@.
 The controls are a transaction whose outputs hold no such token and one
 whose token is of the same name under another policy. The specification
 also mutates the rule two ways and requires the examples to notice: a rule
-that does not ask which policy, and a rule that reads only the first entry
-of the output's list, which is the rule the list allows and which does not
-find a token that is not first. Provenance:
+that does not ask which policy, and a rule that reads the first entry
+of the output's list, a join of fixed length, which finds a token only when
+it is first. Provenance:
 @test\/fixtures\/rule-set-packages\/ASSETS-PROVENANCE.md@.
 -}
 module Cardano.Tx.RuleSetAssetsSpec (spec) where

@@ -72,11 +72,14 @@ asset class and its policy:
 ?policy cardano:bytesHex "11111111111111111111111111111111111111111111111111111111" .
 ```
 
-The rule subset has no property path, so before the edges a rule could walk the
-list only to its first entry (`?output cardano:hasAssetValue ?assets . ?assets
-rdf:first ?entry .`) and missed a token that is not first. The `attestation-among-assets`
-package under `test/fixtures/rule-set-packages/packages` holds such a rule, with
-examples of a registry creation that holds the token of the attestation policy
-among three other assets, and controls where it does not.
+Before the edges, a rule could reach an entry of the list at a known position by a
+join of fixed length: `?output cardano:hasAssetValue ?assets . ?assets rdf:first
+?entry .` for the first, with `?assets rdf:rest ?rest . ?rest rdf:first ?entry .`
+for the second, and so on. "Some entry, at any position" needs a property path
+(`rdf:rest*/rdf:first`), which the rule subset refuses. With one edge per entry,
+that membership is one triple pattern. The `attestation-among-assets` package under
+`test/fixtures/rule-set-packages/packages` holds such a rule, with examples of a
+registry creation that holds the token of the attestation policy among three other
+assets, and controls where it does not.
 
 A quantity is read the same way: `?entry cardano:quantity ?quantity .`
