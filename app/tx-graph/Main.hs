@@ -1,3 +1,4 @@
+{-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE TypeApplications #-}
 
 {- |
@@ -85,6 +86,12 @@ import Cardano.Crypto.Hash (hashFromBytes, hashToBytes)
 import Cardano.Ledger.Api.Scripts.Data (Data)
 import Cardano.Ledger.Binary (decCBOR, decodeFullDecoder, natVersion)
 import Control.Applicative ((<|>))
+import Control.Exception (
+    SomeException,
+    displayException,
+    evaluate,
+    try,
+ )
 import Control.Monad (forM, unless, when)
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Key qualified as Key
@@ -148,7 +155,16 @@ import System.Directory (
 import System.Environment (getArgs, getProgName)
 import System.Exit (ExitCode (..), exitSuccess, exitWith)
 import System.FilePath (takeFileName, (</>))
-import System.IO (hClose, hPutStrLn, openTempFile, stderr, stdin, stdout)
+import System.IO (
+    IOMode (ReadMode),
+    hClose,
+    hPutStrLn,
+    openTempFile,
+    stderr,
+    stdin,
+    stdout,
+    withBinaryFile,
+ )
 import System.IO.Error (catchIOError)
 
 import Cardano.Ledger.Api.Tx (bodyTxL)
@@ -171,6 +187,14 @@ import Data.Char (isHexDigit, toLower)
 import Network.HTTP.Client.TLS (newTlsManager)
 
 import Cardano.Tx.Decode (ConwayTx, decodeConwayTxInput)
+import Cardano.Tx.Definition (
+    Acceptance (..),
+    Question (..),
+    Step (..),
+    Unusable (..),
+    Verdict (..),
+    judge,
+ )
 import Cardano.Tx.Graph.Provider (
     CborProvider,
     ProviderConfig (..),
@@ -179,6 +203,7 @@ import Cardano.Tx.Graph.Provider (
     renderProviderError,
  )
 import Cardano.Tx.Graph.Resolve (Resolver (..), resolveChain)
+import Cardano.Tx.Package.Tree (PackageTree (..), readPackageTree)
 import Cardano.Tx.RuleSet (
     PackageIdentity,
     RuleSetPackage (..),
@@ -222,6 +247,7 @@ data Command
     | CmdBlueprint !BlueprintOptions
     | CmdShacl !ShaclOptions
     | CmdRules !RulesCommand
+    | CmdVerify !VerifyOptions
 
 data OverlayOptions = OverlayOptions
     { overlayIn :: !(Maybe FilePath)
@@ -259,6 +285,19 @@ data ShaclOptions = ShaclOptions
     { shaclSource :: !ShaclSource
     , shaclOut :: !(Maybe FilePath)
     , shaclSeverity :: !Shacl.Severity
+    }
+
+-- | The inputs of a @verify@ run.
+data VerifyOptions = VerifyOptions
+    { verifyDefinition :: !FilePath
+    , verifyDefinitionPin :: !PackageIdentity
+    , verifyContext :: !FilePath
+    , verifyContextPin :: !PackageIdentity
+    , verifyIntent :: !FilePath
+    , verifyApprovals :: ![FilePath]
+    , verifyWitness :: !FilePath
+    , verifyTx :: !FilePath
+    , verifyProducers :: ![FilePath]
     }
 
 data BlueprintRegistry = BlueprintRegistry
@@ -320,6 +359,23 @@ commandParser =
                         "Check and identify rule set packages."
                     )
                 )
+            <> command
+                "verify"
+                ( info
+                    (CmdVerify <$> verifyOptionsParser <**> helper)
+                    ( progDesc
+                        ( "Experimental. Judge a transaction before signing "
+                            <> "it: is it what its owners approved, and "
+                            <> "nothing else?"
+                        )
+                        <> footer
+                            ( "Exit status: 0 accept; 1 refuse; 2 no verdict: "
+                                <> "an input could not be used, or a usage "
+                                <> "error. Only 0 means the transaction may be "
+                                <> "signed."
+                            )
+                    )
+                )
         )
 
 commandInfo :: ParserInfo Command
@@ -331,8 +387,9 @@ commandInfo =
             <> progDesc
                 ( "Pure subcommands: overlay (YAML/Turtle to overlay TTL), "
                     <> "body (txid/CBOR to body TTL), blueprint (TTL to typed "
-                    <> "TTL), shacl (TTL to validation report), and rules "
-                    <> "(check and identify rule set packages)."
+                    <> "TTL), shacl (TTL to validation report), rules "
+                    <> "(check and identify rule set packages), and verify "
+                    <> "(judge a transaction against an approved intent)."
                 )
             <> failureCode 2
         )
@@ -530,6 +587,36 @@ rulesCommandParser =
                 )
         )
 
+verifyOptionsParser :: Parser VerifyOptions
+verifyOptionsParser =
+    VerifyOptions
+        <$> path "definition" "DIR" "Directory of the rules for this kind of transaction."
+        <*> pin "definition-identity" "The definition you trust; any other is not used."
+        <*> path "context" "DIR" "Directory of the facts the rules rely on."
+        <*> pin "context-identity" "The context you trust; any other is not used."
+        <*> path "intent" "FILE" "The approved intent, in canonical form."
+        <*> many
+            ( path
+                "approval"
+                "FILE"
+                "An owner's CIP-30 signature of the intent, as JSON; repeat for each owner."
+            )
+        <*> path "witness" "FILE" "The proposer's account of the transaction's parts, in Turtle."
+        <*> path "tx" "FILE" "The transaction: CBOR, hex, or a text envelope."
+        <*> many
+            ( path
+                "producer"
+                "FILE"
+                "A transaction that produced an input or a reference input; repeat for each."
+            )
+  where
+    path name meta text =
+        strOption (long name <> metavar meta <> help text)
+    pin name text =
+        option
+            (eitherReader (first Text.unpack . parsePackageIdentity . Text.pack))
+            (long name <> metavar "IDENTITY" <> help text)
+
 parseSeverity :: String -> Either String Shacl.Severity
 parseSeverity = \case
     "violation" -> Right Shacl.Violation
@@ -692,6 +779,7 @@ dispatchCommand = \case
     CmdBlueprint opts -> blueprintCommand opts
     CmdShacl opts -> shaclCommand opts
     CmdRules opts -> rulesCommand opts
+    CmdVerify opts -> verifyCommand opts
 
 {- | Dispatch on input presence. Overlay-only when @--rules@ is the
 sole input flag; joint emit when at least one CBOR source is
@@ -1414,6 +1502,77 @@ rulesCommand = \case
         let outcomes = checkPackageExamples package
         mapM_ TextIO.putStrLn (renderExamplesReport package outcomes)
         unless (examplesHold outcomes) $ exitWith (ExitFailure 1)
+
+----------------------------------------------------------------------
+-- cq-rdf verify
+----------------------------------------------------------------------
+
+{- | Prints the verdict on stdout and exits 0 or 1; whatever prevents a
+verdict goes to stderr and exits 2. An exception is no verdict either: the
+runtime would exit 1, which here means a refusal.
+-}
+verifyCommand :: VerifyOptions -> IO ()
+verifyCommand VerifyOptions{..} = do
+    outcome <- try $ do
+        question <-
+            Question
+                <$> tree verifyDefinition
+                <*> pure verifyDefinitionPin
+                <*> tree verifyContext
+                <*> pure verifyContextPin
+                <*> file verifyIntent
+                <*> traverse named verifyApprovals
+                <*> file verifyWitness
+                <*> file verifyTx
+                <*> traverse named verifyProducers
+        evaluate $ case judge question of
+            Left (Unusable why) -> Left why
+            Right verdict ->
+                let text = render verdict
+                 in Text.length text `seq` Right (accepted verdict, text)
+    case outcome of
+        Left (problem :: SomeException) ->
+            noVerdict (Text.pack (displayException problem))
+        Right (Left why) -> noVerdict why
+        Right (Right (accept, text)) -> do
+            BS.hPut stdout (TextEncoding.encodeUtf8 text)
+            unless accept $ exitWith (ExitFailure 1)
+  where
+    accepted = \case
+        Accepted _ -> True
+        Refused _ _ -> False
+    noVerdict why = do
+        BS.hPut stderr . TextEncoding.encodeUtf8 $ "no verdict: " <> why <> "\n"
+        exitWith (ExitFailure 2)
+    limit = Shacl.maxInputBytes Shacl.defaultLimits
+    named path = (path,) <$> file path
+    file path = do
+        bytes <- withBinaryFile path ReadMode (`BS.hGet` (limit + 1))
+        when (BS.length bytes > limit) . ioError . userError $
+            path <> ": over the input limit"
+        pure bytes
+    tree path =
+        readPackageTree limit path >>= \case
+            Right found -> pure (Map.toList (treeFiles found))
+            Left refusal ->
+                ioError . userError $ path <> ": " <> show refusal
+    render = \case
+        Accepted Acceptance{acceptedTransaction, acceptedApprovers} ->
+            Text.unlines $
+                [ "accept"
+                , "transaction " <> acceptedTransaction
+                , "definition " <> renderPackageIdentity verifyDefinitionPin
+                , "context " <> renderPackageIdentity verifyContextPin
+                ]
+                    <> map ("intent signed by " <>) acceptedApprovers
+        Refused step reasons ->
+            Text.unlines $
+                ("refuse: " <> stepName step) : map ("  " <>) reasons
+    stepName = \case
+        WitnessClosure -> "the witness says more than what each part is for"
+        IntentClosure -> "the intent is not a complete set of terms"
+        Approvals -> "the approvals do not hold"
+        Rules -> "the transaction does not follow the rules"
 
 parseFormat :: String -> Either EmitError EmitFormat
 parseFormat = \case

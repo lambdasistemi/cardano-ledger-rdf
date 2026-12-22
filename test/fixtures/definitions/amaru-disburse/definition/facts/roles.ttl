@@ -1,0 +1,18 @@
+# Roles the disburse package declares, and the effects each may claim.
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix wit: <https://example.test/witness#> .
+@prefix db:  <https://example.test/disburse#> .
+db:treasurySpend a wit:Role ; db:on cardano:hasInput .
+db:feeFunding a wit:Role ; db:on cardano:hasInput .
+db:scriptReference a wit:Role ; db:on cardano:hasReferenceInput .
+db:collateral a wit:Role ; db:on cardano:hasCollateralInput , cardano:hasCollateralReturn .
+db:treasuryRemainder a wit:Role ; db:on cardano:hasOutput .
+db:beneficiary a wit:Role ; db:on cardano:hasOutput .
+db:payerChange a wit:Role ; db:on cardano:hasOutput .
+db:validatorTrigger a wit:Role ; db:on cardano:hasWithdrawal .
+db:approver a wit:Role ; db:on cardano:hasRequiredSigner .
+db:fee a wit:Role ; db:on cardano:hasFee , cardano:totalCollateral .
+db:window a wit:Role ; db:on cardano:hasValidityInterval .
+db:note a wit:Role ; db:on cardano:hasAuxiliaryData .
+db:disburseAction a wit:Role ; db:on cardano:hasRedeemer .
+db:permissionsAction a wit:Role ; db:on cardano:hasRedeemer .

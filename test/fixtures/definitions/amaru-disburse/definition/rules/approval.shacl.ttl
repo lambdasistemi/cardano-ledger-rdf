@@ -1,0 +1,72 @@
+# Approval of the intent p by the owners the scopes datum names, added to the
+# disburse package by composition. The same policy the scope's transactions
+# need (ctx:approval) applies to its intents. apr:approvedBy facts come only
+# from the verifier: the closures keep them out of the witness and the intent.
+# K itself refuses a scope whose approval rule it does not know.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix ap: <https://example.test/approval-shapes#> .
+ap:intent a sh:NodeShape ;
+    sh:targetSubjectsOf <https://example.test/intent#anchor> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Approval of {$this}: owner in field {?fi} of the scopes datum did not approve, and the scope needs every owner." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX ctx: <https://example.test/context#>
+            PREFIX int: <https://example.test/intent#>
+            PREFIX apr: <https://example.test/approval#>
+            SELECT $this ?fi WHERE {
+                $this int:scope ?s . ?s ctx:approval ctx:allOwners .
+                ctx:scopes ctx:utxo ?su . ?sri cardano:txOutRef ?su ; cardano:resolvedTo ?so . ?so cardano:hasDatum ?sd . ?sd cardano:hasPlutusData ?sp .
+                ?sp cardano:hasField ?sf . ?sf cardano:fieldIndex ?fi ; cardano:fieldValue ?ms .
+                ?ms cardano:constrIndex 0 ; cardano:hasField ?kf . ?kf cardano:fieldValue ?kb . ?kb cardano:bytesHex ?h .
+                FILTER NOT EXISTS { $this apr:approvedBy ?h . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Approval of {$this}: the scopes datum names no owners." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX ctx: <https://example.test/context#>
+            PREFIX int: <https://example.test/intent#>
+            SELECT $this WHERE {
+                $this int:scope ?s .
+                FILTER NOT EXISTS {
+                    ctx:scopes ctx:utxo ?su . ?sri cardano:txOutRef ?su ; cardano:resolvedTo ?so .
+                    ?so cardano:hasDatum ?sd . ?sd cardano:hasPlutusData ?sp .
+                    ?sp cardano:hasField ?sf . ?sf cardano:fieldIndex ?fi ; cardano:fieldValue ?ms .
+                    ?ms cardano:constrIndex 0 ; cardano:hasField ?kf . ?kf cardano:fieldValue ?kb . ?kb cardano:bytesHex ?h .
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Approval of {$this}: the scope owner did not approve." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX ctx: <https://example.test/context#>
+            PREFIX int: <https://example.test/intent#>
+            PREFIX apr: <https://example.test/approval#>
+            SELECT $this WHERE {
+                $this int:scope ?s . ?s ctx:approval ctx:ownerPlusOne ; ctx:ownerField ?fi .
+                FILTER NOT EXISTS {
+                    ctx:scopes ctx:utxo ?su . ?sri cardano:txOutRef ?su ; cardano:resolvedTo ?so . ?so cardano:hasDatum ?sd . ?sd cardano:hasPlutusData ?sp .
+                    ?sp cardano:hasField ?sf . ?sf cardano:fieldIndex ?fi ; cardano:fieldValue ?ms .
+                    ?ms cardano:constrIndex 0 ; cardano:hasField ?kf . ?kf cardano:fieldValue ?kb . ?kb cardano:bytesHex ?h .
+                    $this apr:approvedBy ?h .
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Approval of {$this}: no owner of another scope approved." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX ctx: <https://example.test/context#>
+            PREFIX int: <https://example.test/intent#>
+            PREFIX apr: <https://example.test/approval#>
+            SELECT $this WHERE {
+                $this int:scope ?s . ?s ctx:approval ctx:ownerPlusOne ; ctx:ownerField ?fi .
+                FILTER NOT EXISTS {
+                    ctx:scopes ctx:utxo ?su . ?sri cardano:txOutRef ?su ; cardano:resolvedTo ?so . ?so cardano:hasDatum ?sd . ?sd cardano:hasPlutusData ?sp .
+                    ?sp cardano:hasField ?sf . ?sf cardano:fieldIndex ?fi2 ; cardano:fieldValue ?ms .
+                    FILTER (?fi2 != ?fi)
+                    ?ms cardano:constrIndex 0 ; cardano:hasField ?kf . ?kf cardano:fieldValue ?kb . ?kb cardano:bytesHex ?h .
+                    $this apr:approvedBy ?h .
+                }
+            }""" ] .
