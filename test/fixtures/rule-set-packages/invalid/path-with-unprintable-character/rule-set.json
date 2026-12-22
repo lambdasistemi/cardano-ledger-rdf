@@ -13,7 +13,7 @@
       "examples": {
         "violating": [
           {
-            "transaction": "examples/small\u0007payment.hex"
+            "transaction": "examples/small-payment\u0007.hex"
           }
         ],
         "satisfying": [

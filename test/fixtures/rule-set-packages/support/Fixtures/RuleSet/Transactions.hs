@@ -224,6 +224,7 @@ formatFiles =
         [ "unreferenced-identifier"
         , "typed-datums-without-blueprint"
         , "nesting-at-limit"
+        , "summed-outputs"
         ]
         <> concatMap joinsOverlay ["overlay-entity", "overlay-leaf-types"]
   where

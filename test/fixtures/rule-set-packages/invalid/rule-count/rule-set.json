@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "name": "minimal",
+  "name": "summed-outputs",
   "version": "1.0.0",
   "vocabulary": {
     "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",

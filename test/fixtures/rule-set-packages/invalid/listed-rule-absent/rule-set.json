@@ -11,8 +11,31 @@
     {
       "file": "rules/payment-minimum.shacl.ttl",
       "examples": {
-        "violating": [{ "transaction": "examples/small-payment.hex" }],
-        "satisfying": [{ "transaction": "examples/large-payment.hex" }]
+        "violating": [
+          {
+            "transaction": "examples/small-payment.hex"
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/large-payment.hex"
+          }
+        ]
+      }
+    },
+    {
+      "file": "rules/absent.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/small-payment.hex"
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/large-payment.hex"
+          }
+        ]
       }
     }
   ]

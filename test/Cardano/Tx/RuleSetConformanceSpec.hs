@@ -11,7 +11,7 @@ hold, and show on its own data that it reports the loss of each of these.
 module Cardano.Tx.RuleSetConformanceSpec (spec) where
 
 import Control.Exception (IOException, try)
-import Control.Monad (filterM, forM, forM_, unless, when)
+import Control.Monad (filterM, foldM, forM, forM_, unless, when)
 import Data.Aeson (Value (..), decodeStrict)
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString qualified as BS
@@ -23,6 +23,7 @@ import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Data.Text.Encoding qualified as Text
 import System.Directory (
     createDirectory,
     createDirectoryLink,
@@ -166,6 +167,40 @@ spec = describe "rule set conformance suite" $ do
         it "two values of a JSON file changed are two" $
             oneEdit "{\"a\":1,\n\"b\":2}" "{\"a\": 3, \"b\": 4}"
                 `shouldBe` False
+
+    describe "the named defect is the only one" $ do
+        it "has a change for every package refused for its rules or overlay" $ do
+            let judged =
+                    [ name
+                    | ConformanceCase
+                        { caseName = name
+                        , caseOutcome = RefusedAs reason (Just file)
+                        } <-
+                        cases
+                    , reason
+                        `elem` [ "invalid content"
+                               , "unsupported construct"
+                               , "limit exceeded"
+                               ]
+                    , ".ttl" `Text.isSuffixOf` Text.pack file
+                    ]
+            judged `shouldSatisfy` (not . null)
+            filter (`notElem` map mendCase mends) judged `shouldBe` []
+
+        -- a reader that supports, or overlooks, the one thing the case is
+        -- named for must find nothing else to refuse
+        forM_ mends $ \(Mend name file changes) ->
+            it (Text.unpack name) $ do
+                c <-
+                    maybe (fail ("no case " <> Text.unpack name)) pure $
+                        find ((== name) . caseName) cases
+                withSystemTempDirectory "mend" $ \tmp -> do
+                    let root = tmp </> "package"
+                    copyTree (casePath c) root
+                    text <- Text.decodeUtf8 <$> BS.readFile (root </> file)
+                    mended <- foldM (changeOnce name) text changes
+                    BS.writeFile (root </> file) (Text.encodeUtf8 mended)
+                    loadRuleSetPackage Nothing root >>= shouldLoad
 
     describe "the two orders the format states" $ do
         let named name =
@@ -547,3 +582,125 @@ writeEntries root entries = do
                 if directory
                     then createDirectoryLink target (root </> path)
                     else createFileLink target (root </> path)
+
+{- | What makes an invalid package load: the refused thing replaced by the
+supported one of the same shape, in one file, each old text occurring once.
+-}
+data Mend = Mend
+    { mendCase :: Text
+    , _mendFile :: FilePath
+    , _mendChanges :: [(Text, Text)]
+    }
+
+changeOnce :: Text -> Text -> (Text, Text) -> IO Text
+changeOnce name text (old, new) =
+    case Text.breakOnAll old text of
+        [_] -> pure (Text.replace old new text)
+        found ->
+            fail $
+                Text.unpack name
+                    <> ": "
+                    <> show old
+                    <> " occurs "
+                    <> show (length found)
+                    <> " times"
+
+mends :: [Mend]
+mends =
+    [ inRules "rule-and" "&&" "||"
+    , inRules
+        "rule-correlated-not-exists-subquery"
+        "?value WHERE { $this cardano:hasInput ?value . }"
+        "?input WHERE { $this cardano:hasInput ?input . }"
+    , inRules "rule-count" "COUNT(" "SUM("
+    , inRules "rule-filter-exists" "FILTER EXISTS" "FILTER NOT EXISTS"
+    , inRules "rule-function-call" "ABS(?lovelace)" "?lovelace"
+    , inRules
+        "rule-nested-past-depth"
+        "FILTER NOT EXISTS { ?value cardano:lovelace 0 . }"
+        "?value cardano:lovelace 0 ."
+    , inRules "rule-not-turtle" "\"\"\" ;\n    ]\n" "\"\"\" ;\n    ] .\n"
+    , inRules
+        "rule-optional"
+        "OPTIONAL { ?value cardano:atAddress ?address . }"
+        "?value cardano:atAddress ?address ."
+    , inRules
+        "rule-owl-imports"
+        "\n<https://example.test/rules/payment>\n    <http://www.w3.org/2002/07/owl#imports> <https://example.test/rules/other> .\n"
+        ""
+    , inRules "rule-property-path" "cardano:hasOutput+" "cardano:hasOutput"
+    , inRules
+        "rule-shape-without-target"
+        "    a sh:NodeShape ;\n"
+        ( "    a sh:NodeShape ;\n    sh:targetSubjectsOf <"
+            <> cardano
+            <> "hasOutput> ;\n"
+        )
+    , inRules
+        "rule-sh-property"
+        "sh:property [ sh:path pay:amount ; sh:minCount 1 ] ;"
+        ""
+    , inRules
+        "rule-sh-target-node"
+        "sh:targetNode pay:one ;"
+        "sh:targetClass pay:One ;"
+    , inRules
+        "rule-total-joined-with-pattern"
+        "SUM(?amount) AS ?lovelace"
+        "SUM(?amount) AS ?total"
+    , inRules
+        "rule-union"
+        "{ $this cardano:hasOutput ?value . } UNION { $this cardano:hasInput ?value . }"
+        "$this cardano:hasOutput ?value ."
+    , inOverlay
+        "overlay-blank-node-property-list"
+        ( "[ a cardano:Identifier ; cardano:leafType \"PaymentScript\" ; cardano:bytesHex \""
+            <> hex "07" 28
+            <> "\" ]"
+        )
+        "_:order_script_id"
+    , inOverlay
+        "overlay-entity-without-label"
+        "op:order-script a cardano:Entity ;\n"
+        "op:order-script a cardano:Entity ;\n    rdfs:label \"order script\" ;\n"
+    , inOverlay
+        "overlay-identifier-iri-not-canonical"
+        (hex "08" 28)
+        (hex "07" 28)
+    , inOverlay
+        "overlay-identifier-not-typed"
+        "_:order_script_id\n"
+        "_:order_script_id a cardano:Identifier ;\n"
+    , inOverlay "overlay-not-turtle" "07\"\n" "07\" .\n"
+    , inOverlay "overlay-owl-imports" "owl:imports" "rdfs:seeAlso"
+    , inOverlay
+        "overlay-referenced-bytes-wrong-form"
+        ("\"" <> hex "07" 27 <> "\"")
+        ("\"" <> hex "07" 28 <> "\"")
+    , inOverlay
+        "overlay-reference-not-a-node"
+        (" , \"" <> hex "07" 28 <> "\" .")
+        " ."
+    , inOverlay
+        "overlay-reference-to-nothing"
+        (" , <urn:cardano:id:PaymentScript:" <> hex "08" 28 <> "> .")
+        " ."
+    , inOverlay "overlay-unknown-leaf-type" "PaymentSecret" "TxId"
+    , inOverlay
+        "overlay-unreferenced-bytes-wrong-form"
+        (hex "AB" 28)
+        (hex "ab" 28)
+    , inManifest "manifest-not-json" [("  ],\n}", "  ]\n}")]
+    , inManifest "manifest-not-an-object" [("[\n{", "{"), ("}\n]", "}")]
+    , inManifest "absolute-path" [("\"/rules/", "\"rules/")]
+    , inManifest "path-with-parent-segment" [("rules/../rules/", "rules/")]
+    , inManifest "path-with-unprintable-character" [("\\u0007", "")]
+    ]
+  where
+    inRules name old new =
+        Mend name "rules/payment-minimum.shacl.ttl" [(old, new)]
+    inOverlay name old new = Mend name "overlay/operator.ttl" [(old, new)]
+    inManifest name = Mend name "rule-set.json"
+    hex byte count = Text.replicate count byte
+    cardano =
+        "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#"

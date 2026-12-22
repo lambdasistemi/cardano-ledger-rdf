@@ -13,6 +13,9 @@
       "examples": {
         "violating": [
           {
+            "transaction": "examples/small-payment.hex"
+          },
+          {
             "transaction": "examples"
           }
         ],

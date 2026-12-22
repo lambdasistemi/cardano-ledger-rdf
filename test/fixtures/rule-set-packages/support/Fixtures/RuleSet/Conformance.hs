@@ -414,7 +414,7 @@ builders =
         ( "file-over-16-mib"
         , \root -> do
             BS.writeFile
-                (root </> "rules/payment-minimum.shacl.ttl")
+                (root </> "unreferenced.bin")
                 (BS8.replicate (16 * 1024 * 1024 + 1) '#')
             pure root
         )

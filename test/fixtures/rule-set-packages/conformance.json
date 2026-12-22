@@ -86,6 +86,13 @@
       }
     },
     {
+      "name": "loads-summed-outputs",
+      "package": "packages/summed-outputs",
+      "loads": {
+        "identity": "sha256:75070f449e802e618cd8ddcdbd6224057dd67dd7add9950b76a0fc78a115a573"
+      }
+    },
+    {
       "name": "loads-nesting-at-limit",
       "package": "packages/nesting-at-limit",
       "loads": {
@@ -117,7 +124,7 @@
       "name": "loads-unreferenced-identifier",
       "package": "packages/unreferenced-identifier",
       "loads": {
-        "identity": "sha256:7eb20a3eb4b503f8a1b5e3357838df12fa6a6009a2d3c94932149f1fde514fe6"
+        "identity": "sha256:fe526db666f96d86e7474becbfedff69fc637f09baae6d590151a2f7391c43c7"
       }
     },
     {
@@ -501,7 +508,7 @@
       "package": "invalid/listed-rule-absent",
       "refused": {
         "reason": "missing file",
-        "file": "rules/payment-minimum.shacl.ttl"
+        "file": "rules/absent.shacl.ttl"
       }
     },
     {
@@ -635,8 +642,8 @@
     {
       "name": "file-over-16-mib",
       "reason": "limit exceeded",
-      "file": "rules/payment-minimum.shacl.ttl",
-      "build": "copy packages/minimal and replace rules/payment-minimum.shacl.ttl with 16777217 bytes of #"
+      "file": "unreferenced.bin",
+      "build": "copy packages/minimal and add a file called unreferenced.bin, which nothing in the package names, of 16777217 bytes of #"
     },
     {
       "name": "root-that-does-not-exist",

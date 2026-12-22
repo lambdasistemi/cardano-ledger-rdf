@@ -9,7 +9,7 @@
   "evidence": [],
   "rules": [
     {
-      "file": "../minimal/rules/payment-minimum.shacl.ttl",
+      "file": "rules/../rules/payment-minimum.shacl.ttl",
       "examples": {
         "violating": [
           {
