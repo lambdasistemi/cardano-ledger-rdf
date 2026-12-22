@@ -32,6 +32,11 @@ module Fixtures.RuleSet.Conformance (
     runCase,
     observe,
 
+    -- * The refusals no directory can hold
+    builders,
+    runBuilt,
+    unreadableCase,
+
     -- * Comparing
     caseFailures,
     uncoveredReasons,
@@ -64,13 +69,21 @@ import Data.Aeson.Types (
  )
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
+import Data.ByteString.Char8 qualified as BS8
 import Data.List (sort)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import GHC.Generics
-import System.Directory (doesPathExist, listDirectory)
+import System.Directory (
+    doesPathExist,
+    emptyPermissions,
+    listDirectory,
+    setPermissions,
+ )
 import System.FilePath (dropTrailingPathSeparator, (</>))
+import System.Process (callProcess)
+import System.Timeout (timeout)
 
 import Cardano.Tx.RuleSet (
     PackageIdentity,
@@ -83,7 +96,7 @@ import Cardano.Tx.RuleSet (
     renderPackageIdentity,
  )
 
-import Fixtures.RuleSet.Support (fixturesRoot)
+import Fixtures.RuleSet.Support (fixturesRoot, withPackageCopy)
 
 deriving stock instance Generic RefusalReason
 
@@ -372,3 +385,52 @@ instance (Constructor meta) => Constructors (C1 meta f) where
     constructors =
         [Text.pack (conName (undefined :: C1 meta f p))]
     constructorOf = Text.pack . conName
+
+-- * The refusals no directory can hold
+
+unreadableCase :: Text
+unreadableCase = "file-without-read-permission"
+
+{- | How each built case is made: the change to a temporary copy of the
+@minimal@ package, answering the root to load.
+-}
+builders :: [(Text, FilePath -> IO FilePath)]
+builders =
+    [
+        ( "named-pipe-in-the-package"
+        , \root -> do
+            callProcess "mkfifo" [root </> "pipe"]
+            pure root
+        )
+    ,
+        ( unreadableCase
+        , \root -> do
+            setPermissions
+                (root </> "rules/payment-minimum.shacl.ttl")
+                emptyPermissions
+            pure root
+        )
+    ,
+        ( "file-over-16-mib"
+        , \root -> do
+            BS.writeFile
+                (root </> "rules/payment-minimum.shacl.ttl")
+                (BS8.replicate (16 * 1024 * 1024 + 1) '#')
+            pure root
+        )
+    ,
+        ( "root-that-does-not-exist"
+        , \root -> pure (root </> "absent")
+        )
+    ]
+
+-- | Builds a case and loads it.
+runBuilt :: Text -> IO Observed
+runBuilt name =
+    case lookup name builders of
+        Nothing -> fail ("nothing builds the case " <> Text.unpack name)
+        Just build ->
+            withPackageCopy "minimal" $ \copy -> do
+                root <- build copy
+                timeout (60 * 1000000) (loadRuleSetPackage Nothing root)
+                    >>= maybe (fail "the load did not finish") (pure . observe)

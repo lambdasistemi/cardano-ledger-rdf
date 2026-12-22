@@ -42,8 +42,6 @@ import System.FilePath (
     (</>),
  )
 import System.IO.Temp (withSystemTempDirectory)
-import System.Process (callProcess)
-import System.Timeout (timeout)
 import Test.Hspec (
     Spec,
     beforeAll,
@@ -353,55 +351,6 @@ indexWith written =
 
 withCase :: String -> BS.ByteString
 withCase = indexWith . caseBytes
-
--- * The refusals no directory can hold
-
-unreadableCase :: Text
-unreadableCase = "file-without-read-permission"
-
-{- | How each built case is made: the change to a temporary copy of the
-@minimal@ package, answering the root to load.
--}
-builders :: [(Text, FilePath -> IO FilePath)]
-builders =
-    [
-        ( "named-pipe-in-the-package"
-        , \root -> do
-            callProcess "mkfifo" [root </> "pipe"]
-            pure root
-        )
-    ,
-        ( unreadableCase
-        , \root -> do
-            setPermissions
-                (root </> "rules/payment-minimum.shacl.ttl")
-                emptyPermissions
-            pure root
-        )
-    ,
-        ( "file-over-16-mib"
-        , \root -> do
-            BS.writeFile
-                (root </> "rules/payment-minimum.shacl.ttl")
-                (BS8.replicate (16 * 1024 * 1024 + 1) '#')
-            pure root
-        )
-    ,
-        ( "root-that-does-not-exist"
-        , \root -> pure (root </> "absent")
-        )
-    ]
-
--- | Builds a case and loads it.
-runBuilt :: Text -> IO Observed
-runBuilt name =
-    case lookup name builders of
-        Nothing -> fail ("nothing builds the case " <> Text.unpack name)
-        Just build ->
-            withPackageCopy "minimal" $ \copy -> do
-                root <- build copy
-                timeout (60 * 1000000) (loadRuleSetPackage Nothing root)
-                    >>= maybe (fail "the load did not finish") (pure . observe)
 
 -- | Whether a file with no permission can still be read here.
 filesIgnorePermissions :: IO Bool
