@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## [0.7.2.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.7.1.0...v0.7.2.0) (2026-12-22)
+
+### Packages
+
+* cardano-ledger-rdf 0.7.2.0
+* tx-rdf-core 0.6.2.0
+* tx-rdf-rules 0.5.1.0
+
+### Features
+
+* **tx-rdf-core:** a reference input carries its resolved output ([ca3fcab](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/ca3fcab241ae1f5416a28a1141404dd22e4c7710))
+* **tx-rdf-core:** a reference input carries its resolved output ([4d54c79](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/4d54c792bf29b4fdb6447e2c53e874f4d011320e))
+
+### Bug Fixes
+
+* **tx-rdf-core:** a reference input whose output is paid to a Byron address stays unresolved ([8f0b742](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/8f0b7425af8907d005c157daa5851ff40b1746b7))
+
 ## [0.7.1.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.7.0.0...v0.7.1.0) (2026-12-21)
 
 ### Packages
