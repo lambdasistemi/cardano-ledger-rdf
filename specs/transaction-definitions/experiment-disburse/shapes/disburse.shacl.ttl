@@ -198,6 +198,19 @@ db:roles a sh:NodeShape ;
                 FILTER (?l != ?want)
             }""" ] ;
     sh:sparql [
+        sh:message "beneficiary {$this}: the intent's payment to {?b} states no lovelace; refused." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            PREFIX wit: <https://example.test/witness#>
+            PREFIX db: <https://example.test/disburse#>
+            PREFIX int: <https://example.test/intent#>
+            SELECT $this ?b WHERE {
+                $this wit:role db:beneficiary ; wit:key ?k .
+                ?k cardano:atAddress ?a . ?a cardano:bech32 ?b .
+                ?p int:pays ?x . ?x int:address ?b .
+                FILTER NOT EXISTS { ?x int:lovelace ?want . }
+            }""" ] ;
+    sh:sparql [
         sh:message "payerChange {$this}: output {?k} does not pay a feeFunding credential, or carries assets." ;
         sh:select """
             PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
