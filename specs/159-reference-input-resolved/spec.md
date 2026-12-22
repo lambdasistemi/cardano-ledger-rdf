@@ -19,8 +19,7 @@ After this change, a reference input that resolves carries the same.
   resolvable from the supplied producing transactions, the reference input
   carries `cardano:resolvedTo` to an output block: address (with its
   decomposition, bech32 and `cardano:addressBytesHex`), lovelace, assets, and
-  datum (inline as a plutus tree, hash with its bytes where they are known),
-  and reference script where there is one.
+  datum (inline as a plutus tree, hash with its bytes where they are known).
 - **same-shape** — that output block has exactly the shape of a resolved spent
   input's block for the same output. It is written by the same code, not by a
   copy.
@@ -38,6 +37,13 @@ After this change, a reference input that resolves carries the same.
   blocks on reference inputs, and each change is named.
 - **docs** — the vocabulary docs say that a reference input carries its
   resolved output, with an example; the changelog says what was added.
+
+## Decisions
+
+- The block of a resolved reference input is written by the code that writes a resolved spent input's block, so the two cannot drift. That block has no reference script, and neither does this one: the requirement first asked for one, which contradicted same-shape, and was corrected.
+- A reference input whose output is paid to a Byron address stays unresolved, as before this change. The emitter cannot decompose a Byron address. Leaving the reference unresolved keeps emission and the rule set package path working, while a spent Byron output is refused as before.
+- The unresolved check compares each unresolved node's full triples with its emission on the base, and no edge from any other subject may gain `cardano:resolvedTo`.
+- The rule set package fixtures are constructed ledger-serialised transactions with stated provenance; the swap fixture is an on-chain transaction.
 
 ## Out of scope
 
