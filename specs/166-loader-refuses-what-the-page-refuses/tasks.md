@@ -2,9 +2,9 @@
 
 ## Slice file-names
 
-- [ ] names-are-utf-8-bytes
-- [ ] same-answer-in-every-locale
-- [ ] not-utf-8-is-refused-by-name
+- [x] names-are-utf-8-bytes
+- [x] same-answer-in-every-locale
+- [x] not-utf-8-is-refused-by-name
 
 ## Slice blueprint-schemas
 

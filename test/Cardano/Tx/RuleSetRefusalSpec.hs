@@ -11,7 +11,7 @@ unbroken copy is loaded first, so a refusal below is caused by the break.
 module Cardano.Tx.RuleSetRefusalSpec (spec) where
 
 import Control.Exception (IOException, try)
-import Control.Monad (forM_, (>=>))
+import Control.Monad (forM_, replicateM_, (>=>))
 import Data.Aeson (Value (..))
 import Data.Aeson qualified as Aeson
 import Data.ByteString qualified as BS
@@ -23,12 +23,15 @@ import System.Directory (
     createDirectoryIfMissing,
     createDirectoryLink,
     createFileLink,
+    doesDirectoryExist,
     emptyPermissions,
+    listDirectory,
     removeFile,
     setPermissions,
     withCurrentDirectory,
  )
 import System.FilePath ((</>))
+import System.IO (IOMode (AppendMode), withBinaryFile)
 import System.IO.Temp (withSystemTempDirectory)
 import System.Process (callProcess)
 import System.Timeout (timeout)
@@ -768,6 +771,33 @@ spec = describe "rule set package refusals" $ do
         denied "a rule file the user may not read" "rules/payment-minimum.shacl.ttl" (AtFile "rules/payment-minimum.shacl.ttl")
         denied "the manifest the user may not read" "rule-set.json" manifestFile
         denied "an example transaction the user may not read" "examples/payment-minimum/one-small.hex" (AtFile "examples/payment-minimum/one-small.hex")
+
+        it "keeps no descriptor of a file it then cannot read" $
+            withPackageCopy "minimal" $ \root -> do
+                counted <- doesDirectoryExist "/proc/self/fd"
+                if not counted
+                    then pendingWith "no /proc/self/fd to count descriptors in"
+                    else do
+                        let held = "rules/payment-minimum.shacl.ttl"
+                            descriptors =
+                                length <$> listDirectory "/proc/self/fd"
+                            refuse =
+                                loadRuleSetPackage Nothing root >>= \case
+                                    Left refusal -> do
+                                        refusalFile refusal `shouldBe` AtFile held
+                                        refusalReason refusal
+                                            `shouldSatisfy` isUnreadable
+                                    Right _ ->
+                                        expectationFailure "the package was loaded"
+                        -- a file this process holds open for writing
+                        -- opens, and then cannot be read
+                        withBinaryFile (root </> held) AppendMode $ \_ -> do
+                            before <- descriptors
+                            replicateM_ 50 refuse
+                            -- a finalizer may close one meanwhile, so
+                            -- only a count that grew says anything
+                            descriptors >>= (`shouldSatisfy` (< before + 10))
+                        loadRuleSetPackage Nothing root >>= shouldLoad
 
     describe "limit-exceeded" $ do
         refuses

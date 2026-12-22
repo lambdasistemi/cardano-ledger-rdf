@@ -680,6 +680,12 @@
   ],
   "built": [
     {
+      "name": "file-name-not-utf-8",
+      "reason": "unrepresentable path",
+      "file": "caf\\x{dce9}.txt",
+      "build": "copy packages/minimal and add an empty file whose name is the bytes of caf, then the byte E9, then .txt, which is not UTF-8; this index writes that byte of its name as `\\x{dce9}`"
+    },
+    {
       "name": "named-pipe-in-the-package",
       "reason": "special file",
       "file": "pipe",

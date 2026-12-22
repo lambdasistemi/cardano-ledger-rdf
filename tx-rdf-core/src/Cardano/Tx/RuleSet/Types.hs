@@ -310,7 +310,9 @@ renderPackageRefusal (PackageRefusal file reason) =
   where
     place = case file of
         AtRoot -> "package root"
-        AtFile path -> quoteText (Text.pack path)
+        -- from the path itself: 'Text' would turn a byte that is not
+        -- UTF-8, kept as a lone surrogate, into U+FFFD
+        AtFile path -> quoteString path
     why = case reason of
         MalformedManifest detail -> "malformed manifest: " <> detail
         UnknownFormatVersion value -> "unknown format version: " <> value
@@ -343,7 +345,11 @@ renderPackageRefusal (PackageRefusal file reason) =
 Spaces and printable non-ASCII letters stay as they are.
 -}
 quoteText :: Text -> Text
-quoteText text = "\"" <> Text.concatMap escape text <> "\""
+quoteText = quoteString . Text.unpack
+
+-- | 'quoteText', of a string that may hold a lone surrogate.
+quoteString :: String -> Text
+quoteString text = "\"" <> foldMap escape text <> "\""
   where
     escape c
         | c == '"' = "\\\""

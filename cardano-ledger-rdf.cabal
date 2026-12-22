@@ -281,6 +281,7 @@ test-suite unit-tests
     Cardano.Tx.RuleSetConformanceSpec
     Cardano.Tx.RuleSetDocsSpec
     Cardano.Tx.RuleSetExamplesSpec
+    Cardano.Tx.RuleSetFileNamesSpec
     Cardano.Tx.RuleSetFixturesSpec
     Cardano.Tx.RuleSetIdentitySpec
     Cardano.Tx.RuleSetRefundAddressSpec

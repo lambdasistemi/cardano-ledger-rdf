@@ -155,10 +155,6 @@ The categories are those of the reader's Unicode version, Unicode 16.0 or later.
 A character that version does not assign is `Cn`, so an older reader refuses it
 rather than guessing. What Unicode 16.0 accepts stays accepted.
 
-A known limit of the loader of this repository: under a locale that is not
-UTF-8 it refuses names outside ASCII, which the format allows. It is tracked in
-https://github.com/lambdasistemi/cardano-ledger-rdf/issues/165.
-
 ## Identity
 
 The identity is `sha256:` followed by the lowercase hex SHA-256 of a
@@ -250,7 +246,7 @@ suite](#the-conformance-suite) that end in that reason.
 | undecodable example transaction | an example or producer file is not a Conway transaction | that file | `example-not-a-transaction`, `producer-not-a-transaction` |
 | unreadable file | a file or directory cannot be read | that file | `file-without-read-permission` |
 | limit exceeded | a file is over the input size, or a rule file is nested too deeply | that file | `rule-nested-past-depth`, `file-over-16-mib` |
-| unrepresentable path | a name cannot be listed | that name | `file-name-with-tab` |
+| unrepresentable path | a name cannot be listed | that name | `file-name-with-tab`, `file-name-not-utf-8` |
 
 The loader of this repository prints a refusal on one line, file first
 (`renderPackageRefusal`). A name or a key is written between double quotes, with
@@ -727,6 +723,7 @@ https://github.com/lambdasistemi/cardano-ledger-rdf/tree/main/test/fixtures/rule
 A committed directory cannot hold these cases, so whoever runs the suite builds
 them:
 
+- `file-name-not-utf-8`: copy packages/minimal and add an empty file whose name is the bytes of caf, then the byte E9, then .txt, which is not UTF-8; this index writes that byte of its name as `\x{dce9}`
 - `named-pipe-in-the-package`: copy packages/minimal and make a named pipe called pipe at its root
 - `file-without-read-permission`: copy packages/minimal and remove every permission from rules/payment-minimum.shacl.ttl, then load it as a user that permissions apply to
 - `file-over-16-mib`: copy packages/minimal and add a file called unreferenced.bin, which nothing in the package names, of 16777217 bytes of #
