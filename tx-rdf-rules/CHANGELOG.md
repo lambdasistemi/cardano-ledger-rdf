@@ -21,6 +21,8 @@
 - Add `Cardano.Tx.Package.Tree`: read a directory into memory, refusing
   symbolic links, special files, unlistable names and over-long files. The
   library gains `unix`.
+- `readPackageTree` refuses a root that is a symbolic link also when its
+  path ends in `/` or `/.`. Such a root was followed before.
 
 ## 0.4.0.0
 
