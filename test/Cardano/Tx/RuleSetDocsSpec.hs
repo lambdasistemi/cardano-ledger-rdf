@@ -27,7 +27,16 @@ import Data.Char (
     isAlphaNum,
     toLower,
  )
-import Data.List (find, intercalate, isInfixOf, isPrefixOf, nub, sort)
+import Data.List (
+    find,
+    intercalate,
+    isInfixOf,
+    isPrefixOf,
+    isSuffixOf,
+    nub,
+    sort,
+    stripPrefix,
+ )
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -51,7 +60,7 @@ import Test.Hspec (
 import Text.Printf (printf)
 
 import Cardano.Tx.Graph.Emit.Vocab (supportedVocabularies)
-import Cardano.Tx.Package.Tree (PackageTree (..))
+import Cardano.Tx.Package.Tree (PackageTree (..), representable)
 import Cardano.Tx.RuleSet (
     EvidenceName (..),
     PackageRefusal (..),
@@ -237,29 +246,75 @@ sectionOf heading =
         . dropWhile (/= "## " <> heading)
         . lines
 
-{- | The rows of the first table of a section, without its heading and
-rule, each cell without its backticks.
+{- | The rows of the one table of a section, without its heading and rule,
+each cell without its backticks. A line of the table that is not a row of
+that many cells, and a second table, are failures: a row a reader sees
+and a test skips would be unchecked.
 -}
-tableOf :: String -> String -> [[String]]
-tableOf heading =
-    map (map (filter (/= '`')) . cells)
-        . drop 2
-        . takeWhile ("|" `isPrefixOf`)
-        . dropWhile (not . ("|" `isPrefixOf`))
-        . sectionOf heading
+tableOf :: Int -> String -> String -> Either String [[String]]
+tableOf width heading text =
+    case break startsTable (sectionOf heading text) of
+        (_, []) -> Left (heading <> ": no table")
+        (_, table) ->
+            let (block, after) = break (all (== ' ')) table
+             in if any startsTable after
+                    then Left (heading <> ": a second table")
+                    else traverse row (drop 2 block)
+  where
+    startsTable = ("|" `isPrefixOf`) . dropWhile (== ' ')
+    row line = case stripPrefix "|" line of
+        Just rest
+            | "|" `isSuffixOf` rest
+            , found <- cells (init rest)
+            , length found == width ->
+                Right (map (filter (/= '`')) found)
+        _ -> Left (heading <> ": a row that cannot be read: " <> line)
+
+-- | 'tableOf', failing the example that asks.
+readTable :: Int -> String -> String -> IO [[String]]
+readTable width heading = either fail pure . tableOf width heading
 
 -- | The page with its line breaks and runs of spaces as single spaces.
 flowing :: String -> String
 flowing = unwords . words
 
--- | The refusal table: the reason of each row and the cases it names.
-refusalRows :: String -> [(Text, [Text])]
-refusalRows text =
-    [ (Text.pack reason, caseNames named)
-    | [reason, _, _, named] <- tableOf "Refusals" text
-    ]
+-- | A row of the refusal table.
+data RefusalRow = RefusalRow
+    { rowReason :: Text
+    , rowFile :: String
+    , rowCases :: [Text]
+    }
+
+refusalRows :: String -> IO [RefusalRow]
+refusalRows text = readTable 4 "Refusals" text >>= mapM row
   where
-    caseNames = map Text.strip . Text.splitOn "," . Text.pack
+    row = \case
+        [reason, _, file, named] ->
+            pure $
+                RefusalRow
+                    (Text.pack reason)
+                    file
+                    (map Text.strip (Text.splitOn "," (Text.pack named)))
+        other -> fail ("a refusal row of " <> show (length other) <> " cells")
+
+{- | Whether the files the cases of a row are refused at are what the file
+column of the row says.
+-}
+filesAgree :: String -> [Maybe FilePath] -> Bool
+filesAgree column files = case column of
+    "rule-set.json" -> all (== Just "rule-set.json") files
+    "the root" -> all null files
+    "the rule file" -> all (named (".shacl.ttl" `isSuffixOf`)) files
+    "that file" -> other
+    "that entry" -> other
+    "that name" -> other
+    "the missing path, or the root" -> pathOrRoot
+    "the link, or the root" -> pathOrRoot
+    _ -> False
+  where
+    named = any
+    other = all (named (/= "rule-set.json")) files
+    pathOrRoot = any null files && not (all null files)
 
 -- | Runs the case of a name, committed or built.
 runNamed :: ConformanceIndex -> Text -> IO Observed
@@ -274,32 +329,46 @@ normativeSpec :: Spec
 normativeSpec = do
     text <- runIO (readOrEmpty page)
     index <- runIO (readIndex >>= either (fail . Text.unpack) pure)
-    let rows = refusalRows text
 
     describe "page-is-normative" $ do
         it "has one refusal row for each reason of the type, and no other" $ do
+            rows <- refusalRows text
             observed <-
-                forM rows $ \(reason, named) -> do
-                    found <- forM named (runNamed index)
-                    let reasons = [r | Refused r _ <- found]
-                    length reasons `shouldBe` length named
-                    map reasonName reasons
-                        `shouldBe` map (const reason) named
-                    pure (nub (map constructorName reasons))
+                forM rows $ \row -> do
+                    found <- forM (rowCases row) (runNamed index)
+                    let refusals = [(r, file) | Refused r file <- found]
+                    length refusals `shouldBe` length (rowCases row)
+                    map (reasonName . fst) refusals
+                        `shouldBe` map (const (rowReason row)) (rowCases row)
+                    (rowReason row, rowFile row, map snd refusals)
+                        `shouldSatisfy` \(_, column, files) ->
+                            filesAgree column files
+                    pure (nub (map (constructorName . fst) refusals))
             sort (concat observed) `shouldBe` sort reasonConstructors
+            sort (concatMap rowCases rows)
+                `shouldBe` sort
+                    ( [ caseName c
+                      | c@ConformanceCase{caseOutcome = RefusedAs _ _} <-
+                            indexCases index
+                      ]
+                        <> map builtName (indexBuilt index)
+                    )
             length rows `shouldBe` length reasonConstructors
 
         it "names every built case and says how to build it" $ do
             indexBuilt index `shouldSatisfy` (not . null)
-            forM_ (indexBuilt index) $ \built -> do
-                flowing text
-                    `shouldContain` ("`" <> Text.unpack (builtName built) <> "`")
-                flowing text
-                    `shouldContain` flowing (Text.unpack (builtBuild built))
+            forM_ (indexBuilt index) $ \built ->
+                sectionOf "The conformance suite" text
+                    `shouldContain` [ "- `"
+                                        <> Text.unpack (builtName built)
+                                        <> "`: "
+                                        <> Text.unpack (builtBuild built)
+                                    ]
 
     describe "page-agrees-with-the-loader" $ do
-        it "states the limits the loader has" $
-            [(name, value) | [name, value] <- tableOf "Limits" text]
+        it "states the limits the loader has" $ do
+            limits <- readTable 2 "Limits" text
+            [(name, value) | [name, value] <- limits]
                 `shouldBe` [ (Text.unpack (boundName bound), show value)
                            | (bound, value) <-
                                 [ (InputBytes, maxInputBytes defaultLimits)
@@ -319,7 +388,7 @@ normativeSpec = do
                 text `shouldContain` Text.unpack version
 
         it "lists evidence names the loader accepts, one for each profile" $ do
-            let names = [name | name : _ <- tableOf "Evidence" text]
+            names <- map (concat . take 1) <$> readTable 2 "Evidence" text
             loaded <-
                 forM names $ \name ->
                     withPackageCopy "overlay-entity" $ \root -> do
@@ -346,49 +415,63 @@ normativeSpec = do
                     | ["cardano:leafType", leaf, _] <-
                         map words (lines overlay)
                     ]
-                listed = [leaf | leaf : _ <- tableOf "Leaf types" text]
+            listed <-
+                map (concat . take 1) <$> readTable 2 "Leaf types" text
             length written `shouldBe` 18
             sort listed `shouldBe` sort written
 
     describe "names-another-reader-can-check" $ do
-        let refused =
-                [code | code : _ <- tableOf "Names" text]
+        let categories = map (concat . take 1) <$> readTable 2 "Names" text
+            listed refused c =
+                categoryCode (generalCategory c) `elem` refused
 
         it "lists the categories the loader refuses in a manifest path" $ do
+            refused <- categories
+            refused `shouldSatisfy` (not . null)
+            let expected c
+                    | generalCategory c == Surrogate = "malformed manifest"
+                    | listed refused c || c == '\\' =
+                        "path escaping the package"
+                    | otherwise = "missing file"
+                disagreeing =
+                    [ (fromEnum c, categoryCode (generalCategory c), found)
+                    | c <- [minBound .. maxBound]
+                    , let found = reasonForPath c
+                    , found /= Just (expected c)
+                    ]
+            take 5 disagreeing `shouldBe` []
+
+        it "lists the categories the loader refuses in a file name" $ do
+            refused <- categories
             refused `shouldSatisfy` (not . null)
             let disagreeing =
                     [ (fromEnum c, categoryCode (generalCategory c))
                     | c <- [minBound .. maxBound]
-                    , c /= '\\'
-                    , acceptedInPath c
-                        == (categoryCode (generalCategory c) `elem` refused)
+                    , representable [c] == listed refused c
                     ]
             take 5 disagreeing `shouldBe` []
-            acceptedInPath '\\' `shouldBe` False
 
-        it "lists the categories the loader refuses in a file name" $ do
+        it "reads real files the way it reads their names" $ do
+            refused <- categories
             let representative code =
                     find
                         ((== code) . categoryCode . generalCategory)
                         ['\x1' .. maxBound]
-            refused `shouldSatisfy` (not . null)
+                loadWith name =
+                    withPackageCopy "minimal" $ \root -> do
+                        writeFile (root </> name) ""
+                        observe <$> loadRuleSetPackage Nothing root
             forM_ (filter (/= "Cs") refused) $ \code -> do
                 c <-
                     maybe (fail ("no character of " <> code)) pure $
                         representative code
-                withPackageCopy "minimal" $ \root -> do
-                    writeFile (root </> ['x', c]) ""
-                    loadRuleSetPackage Nothing root >>= \case
-                        Left (PackageRefusal _ UnrepresentablePath) -> pure ()
-                        other ->
-                            expectationFailure
-                                ( code
-                                    <> ": "
-                                    <> either
-                                        (Text.unpack . renderPackageRefusal)
-                                        (const "loaded")
-                                        other
-                                )
+                loadWith ['x', c] >>= \case
+                    Refused UnrepresentablePath _ -> pure ()
+                    other -> expectationFailure (code <> ": " <> show other)
+            forM_ ["\233", "\955 \120120", "back\\slash"] $ \name ->
+                loadWith name >>= \case
+                    Loaded _ -> pure ()
+                    other -> expectationFailure (name <> ": " <> show other)
 
         -- a compiler with another Unicode version is a reason to read the
         -- page again: a character may have changed category
@@ -408,15 +491,15 @@ normativeSpec = do
             text
                 `shouldContain` "https://github.com/lambdasistemi/cardano-ledger-rdf/issues/165"
 
-{- | Whether the loader takes a manifest path holding a character, asked
-of a package made of that manifest alone: an accepted path is then a
-missing file.
+{- | The reason the loader gives for a manifest path holding a character,
+asked of a package made of that manifest alone: an accepted path is then
+a missing file.
 -}
-acceptedInPath :: Char -> Bool
-acceptedInPath c =
+reasonForPath :: Char -> Maybe Text
+reasonForPath c =
     case compileRuleSetPackage Nothing tree of
-        Left (PackageRefusal _ MissingFile) -> True
-        _ -> False
+        Left (PackageRefusal _ reason) -> Just (reasonName reason)
+        Right _ -> Nothing
   where
     tree =
         PackageTree
