@@ -85,6 +85,11 @@ verify "R2  one redeemer releases more USDM"           refuse "$tmp/gr2.ttl" $C 
 verify "R3  one redeemer releases other lovelace"      refuse "$tmp/gr3.ttl" $C $P $W
 verify "R4  one redeemer is Reorganize, not Disburse"  refuse "$tmp/gr4.ttl" $C $P $W
 verify "R5  withdrawal redeemer claimed as disburse"   refuse $G $C $P "$tmp/wr5.ttl"
+# treasury ADA riding along with a USDM payment
+sed 's/cardano:lovelace 138045595 /cardano:lovelace 38045595 /; s/cardano:lovelace 1189560 /cardano:lovelace 101189560 /; s/cardano:integerValue 1189560 /cardano:integerValue 101189560 /' $G > "$tmp/gl1.ttl"
+sed 's/int:quantity 18750000000 ;/int:quantity 18750000000 ] ./; /int:lovelace 1189560/d' $P > "$tmp/pl2.ttl"
+verify "L1  100 ADA more to the payee, redeemers agree"   refuse "$tmp/gl1.ttl" $C $P $W
+verify "L2  the payment states no lovelace"               refuse $G $C "$tmp/pl2.ttl" $W
 # approval policy from the scopes datum (gap B)
 grep -v "cardano:hasReferenceInput _:${T}_refInput1 ;" $G > "$tmp/gq1.ttl"
 grep -v '"11ace24a7b0caad4a68a38ef2fff18185dc9ea604e84425dab487cae94e4cf54#0" ; wit:role' $W > "$tmp/wq1.ttl"

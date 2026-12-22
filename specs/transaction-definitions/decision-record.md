@@ -26,9 +26,10 @@ holds and every effect of T is claimed exactly once by W.
 | 6 | The role triples are a **witness W supplied by the proposer**. K only checks W; it never derives roles, so the rule engine stays validation-only. |
 | 7 | The **effect list** has a base fixed by the vocabulary. Packages may **add** effects, never remove them. |
 | 8 | A kind **takes parameters** (beneficiaries, amounts, destination scope): the verdict is "T is a correct K(p) under C", e.g. "a correct disburse of Y to X". Per-transaction values are parameters; stable facts (owners, scripts, treasury addresses) are context. |
-| 9 | **The signer's own parameters come first.** The base verdict is "T realises the intent p that I hold"; a signer builds from p and checks T against p. Parameters supplied by someone else are not settled: see the multisig blocker. |
+| 9 | **The signer's own parameters come first.** The base verdict is "T realises the intent p that I hold"; a signer builds from p and checks T against p. Parameters supplied by someone else are governed by decision 10. |
 | 10 | **The builder is untrusted.** In multisig, the parameters p carry their own approvals (signatures by the owners named in C) before T exists; anyone may build T; every signer checks T against the approved p. The signed intent is a first-class artifact of the format. |
 | 11 | **An approved intent names one anchor input** that every realisation must spend, so the ledger allows at most one. The anchor is chosen by kind: a treasury input for disburse and reorganize, the wallet input for withdraw, the order being cancelled for swap-cancel and swap-rerate. A lost anchor needs fresh approval. |
+| 12 | **An owner approves an intent with a CIP-8 signed message** over the intent's hash, made with the owner key named in the scopes datum. Approval is off chain. A verification step outside the rule engine checks the signatures and supplies "owner N approved p" as a fact; the proposer can never supply that fact. |
 
 ## Consequences that are now load-bearing
 
@@ -77,7 +78,8 @@ spot and must be written down as one.
 | Open item | Constraint whatever the answer |
 |---|---|
 | Where W travels (metadata or sidecar file) | W is one graph format regardless of how it travels; the check never looks at how it arrived. W is bound to T by content (effect IRIs derived from T's transaction id), so a W for another transaction is refused by coverage. |
-| How C is pinned | The verdict names the identity of C: (K identity, C identity, T, W) → accept or refuse. |
+| Which wallets and hardware devices can make the CIP-8 signature with an owner key | To check before the format is fixed. |
+| How C is pinned | For an approved intent, by p itself (experiment 4). The verdict names the identity of C: (K identity, C identity, T, W) → accept or refuse. |
 | How K′ names K (format v2) | K′'s manifest names K's identity, and K′'s identity covers it. |
 | Diamonds (two extensions of one K composed) | To decide: forbid and require a new package, or define a merge. |
 | Spec 113 (value conservation) | Rename if it is an intent property (balance change of the treasury); drop if it duplicates the ledger. |
@@ -260,16 +262,18 @@ inspection, with the verdict distinguishing "member of K(p)" from "agrees
 with an approved intent". Package format v1 supports neither parameter
 schemas nor parameterised examples.
 
-## Blocker: parameters in multisig (2026-12-21)
+## Parameters in multisig (2026-12-21, settled by decisions 10 and 12)
+
+The travelling intent was chosen: owners sign p, and every signer checks T
+against the approved p. The analysis that led there:
 
 Decision 9 settles the case where the signer holds p. On a treasury, most
 signers did not build the transaction: a disburse needs the scope owner and
 co-signers, a contingency disburse all four owners. For every signer but
-the builder, T arrives from someone else. How the co-signers' parameters
-relate to the builder's p is unresolved, and the proposer-supplied form of
-the verdict waits on it.
+the builder, T arrives from someone else, so the co-signers' parameters
+must be related to the builder's p.
 
-Shapes to examine:
+Shapes examined:
 
 | Shape | Each co-signer checks T against | Composition |
 |---|---|---|
@@ -439,11 +443,11 @@ and exits 1.
 
 ### Still open after this
 
-- Intent approvals by several owners (decision 10): signature format of
-  an approved intent.
+- Intent approvals by several owners (decision 10): the signature is a
+  CIP-8 message (decision 12), exercised in experiment 4.
 - Per-asset totals across several beneficiaries (this transaction has one;
   the redeemer check compares one intent payment).
-- The contingency policy (all four owners) and the other kinds of wave 1.
+- The other kinds of wave 1. (The contingency policy is experiment 3.)
 
 ## Experiment 3: the contingency disburse under the same package (2026-12-21)
 
@@ -492,3 +496,76 @@ Control: a wrong expectation for case A exits 1.
 28. **The witness for a second instance was mechanical.** The 21 claims
     were written by a script from the graph. The role vocabulary of
     experiment 2 needed no change.
+
+## A false accept in experiment 2, closed (2026-12-22)
+
+The USDM intent stated no lovelace, and K compared lovelace only when the
+intent did. A builder could move 100 ADA from the treasury remainder to the
+beneficiary, adjust the redeemers to agree, and be accepted: conservation
+held and the redeemers matched the outputs. K now refuses a payment that
+states no lovelace, and experiment 2 has two more cases (30 in all):
+
+| Case | Before | Now | Refused by |
+|---|---|---|---|
+| L1: 100 ADA more to the payee, redeemers agree | accept | refuse | beneficiary: lovelace |
+| L2: the payment states no lovelace | accept | refuse | beneficiary: no lovelace stated |
+
+29. **A term the intent omits must refuse, not pass.** A comparison against
+    an absent parameter is vacuous. The intent closure of experiment 4
+    requires every term, so the same gap cannot reopen elsewhere in p.
+
+## Experiment 4: intents approved by their owners (2026-12-22)
+
+Implements decisions 10 and 12. Runner: `experiment-approved-intent/run.sh`,
+on the transactions of experiments 2 and 3. The owners' key hashes are
+replaced by throwaway test keys in the graph, the witness and the scopes
+datum; no real owner signed anything.
+
+- **Bytes.** An approved intent is a file of N-Triples without blank nodes,
+  lines sorted, no duplicates. Payments have names. It states the network
+  and the identities of K and C (the rule-set package identity).
+- **Signature.** Owners sign the text
+  `cardano-transaction-intent-approval:v1:sha256:<hash of the bytes>` as a
+  CIP-8 message, in the form CIP-30 `signData` returns.
+- **Verification.** Witness closure; intent closure; signatures, outside the
+  rule engine, giving `apr:approvedBy` facts; then the rules. Approval rules
+  are added to K by composition and apply the scope's own policy to p.
+
+| Case | Expected | Result | Refused by |
+|---|---|---|---|
+| A: contingency intent, all four owners | accept | accept | |
+| S1, S2, S3: none; three of four; one owner twice | refuse | refuse | rules: every owner |
+| S4: a stranger in place of an owner | refuse | refuse | rules: every owner |
+| S5: the stranger puts the owner's address in the header | refuse | refuse | signatures: address and key |
+| S6: altered signature | refuse | refuse | signatures |
+| S7: approvals of another intent | refuse | refuse | signatures: other intent |
+| S8: approved for 200,000 ADA, T pays 205,000 | refuse | refuse | rules: beneficiary |
+| F1: forged approval in the witness | refuse | refuse | witness closure |
+| F2: forged approval in the intent | refuse | refuse | intent closure |
+| F2c: F2 without the intent closure (control) | accept | accept | |
+| I1: intent bytes not canonical | refuse | refuse | signatures: form |
+| I2: intent without expiry | refuse | refuse | intent closure |
+| I3, I4: C or K changed after approval | refuse | refuse | signatures: identity |
+| B: USDM intent, scope owner and one more | accept | accept | |
+| B1, B2: only the scope owner; two others | refuse | refuse | rules: owner plus one |
+
+Controls: a wrong expectation exits 1. A verifier that cannot start gives
+ERROR in every case that reaches it, and exits 1.
+
+### Findings
+
+30. **p needs a closure as much as W does.** F2c shows it: without one, an
+    intent that states its own approval is accepted with three owners.
+31. **Pinning K and C in p works, and is strict.** Any edit to either, even a
+    comment, invalidates the approval. It settles how C is pinned for an
+    approved intent; which edits should survive is open.
+32. **Refusal needs its own exit code.** Python exits 1 when a script cannot
+    start, which the runner first counted as a refusal. The signature step
+    now refuses with 3.
+
+### Still open after this
+
+- Whether the owners' wallets and hardware devices can make this signature
+  with an owner key, and what they show the signer: a hash is not readable.
+- Revoking an approval before its expiry, other than by spending the anchor.
+- Several beneficiaries, and the other kinds of wave 1.

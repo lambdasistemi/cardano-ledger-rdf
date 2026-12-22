@@ -1,6 +1,7 @@
 # The signer's parameters p, from the transaction's intent.json: disburse
 # 18,750 USDM from network_compliance to the Crypto Accounting Group address,
-# anchored on one treasury input, valid until slot 196296876.
+# anchored on one treasury input, valid until slot 196296876. The payment
+# states the lovelace that travels with the USDM: treasury money too.
 @prefix ctx: <https://example.test/context#> .
 @prefix int: <https://example.test/intent#> .
 int:p a int:Disburse ;
@@ -14,4 +15,5 @@ int:p a int:Disburse ;
                int:asset <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> ;
                int:policy "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad" ;
                int:assetName "0014df105553444d" ;
-               int:quantity 18750000000 ] .
+               int:quantity 18750000000 ;
+               int:lovelace 1189560 ] .

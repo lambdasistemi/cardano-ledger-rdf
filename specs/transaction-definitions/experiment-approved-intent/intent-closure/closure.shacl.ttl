@@ -1,0 +1,72 @@
+# Intent closure, run on the approved intent ALONE before it is joined with
+# anything: an intent states only its own terms, all of them, once each. It
+# cannot carry approvals, claims or context. The verifier adds the triple
+# <urn:closure> <urn:closure#check> <urn:closure>, as the target.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix cl: <urn:closure#> .
+cl:intent a sh:NodeShape ;
+    sh:targetSubjectsOf cl:check ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Intent triple {?s} {?p} is not a term of an intent." ;
+        sh:select """
+            PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+            PREFIX int: <https://example.test/intent#>
+            SELECT $this ?s ?p WHERE {
+                ?s ?p ?o .
+                FILTER (?p != <urn:closure#check>) FILTER (?p != rdf:type)
+                FILTER (?p != int:network) FILTER (?p != int:rules) FILTER (?p != int:context)
+                FILTER (?p != int:scope) FILTER (?p != int:anchor) FILTER (?p != int:validUntil)
+                FILTER (?p != int:event) FILTER (?p != int:label) FILTER (?p != int:destinationLabel)
+                FILTER (?p != int:pays) FILTER (?p != int:address) FILTER (?p != int:lovelace)
+                FILTER (?p != int:asset) FILTER (?p != int:policy) FILTER (?p != int:assetName)
+                FILTER (?p != int:quantity)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Intent types {?s} as {?o}." ;
+        sh:select """
+            PREFIX int: <https://example.test/intent#>
+            SELECT $this ?s ?o WHERE { ?s a ?o . FILTER (?o != int:Disburse) }""" ] ;
+    sh:sparql [
+        sh:message "Intent describes {?s}, which is neither the intent nor one of its payments." ;
+        sh:select """
+            PREFIX int: <https://example.test/intent#>
+            SELECT DISTINCT $this ?s WHERE {
+                ?s ?p ?o . FILTER (?p != <urn:closure#check>)
+                FILTER NOT EXISTS { ?s a int:Disburse . }
+                FILTER NOT EXISTS { ?i a int:Disburse ; int:pays ?s . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Intent states {?p} of {?s} twice." ;
+        sh:select """
+            PREFIX int: <https://example.test/intent#>
+            SELECT DISTINCT $this ?s ?p WHERE {
+                ?s ?p ?a . ?s ?p ?b . FILTER (?a != ?b) FILTER (?p != int:pays)
+            }""" ] ;
+    sh:sparql [
+        sh:message "Intent {?s} lacks one of its required terms." ;
+        sh:select """
+            PREFIX int: <https://example.test/intent#>
+            SELECT DISTINCT $this ?s WHERE {
+                ?s a int:Disburse .
+                FILTER NOT EXISTS {
+                    ?s int:network ?n ; int:rules ?r ; int:context ?c ; int:scope ?sc ; int:anchor ?a ;
+                       int:validUntil ?u ; int:event ?e ; int:label ?l ; int:destinationLabel ?d ; int:pays ?x .
+                }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Payment {?x} lacks an address or its lovelace." ;
+        sh:select """
+            PREFIX int: <https://example.test/intent#>
+            SELECT DISTINCT $this ?x WHERE {
+                ?i int:pays ?x . FILTER NOT EXISTS { ?x int:address ?a ; int:lovelace ?l . }
+            }""" ] ;
+    sh:sparql [
+        sh:message "Payment {?x} names an asset only in part." ;
+        sh:select """
+            PREFIX int: <https://example.test/intent#>
+            SELECT DISTINCT $this ?x WHERE {
+                ?i int:pays ?x . ?x ?p ?o .
+                FILTER (?p != int:address) FILTER (?p != int:lovelace)
+                FILTER NOT EXISTS { ?x int:asset ?a ; int:policy ?b ; int:assetName ?c ; int:quantity ?q . }
+            }""" ] .
