@@ -740,10 +740,10 @@ this repository.
 | `blueprints-by-script` | `blueprints` is a list of `{script, file}`: `script` is 56 lowercase hex digits, distinct across the list; `file` is a CIP-57 blueprint. | `RuleSetRefusalSpec` |
 | `rules-listed` | `rules` is a non-empty list; each `file` ends in `.shacl.ttl`, is distinct, and compiles under the supported SHACL subset. A construct outside it is refused by its own name. | `RuleSetRefusalSpec` |
 | `examples-both-kinds` | Each rule has `violating` and `satisfying` examples, each a non-empty list of `{transaction, producers}`. | `RuleSetRefusalSpec` |
-| `relative-paths` | Every file reference is a relative path with `/` separators, no empty, `.` or `..` segment, no leading `/`, no backslash, naming a regular file inside the package. Anything else is refused as escaping the package. A symbolic link anywhere in the package is refused. | `RuleSetRefusalSpec` |
+| `relative-paths` | Every file reference is a relative path with `/` separators, no empty, `.` or `..` segment, no leading `/`, no backslash, naming a regular file inside the package. A path of another form, or one that names a directory, is refused as escaping the package. A symbolic link anywhere in the package is refused. | `RuleSetRefusalSpec` |
 | `missing-file` | A referenced file that does not exist is refused, naming it. | `RuleSetRefusalSpec` |
 | `identity-listing` | The identity is `sha256:` and the hex SHA-256 of the file listing described [above](#identity). Every regular file counts, referenced or not. A name that cannot be listed is refused. | `RuleSetIdentitySpec` |
-| `identity-stable` | The identity does not depend on file order on disk, timestamps, permissions or listing order, and changes with any byte or any path. | `RuleSetIdentitySpec` |
+| `identity-stable` | The identity does not depend on file order on disk, timestamps, permissions or listing order, and changes with any byte or any path of a file. | `RuleSetIdentitySpec` |
 | `identity-pin` | A loader given an expected identity refuses a package whose identity differs, naming both. | `RuleSetRefusalSpec`, `RuleSetIdentitySpec` |
 | `examples-discipline` | For every rule and every example, the library reports whether the rule fires on it; violating examples must fire, satisfying ones must be silent. | `RuleSetExamplesSpec` |
 | `refusal-names-file` | Every refusal names a file (or the package root) and a reason; nothing is skipped or partially loaded. | `RuleSetRefusalSpec` |
@@ -816,7 +816,7 @@ blueprint keep their bytes.
 | `shapes` | `rules`: a list of rule files, each with its examples, in place of a directory scanned for `*.shacl.ttl` |
 | `overlay` | `overlay`: unchanged, a path relative to the package root |
 | `blueprints` | `blueprints`: unchanged, `{script, file}` entries |
-| `evidence` | `evidence`: unchanged names, with `resolved-inputs` added for rules over spent outputs |
+| `evidence` | `evidence`: unchanged names, with `resolved-inputs` added for rules over the outputs that inputs and reference inputs name |
 
 New in version 1: `name`, `vocabulary` and the examples of every rule. The
 old file, read as a version 1 manifest, is refused as a malformed manifest
