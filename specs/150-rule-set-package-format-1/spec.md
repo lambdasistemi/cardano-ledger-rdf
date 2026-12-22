@@ -30,8 +30,8 @@ the loader of this repository.
   algorithm over every file, the supported SHACL-SPARQL subset, the overlay restrictions,
   the evidence names with their meaning, and each refusal with the file it names. Every
   refusal row names its case, and tests tie the rows to the refusal type and to the index.
-- **page-agrees-with-the-loader** — no sentence of the page contradicts the loader. A
-  contradiction found on the way is a question to the ticket owner.
+- **page-agrees-with-the-loader** — no sentence of the page contradicts the loader, apart
+  from the limits the page names (below).
 - **names-another-reader-can-check** — a file name is its UTF-8 bytes, whatever the reader's
   locale; the page links the known limit of the loader outside a UTF-8 locale
   (https://github.com/lambdasistemi/cardano-ledger-rdf/issues/165). A name or a manifest
@@ -46,21 +46,44 @@ the loader of this repository.
 
 ## Compatibility rule (proposed; the operator confirms it at merge)
 
-Format 1 is closed: a reader refuses every key, evidence name, construct, vocabulary and
-format number it does not know. A package that uses something newer is refused by an
-older reader, never read in part.
+Format 1 is closed: a reader refuses a manifest key, evidence name, construct, blueprint
+schema keyword, `dataType` value, vocabulary or format number that it does not know. A
+package that uses something newer is refused by an older reader, never read in part.
 
-- **Always, within format 1**: a package that a 1.x reader loads is loaded by every later
-  1.x reader, with the same identity, and its rules fire on the same graphs.
-- **A minor version may add, with no new number**: a SHACL or SPARQL construct with its
-  standard meaning, a supported vocabulary version, an overlay leaf type, a higher limit.
-  An older reader refuses such a package by name. The package's documentation says which
-  reader version it needs.
+- **Always, within format 1**: a package that the page allows and a 1.x reader loads is
+  loaded by every later 1.x reader, with the same identity, and its rules fire on the same
+  graphs.
+- **One exception, the reserved leaf type names**: a name outside the table is reserved. A
+  later minor version may give it a meaning, and then refuse a package that uses it on an
+  identifier node no entity references, which the loader accepts today.
+- **The promise is about graphs**: which graph a transaction gives belongs to the
+  vocabulary. The same pinned package can give another verdict on the same transaction
+  after a reader upgrade, and the page says so.
+- **A minor version may add, with no new number**: a SHACL construct or more Turtle or
+  SPARQL syntax, with its standard meaning; a blueprint schema keyword or `dataType` value
+  it starts to read; a supported vocabulary version; an overlay leaf type; names with
+  characters that a later Unicode version assigns; a higher limit.
 - **A new number is needed for**: a new, removed or renamed manifest key, a new evidence
-  name, a change to the identity algorithm or the path rules, a change to the meaning of
-  anything already accepted, and refusing or lowering a limit on what 1.0 accepts.
-- **Not a change of format**: making the loader refuse what this page already refuses, or
+  name, a meaning for a blueprint member outside a schema that is not read, a change to the
+  identity algorithm or the path rules, a change to the meaning of anything already
+  accepted, refusing or lowering a limit on what 1.0 accepts, the exception aside, and any
+  change that none of these lists names.
+- **Not a change of format**: making the loader refuse what the page already refuses, or
   load what it already accepts; the words of a refusal after its reason.
+
+## Where the loader and the page differ
+
+The page is corrected to the loader, except where the loader accepts what the page refuses
+or depends on its environment. Then the page keeps its rule and names the limit:
+
+- names outside ASCII under a locale that is not UTF-8:
+  https://github.com/lambdasistemi/cardano-ledger-rdf/issues/165;
+- a blueprint schema keyword that is not read, and a `$ref` to a missing definition:
+  https://github.com/lambdasistemi/cardano-ledger-rdf/issues/166;
+- an overlay import completed by `@base`, and loose values on an identifier node no entity
+  references: https://github.com/lambdasistemi/cardano-ledger-rdf/issues/167.
+
+The conformance cases for these come with their fixes.
 
 ## Out of scope
 

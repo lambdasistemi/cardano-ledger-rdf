@@ -2,15 +2,15 @@
 
 ## Slice conformance-suite
 
-- [ ] suite-runs-in-full
-- [ ] every-refusal-has-a-case
-- [ ] built-cases-are-named
-- [ ] identities-are-frozen
-- [ ] controls-can-fail
+- [x] suite-runs-in-full
+- [x] every-refusal-has-a-case
+- [x] built-cases-are-named
+- [x] identities-are-frozen
+- [x] controls-can-fail
 
 ## Slice normative-page
 
-- [ ] page-is-normative
-- [ ] page-agrees-with-the-loader
-- [ ] names-another-reader-can-check
-- [ ] compatibility-rule
+- [x] page-is-normative
+- [x] page-agrees-with-the-loader
+- [x] names-another-reader-can-check
+- [x] compatibility-rule
