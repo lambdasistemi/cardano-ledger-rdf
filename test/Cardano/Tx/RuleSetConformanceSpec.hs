@@ -695,6 +695,15 @@ mends =
     , inManifest "absolute-path" [("\"/rules/", "\"rules/")]
     , inManifest "path-with-parent-segment" [("rules/../rules/", "rules/")]
     , inManifest "path-with-unprintable-character" [("\\u0007", "")]
+    , inManifest "manifest-lone-surrogate" [("\\ud800", "")]
+    , inRules
+        "rule-property-shape-typed"
+        "\npay:amount a sh:PropertyShape .\n"
+        ""
+    , inRules
+        "rule-namespace-iri"
+        ("sh:namespace <" <> cardano <> ">")
+        ("sh:namespace \"" <> cardano <> "\"")
     ]
   where
     inRules name old new =

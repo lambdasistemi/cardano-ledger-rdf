@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "name": "blueprint-with-null-members",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": [],
+  "blueprints": [
+    {
+      "script": "00000000000000000000000000000000000000000000000000000000",
+      "file": "blueprints/null-members.cip57.json"
+    }
+  ],
+  "rules": [
+    {
+      "file": "rules/payment-minimum.shacl.ttl",
+      "examples": {
+        "violating": [{ "transaction": "examples/small-payment.hex" }],
+        "satisfying": [{ "transaction": "examples/large-payment.hex" }]
+      }
+    }
+  ]
+}

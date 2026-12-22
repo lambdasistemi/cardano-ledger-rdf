@@ -234,6 +234,12 @@ spec = describe "rule set package identity" $ do
                     (identityOfListing shuffled, identityOfListing listing /= identityOfListing [])
                         === (identityOfListing listing, True)
 
+        it "does not change when an empty directory is added" $
+            withPackageCopy "minimal" $ \root -> do
+                before <- rendered root
+                createDirectoryIfMissing True (root </> "empty/nested")
+                rendered root >>= (`shouldBe` before)
+
         it "does not depend on file creation order, timestamps or permissions" $
             withPackageCopy "payments" $ \root ->
                 withSystemTempDirectory "recreated" $ \tmp -> do

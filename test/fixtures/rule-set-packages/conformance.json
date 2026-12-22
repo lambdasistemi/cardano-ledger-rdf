@@ -624,6 +624,58 @@
         "reason": "identity mismatch",
         "file": null
       }
+    },
+    {
+      "name": "loads-format-with-a-decimal-point",
+      "package": "packages/format-with-a-decimal-point",
+      "loads": {
+        "identity": "sha256:3d903674ec786d5c898d63e0d4ceea7726cb4a2b3ea64e7754ebc67fc9156582"
+      }
+    },
+    {
+      "name": "loads-declared-prefixes",
+      "package": "packages/declared-prefixes",
+      "loads": {
+        "identity": "sha256:68d259387369f18b4bae063a102507c53bcb0e83c96d16efede97e9ea5ea8f82"
+      }
+    },
+    {
+      "name": "loads-blueprint-with-null-members",
+      "package": "packages/blueprint-with-null-members",
+      "loads": {
+        "identity": "sha256:acf43c5e90391e8a29eaae330224bbf7694ad566d27df29d1abaa95d0bbf9e3d"
+      }
+    },
+    {
+      "name": "loads-shared-this-under-not-exists",
+      "package": "packages/shared-this-under-not-exists",
+      "loads": {
+        "identity": "sha256:5713eb06da892c947976014776652598aaa7d61be0e245468b235c56558e3915"
+      }
+    },
+    {
+      "name": "manifest-lone-surrogate",
+      "package": "invalid/manifest-lone-surrogate",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "rule-property-shape-typed",
+      "package": "invalid/rule-property-shape-typed",
+      "refused": {
+        "reason": "invalid content",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-namespace-iri",
+      "package": "invalid/rule-namespace-iri",
+      "refused": {
+        "reason": "invalid content",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
     }
   ],
   "built": [
@@ -650,6 +702,12 @@
       "reason": "missing file",
       "file": null,
       "build": "name a directory that does not exist as the package root"
+    },
+    {
+      "name": "root-is-a-named-pipe",
+      "reason": "missing file",
+      "file": null,
+      "build": "make a named pipe and name it as the package root"
     }
   ]
 }

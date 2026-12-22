@@ -422,6 +422,12 @@ builders =
         ( "root-that-does-not-exist"
         , \root -> pure (root </> "absent")
         )
+    ,
+        ( "root-is-a-named-pipe"
+        , \root -> do
+            callProcess "mkfifo" [root </> "as-root"]
+            pure (root </> "as-root")
+        )
     ]
 
 -- | Builds a case and loads it.

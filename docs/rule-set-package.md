@@ -36,8 +36,11 @@ wallet's old file and on scope.
 When a package has several defects, which one is reported is **not** part of the
 format, with two exceptions:
 
-- a package that is not the pinned one is refused as an identity mismatch before
-  its content is judged;
+- a package is first read as files: a symbolic link, a special file, an
+  unreadable or oversized file and a name that cannot be listed are refused
+  then, before there is an identity to compare. A package whose identity is not
+  the pinned one is then refused as an identity mismatch, before its content is
+  judged;
 - in the manifest, a repeated key is reported first, then a `format` that is not
   `1`, before any unknown or missing key.
 
@@ -61,16 +64,17 @@ Only the manifest has a fixed name. Every other path is chosen by the manifest
 and is relative to the package root. The directory may hold other regular files:
 they count in the identity and are otherwise ignored.
 
-The root must be a directory: a root that is absent or is a regular file is a
-missing file at the root. Inside it, only regular files and directories are
-allowed. A symbolic link is refused, the root itself included, and so is a named
-pipe, socket, device or any other special file, referenced or not; it is never
-opened.
+The root must be a directory. A root that is a symbolic link is refused as one;
+a root that is absent, or is anything else that is not a directory, a named pipe
+or another special file included, is a missing file at the root. Below the root
+only regular files and directories are allowed: a symbolic link is refused, and
+so is a named pipe, socket, device or any other special file, referenced or not;
+it is never opened.
 
 ## The manifest
 
 `rule-set.json` is one JSON object in UTF-8, with no byte order mark and nothing
-but white space after it. The smallest package:
+after it but JSON white space. The smallest package:
 
 ```json
 --8<-- "test/fixtures/rule-set-packages/packages/minimal/rule-set.json"
@@ -78,7 +82,7 @@ but white space after it. The smallest package:
 
 | key | required | value |
 |---|---|---|
-| `format` | yes | the number `1` |
+| `format` | yes | the number `1`, however it is written: `1.0` and `1e0` are that number |
 | `name` | yes | a non-empty string of the ASCII lowercase letters, digits and `-` |
 | `version` | yes | a non-empty string: the version of the package |
 | `vocabulary` | yes | an object with exactly `iri` and `version`, both strings |
@@ -120,7 +124,7 @@ as their author meant.
 
 | name | the rules rely on |
 |---|---|
-| `resolved-inputs` | the outputs that the transaction's inputs spend |
+| `resolved-inputs` | the outputs that the transaction's inputs and reference inputs name |
 | `overlay` | the statements of the signer's overlay |
 | `typed-datums` | datums typed by their blueprint |
 
@@ -130,11 +134,12 @@ is a malformed manifest.
 
 ## Names
 
-A file name is its **UTF-8 bytes**, whatever the reader's locale. A file whose
-name is not UTF-8, or holds a character of a general category below, is refused
-as an unrepresentable path. A manifest path holding one is refused as escaping
-the package, with one exception: a lone surrogate, written as a `\u` escape, is
-not text, and the manifest is then malformed.
+A file name is its **UTF-8 bytes**, whatever the reader's locale. A file or
+directory of the package whose name is not UTF-8, or holds a character of a
+general category below, is refused as an unrepresentable path, an empty
+directory included. A manifest path holding one is refused as escaping the
+package, with one exception: a lone surrogate, written as a `\u` escape, is not
+text, and the manifest is then malformed.
 
 | category | characters |
 |---|---|
@@ -170,7 +175,8 @@ named by the manifest or not; directories have no line. A package with a name
 that [cannot be listed](#names) has no identity.
 
 The identity does not depend on the order of files on disk, on timestamps or on
-permissions. It changes with any byte and any path.
+permissions. It changes with any byte of a file and with the path of a file; an
+empty directory changes nothing.
 
 ### Reproducing an identity
 
@@ -231,12 +237,12 @@ suite](#the-conformance-suite) that end in that reason.
 
 | Reason | When | File named | Cases |
 |---|---|---|---|
-| malformed manifest | the manifest is not the object described above | `rule-set.json` | `manifest-not-json`, `manifest-not-an-object`, `manifest-unknown-key`, `manifest-repeated-key`, `manifest-missing-key`, `manifest-bad-name`, `manifest-empty-version`, `evidence-unknown-name`, `evidence-repeated-name`, `overlay-evidence-without-overlay`, `blueprint-script-not-56-hex-digits`, `one-script-two-blueprints`, `no-rules`, `rule-file-without-shacl-suffix`, `rule-listed-twice`, `empty-example-list` |
+| malformed manifest | the manifest is not the object described above | `rule-set.json` | `manifest-not-json`, `manifest-not-an-object`, `manifest-unknown-key`, `manifest-repeated-key`, `manifest-missing-key`, `manifest-bad-name`, `manifest-empty-version`, `evidence-unknown-name`, `evidence-repeated-name`, `overlay-evidence-without-overlay`, `blueprint-script-not-56-hex-digits`, `one-script-two-blueprints`, `no-rules`, `rule-file-without-shacl-suffix`, `rule-listed-twice`, `empty-example-list`, `manifest-lone-surrogate` |
 | unknown format version | `format` is not the number `1` | `rule-set.json` | `unknown-format-version`, `unknown-format-and-unknown-key-gives-unknown-format-version` |
 | unsupported vocabulary | the IRI and version are not a supported pair | `rule-set.json` | `unsupported-vocabulary-version` |
 | unsupported construct | a rule file uses something outside the subset; the construct is named | the rule file | `rule-sh-property`, `rule-sh-target-node`, `rule-owl-imports`, `rule-optional`, `rule-union`, `rule-property-path`, `rule-function-call`, `rule-and`, `rule-filter-exists`, `rule-count`, `rule-correlated-not-exists-subquery`, `rule-total-joined-with-pattern` |
-| invalid content | a rule file, overlay or blueprint is not valid for its role | that file | `rule-not-turtle`, `rule-shape-without-target`, `overlay-not-turtle`, `overlay-owl-imports`, `overlay-reference-to-nothing`, `overlay-identifier-not-typed`, `overlay-identifier-iri-not-canonical`, `overlay-reference-not-a-node`, `overlay-unknown-leaf-type`, `overlay-referenced-bytes-wrong-form`, `overlay-unreferenced-bytes-wrong-form`, `overlay-blank-node-property-list`, `overlay-entity-without-label`, `blueprint-not-cip57` |
-| missing file | a path of the manifest, the manifest itself or the root is not there | the missing path, or the root | `no-manifest`, `listed-rule-absent`, `root-is-a-file`, `root-that-does-not-exist` |
+| invalid content | a rule file, overlay or blueprint is not valid for its role | that file | `rule-not-turtle`, `rule-shape-without-target`, `overlay-not-turtle`, `overlay-owl-imports`, `overlay-reference-to-nothing`, `overlay-identifier-not-typed`, `overlay-identifier-iri-not-canonical`, `overlay-reference-not-a-node`, `overlay-unknown-leaf-type`, `overlay-referenced-bytes-wrong-form`, `overlay-unreferenced-bytes-wrong-form`, `overlay-blank-node-property-list`, `overlay-entity-without-label`, `blueprint-not-cip57`, `rule-property-shape-typed`, `rule-namespace-iri` |
+| missing file | a path of the manifest, the manifest itself or the root is not there | the missing path, or the root | `no-manifest`, `listed-rule-absent`, `root-is-a-file`, `root-that-does-not-exist`, `root-is-a-named-pipe` |
 | path escaping the package | a manifest path is not a path as defined above, or names a directory | `rule-set.json` | `path-with-parent-segment`, `absolute-path`, `path-names-a-directory`, `path-with-unprintable-character`, `manifest-is-a-directory` |
 | symbolic link | a symbolic link is in the package, or is its root | the link, or the root | `link-in-package`, `root-is-a-link`, `root-is-a-link-named-with-a-slash` |
 | special file | an entry is neither a regular file nor a directory | that entry | `named-pipe-in-the-package` |
@@ -247,14 +253,14 @@ suite](#the-conformance-suite) that end in that reason.
 | unrepresentable path | a name cannot be listed | that name | `file-name-with-tab` |
 
 The loader of this repository prints a refusal on one line, file first
-(`renderPackageRefusal`). A name, key or value is written between double quotes,
-with `"` and `\` escaped by a backslash and every non-printable character written
-as `\x{hex}`, so that nothing can break the line.
+(`renderPackageRefusal`). A name or a key is written between double quotes, with
+`"` and `\` escaped by a backslash and every non-printable character written as
+`\x{hex}`; a refused `format` is written as the JSON value it was.
 
 ## Rules
 
 Each rule file is Turtle holding SHACL shapes whose constraints are SPARQL
-queries. The subset below is all of it: a reader refuses what is not listed.
+queries. This section says what a reader reads in a rule and what it refuses.
 
 ### The shape file
 
@@ -276,15 +282,19 @@ statement must belong to one of these nodes:
 Each of them may also carry `rdfs:label` and `rdfs:comment`. A statement that
 belongs to none of them is refused: as an unsupported construct when its
 predicate is in the SHACL namespace or is `owl:imports`, and as invalid content
-otherwise. Property shapes and the targets `sh:targetNode` and
-`sh:targetObjectsOf` are therefore unsupported.
+otherwise. So `sh:property`, `sh:targetNode` and `sh:targetObjectsOf` are
+unsupported constructs, while a node typed `sh:PropertyShape` is invalid content.
 
 A shape has at least one target, each an IRI, and at least one constraint. A
 constraint has exactly one `sh:select` and exactly one `sh:message`, both plain
 strings. A severity is `sh:Violation`, `sh:Warning` or `sh:Info`; a severity on
 a constraint is accepted only when it equals its shape's (`sh:Violation` when
-the shape writes none). A declaration has one prefix name and one absolute
-namespace IRI, and one prefix is not declared with two namespaces.
+the shape writes none).
+
+A declaration has one `sh:prefix`, a plain string that is a prefix name, and one
+`sh:namespace`, a plain string or an `xsd:anyURI` literal whose text is an
+absolute IRI; an IRI written as `<...>` is not one. The declarations that one
+query sees agree: one prefix, one namespace.
 
 A query sees the declarations of its `sh:prefixes` and its own `PREFIX` lines,
 which win. It does **not** see the prefixes of the Turtle document.
@@ -310,8 +320,9 @@ already in scope.
 A subquery must project `$this`, the only variable bound when it is evaluated,
 and joins its group on the variables it projects. Two uses are refused because
 evaluating the subquery alone would differ from SPARQL: under `FILTER NOT
-EXISTS`, projecting a variable that the query mentions outside that group; and a
-total that also stands in a triple pattern of an enclosing group.
+EXISTS`, projecting a variable other than `$this` that the query mentions
+outside that group; and a total that also stands in a triple pattern of an
+enclosing group.
 
 These are refused as unsupported constructs: a nested group that is not a
 subquery, `OPTIONAL`, `UNION`, `MINUS`, `GRAPH`, `SERVICE`, `BIND`, `VALUES`,
@@ -328,10 +339,34 @@ project `$this` or uses an undeclared prefix is invalid content.
 ### What a rule means
 
 A rule means what SHACL and SPARQL 1.1 say, and the engine of this repository is
-compared with Apache Jena SHACL. A validation that would need a comparison or
-arithmetic over anything but integers, such as decimals, floating point, dates
-or the order of strings, is refused rather than answered. How targets, term
-identity, filter errors and totals are treated is written out in
+compared with Apache Jena SHACL. It answers fewer comparisons than they do, and
+refuses a validation rather than answer false where that could hide a violation.
+
+`=` and `!=`:
+
+- integers, of any integer datatype, and booleans are compared by value;
+- two identical terms are equal, floating point literals excepted, which are
+  refused;
+- a literal of a value space that is not implemented (decimals, floating point,
+  dates, times, durations and the Gregorian date parts), compared with a
+  different literal, is refused;
+- two different literals of which one has an unknown datatype or is ill-formed
+  are a filter error;
+- any other two different terms, strings and IRIs included, are unequal.
+
+`<`, `<=`, `>` and `>=` answer for two integers. Otherwise, a term compared with
+itself is refused; two literals are a filter error when one has an unknown
+datatype or is ill-formed, or when one is an integer and the other a string or a
+boolean, and are refused in the other cases; two terms that are not both
+literals are a filter error.
+
+A filter error makes the filter false, for `!=` as for `=`, and so does a
+variable that is not bound. Under `||`, an error counts as false unless the other
+side is true, and a refusal stands unless the other side is true. An integer or
+boolean literal written with white space around it counts as not implemented.
+
+How targets, term identity, arithmetic, totals and messages are treated is
+written out in
 https://github.com/lambdasistemi/cardano-ledger-rdf/blob/main/tx-rdf-rules/README.md.
 
 ## The overlay
@@ -348,20 +383,28 @@ references in any order give the same overlay.
 
 The overlay takes a narrower Turtle than a rule file: `@prefix` and `@base`,
 IRIs and prefixed names, `a`, `;`, `,`, blank node labels, comments,
-double-quoted strings with the escapes `\"` and `\\` only, integers, language
-tags and datatypes. Blank node property lists, collections, triple-quoted and
-single-quoted strings, booleans, decimals, `PREFIX`, `BASE`, a `;` not followed
-by a predicate and a byte order mark are invalid content. So is `owl:imports`:
-an overlay imports nothing.
+double-quoted strings with the escapes `\"` and `\\` only, integers without a
+`+`, language tags and datatypes. Blank node property lists, collections,
+triple-quoted and single-quoted strings, booleans, decimals, `PREFIX`, `BASE`, a
+`;` not followed by a predicate and a byte order mark are invalid content. So is
+`owl:imports`: an overlay imports nothing.
 
-An entity's subject is a prefixed name. It has exactly one `rdfs:label`, a plain
-string, and at least one reference. A node that a reference names has
-`rdf:type cardano:Identifier` and exactly one `cardano:leafType` and one
-`cardano:bytesHex`, both plain strings; its leaf type is one of the
-[table below](#leaf-types). Every node typed `cardano:Identifier`, referenced or
-not, needs exactly one of each, with bytes of the form of its leaf type.
-Statements the format gives no meaning are part of the overlay and join the
-transaction graph.
+An entity's subject is a prefixed name with a non-empty local part. It has
+exactly one `rdfs:label`, a plain string, and at least one reference. A node that
+a reference names has `rdf:type cardano:Identifier`, and its leaf type is one of
+the [table below](#leaf-types). Every node typed `cardano:Identifier`, referenced
+or not, has one `cardano:leafType` and one `cardano:bytesHex`, each a plain
+string, the bytes in the form of the leaf type. An entity writes its label once,
+and a node that a reference names writes its leaf type and its bytes once each:
+the same statement written twice is refused. Statements the format gives no
+meaning are part of the overlay and join the transaction graph.
+
+A known limit of the loader of this repository: it loads two overlays that this
+page refuses. An `owl:imports` written as a relative IRI that `@base` completes
+is ignored. On an identifier node that no entity references, a leaf type or
+bytes with a language tag or a datatype, or with a second object that is not a
+string, is accepted. It is tracked in
+https://github.com/lambdasistemi/cardano-ledger-rdf/issues/167.
 
 Leaf type names that are not in the table are **reserved**: a publisher must not
 use them. A reader refuses one on a referenced node. The loader also loads one
@@ -400,8 +443,7 @@ op:order-script a cardano:Entity ;
     cardano:bytesHex "07070707070707070707070707070707070707070707070707070707" .
 ```
 
-Nothing in a reference is dropped silently. A reference that is not sound is
-refused with the file, the line and the reference as written:
+A reference that is not sound is refused, never dropped:
 
 - an IRI that no subject of the file describes;
 - a node that is not typed `cardano:Identifier`, or that lacks exactly one
@@ -414,7 +456,8 @@ refused with the file, the line and the reference as written:
   number or a prefixed name.
 
 Each refusal below is the line `renderPackageRefusal` prints for the overlay
-above it.
+above it. The words after the reason are the loader's own: they bind no reader,
+and not every one of them names a line.
 
 An IRI that nothing describes:
 
@@ -516,8 +559,9 @@ op:order-script a cardano:Entity ;
 An example transaction file, and a producer file, is a Conway transaction as raw
 CBOR, as CBOR in hex, or as a text envelope (a JSON object whose `cborHex` holds
 the hex). A file that does not decode is an undecodable example transaction.
-`producers` are the transactions whose outputs the example's inputs spend, so
-that rules can judge the value, the address and the datum of what is spent.
+`producers` are the transactions whose outputs the example's inputs and
+reference inputs name, so that rules can judge the value, the address and the
+datum of those outputs.
 
 The **examples check** answers, for every rule and every example, whether the
 rule fires (`checkPackageExamples`). The graph of an example is the one the
@@ -527,8 +571,6 @@ package's overlay. Each rule's shapes are checked alone: a rule fires when its
 own shapes give at least one result. The examples hold when every violating
 example makes its rule fire and every satisfying example leaves it silent. An
 example that cannot be evaluated is reported with its reason, never skipped.
-Judging a transaction with the whole package (`validateWithPackage`) uses the
-same join, so a rule fires on an example exactly when the validation reports it.
 
 ## Blueprints
 
@@ -538,29 +580,31 @@ script, and these are the members a reader reads:
 | where | members read |
 |---|---|
 | the blueprint | `preamble`, `validators`, `definitions` |
-| `preamble` | `title` and `plutusVersion`, both required |
-| a validator | `title`, `datum`, `redeemer` |
-| `datum`, `redeemer` | `title`, `schema`, which is required |
-| a schema | `title`, `schema`, `$ref`, `anyOf`, `dataType`, `index`, `fields`, `items`, `keys`, `values` |
 
 Any other member **outside a schema**, such as `compiledCode`, `hash` or
-`parameters`, is not read and has no effect in any 1.x reader.
+`parameters`, is not read and has no effect in any 1.x reader. A member that is
+optional may also be written `null`, which counts as leaving it out.
 
 A datum is typed by the first `datum` among the validators, a redeemer by the
 first `redeemer`. Inside a schema:
 
-- A schema takes its type from the first of these members that it has: `schema`,
-  `$ref`, `anyOf`, `dataType`. The later ones then have no effect.
+- A schema takes its type from the first of these members that it has and that is
+  not `null`: `schema`, `$ref`, `anyOf`, `dataType`. The later ones then have no
+  effect.
 - `schema` holds a schema, whose type the outer one takes; the outer `title`
   still names it.
-- `$ref` is `#/definitions/` followed by the name of a definition.
+- `$ref` is `#/definitions/` followed by the name of a definition, in which `~1`
+  stands for `/` and `~0` for `~`. A schema with a `$ref` and no `title` takes
+  the title of the definition.
 - `anyOf` is a list of schemas.
 - `dataType` is `integer`, `bytes`, `constructor`, `list` or `map`. A
   `constructor` has an `index` and may have `fields`; a `list` may have `items`,
   one schema or a list of them; a `map` has `keys` and `values`.
-- `title` names things in the graph: a constructor's field is named by its
-  `title`, or `field<N>` without one, and the constructor by its own `title`, or
-  by the validator's.
+- `title` names things in the graph. A field of the outermost constructor is
+  named by its `title`, or `field<N>` without one, counted from 0. The
+  outermost constructor is named by the `title` of the schema of the `datum` or
+  `redeemer`, else by the validator's `title`, else `_0`; a constructor nested
+  inside a field is `_0`.
 - A schema with none of those four is valid untyped data.
 - `description` and `$comment` have no effect.
 - A schema keyword that would constrain the datum and is not listed here, such
@@ -572,15 +616,17 @@ A blueprint that breaks one of these is invalid content.
 A known limit of the loader of this repository: it does not yet refuse a schema
 keyword it does not read, nor a `$ref` to a definition that is missing. It is
 tracked in https://github.com/lambdasistemi/cardano-ledger-rdf/issues/166.
-Until then an unread keyword is not enforced: with a `dataType` or `anyOf` beside
-it the datum is still typed, and with neither it is untyped. For a missing
-definition the graph carries the datum's raw bytes and a `cardano:decodeError`,
-and no typed fields.
+Until then an unread keyword is not enforced: with a `schema`, `$ref`, `anyOf`
+or `dataType` beside it the datum is still typed, and with none of them it is
+untyped. Where the schema of the datum or redeemer in use refers to a missing
+definition, the graph carries the raw bytes and a `cardano:decodeError`, and no
+typed fields.
 
-**A rule on typed fields says nothing about a datum that was not typed: it stays
-silent.** A publisher must not rely on a keyword outside this list, and a
-violating example that carries such a datum shows the silence: the examples
-check reports that the rule did not fire.
+**A rule cannot read by name a field of a datum that was not typed.** A rule
+that looks for a value there stays silent, and one that looks for its absence,
+with `FILTER NOT EXISTS`, can fire. A publisher must not rely on a keyword
+outside this list; the examples check reports a rule that does not do on an
+example what the manifest says it does.
 
 ## Limits
 
@@ -604,34 +650,47 @@ nothing is truncated.
 
 ## Compatibility
 
-Format 1 is closed: a reader refuses every manifest key, evidence name, SHACL or
-SPARQL construct, blueprint schema keyword, `dataType` value, vocabulary and
-format number it does not know. A package that uses something newer is refused
-by an older reader, never read in part. That is why each list above is complete,
-and why every statement of a rule file has to belong to a shape. For schema
-keywords the loader of this repository has a [known limit](#blueprints).
+Format 1 is closed: a reader refuses a manifest key, evidence name, SHACL or
+SPARQL construct, blueprint schema keyword, `dataType` value, vocabulary or
+format number that it does not know. A package that uses something newer is
+refused by an older reader, never read in part. That is why every statement of a
+rule file has to belong to a shape. The loader of this repository has known
+limits for [blueprint schema keywords](#blueprints) and for
+[the overlay](#the-overlay).
 
-**Always, within format 1**, a package that a 1.x reader loads is loaded by
-every later 1.x reader, with the same identity, and its rules fire on the same
-graphs. There is one exception: the reserved leaf type names. A later minor
-version may give such a name a meaning, and then refuse a package that uses it
-on an identifier node no entity references.
+**Always, within format 1**, a package that this page allows and a 1.x reader
+loads is loaded by every later 1.x reader, with the same identity, and its rules
+fire on the same graphs. There is one exception: the reserved leaf type names. A
+later minor version may give such a name a meaning, and then refuse a package
+that uses it on an identifier node no entity references. A package that this
+page refuses, and a reader loads only through a known limit, has no promise.
 
-**A minor version may add, with no new number**: a SHACL or SPARQL construct
-with its standard meaning, a blueprint schema keyword or `dataType` value it
-starts to read, a supported vocabulary version, an overlay leaf type, a higher
-limit. An older reader refuses such a package by name. The package's
-documentation says which reader version it needs.
+**The promise is about graphs.** Which graph a transaction gives is the matter of
+the vocabulary and is not part of format 1: a later reader may add statements to
+it under the same vocabulary version. So the same pinned package can give another
+verdict on the same transaction after a reader upgrade. A publisher should write
+no rule on the absence of a statement that the vocabulary does not promise. A
+consumer should run the examples check again after upgrading a reader.
+
+**A minor version may add, with no new number**: a SHACL construct or more
+Turtle or SPARQL syntax, with its standard meaning; a blueprint schema keyword or
+`dataType` value it starts to read; a supported vocabulary version; an overlay
+leaf type; names with characters that a later Unicode version assigns; a higher
+limit. An older reader refuses a package that uses such an addition, apart from
+the known limits above and a reserved leaf type name on a node that no entity
+references. The package's documentation says which reader version it needs.
 
 **A new number is needed for**: a new, removed or renamed manifest key, a new
 evidence name, a meaning for a blueprint member outside a schema that is not
 read, a change to the identity algorithm or the path rules, a change to the
 meaning of anything already accepted, and refusing, or lowering a limit on,
-what version 1.0 of a reader accepts.
+what version 1.0 of a reader accepts, the exception above aside.
 
 **Not a change of format**: making the loader refuse what this page already
 refuses, or load what it already accepts; the words of a refusal after its
 reason.
+
+A change that none of these lists names needs a new format number.
 
 ## The conformance suite
 
@@ -654,6 +713,7 @@ them:
 - `file-without-read-permission`: copy packages/minimal and remove every permission from rules/payment-minimum.shacl.ttl, then load it as a user that permissions apply to
 - `file-over-16-mib`: copy packages/minimal and add a file called unreferenced.bin, which nothing in the package names, of 16777217 bytes of #
 - `root-that-does-not-exist`: name a directory that does not exist as the package root
+- `root-is-a-named-pipe`: make a named pipe and name it as the package root
 
 The case of the unreadable file needs a user that file permissions apply to. The
 suite holds symbolic links and a file name with a tab, so it must be checked out

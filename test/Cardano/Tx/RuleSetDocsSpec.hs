@@ -297,6 +297,28 @@ refusalRows text = readTable 4 "Refusals" text >>= mapM row
                     (map Text.strip (Text.splitOn "," (Text.pack named)))
         other -> fail ("a refusal row of " <> show (length other) <> " cells")
 
+{- | The words the file column says for each reason. Rows of different
+reasons can name files of the same kind, so the files alone do not tell
+their words apart.
+-}
+fileWords :: [(Text, String)]
+fileWords =
+    [ ("malformed manifest", "rule-set.json")
+    , ("unknown format version", "rule-set.json")
+    , ("unsupported vocabulary", "rule-set.json")
+    , ("unsupported construct", "the rule file")
+    , ("invalid content", "that file")
+    , ("missing file", "the missing path, or the root")
+    , ("path escaping the package", "rule-set.json")
+    , ("symbolic link", "the link, or the root")
+    , ("special file", "that entry")
+    , ("identity mismatch", "the root")
+    , ("undecodable example transaction", "that file")
+    , ("unreadable file", "that file")
+    , ("limit exceeded", "that file")
+    , ("unrepresentable path", "that name")
+    ]
+
 {- | Whether the files the cases of a row are refused at are what the file
 column of the row says.
 -}
@@ -340,6 +362,7 @@ normativeSpec = do
                     length refusals `shouldBe` length (rowCases row)
                     map (reasonName . fst) refusals
                         `shouldBe` map (const (rowReason row)) (rowCases row)
+                    fileWords `shouldContain` [(rowReason row, rowFile row)]
                     (rowReason row, rowFile row, map snd refusals)
                         `shouldSatisfy` \(_, column, files) ->
                             filesAgree column files

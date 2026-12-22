@@ -225,6 +225,10 @@ formatFiles =
         , "typed-datums-without-blueprint"
         , "nesting-at-limit"
         , "summed-outputs"
+        , "format-with-a-decimal-point"
+        , "declared-prefixes"
+        , "blueprint-with-null-members"
+        , "shared-this-under-not-exists"
         ]
         <> concatMap joinsOverlay ["overlay-entity", "overlay-leaf-types"]
   where
