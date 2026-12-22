@@ -4,17 +4,19 @@
 
 - A reference input carries its resolved output. A reference input whose output is
   supplied (the caller passes it to `emit`, or a rule set package example names its
-  producer) gets `cardano:resolvedTo` to a `cardano:Output` node with the address
-  node (its decomposition, `cardano:bech32` and `cardano:addressBytesHex`),
+  producer) and paid to a Shelley-era address gets `cardano:resolvedTo` to a
+  `cardano:Output` node with the address node (its decomposition, `cardano:bech32` and
+  `cardano:addressBytesHex`),
   `cardano:lovelace`, the assets and the datum, in the shape and by the same code as the
   output of a resolved spent input; the block carries no reference script, as a spent
   one does not. A rule reads a value in the inline datum of a configuration output
   read as a reference input with plain triple patterns, and compares it with an amount
   of the transaction. The nodes are named `resolvedReferenceInput<k>` and
   `resolvedReferenceInputDatum<k>`, so an output both spent and referenced has two
-  whole blocks. A reference input whose output is not supplied is unchanged, and no
-  other triple changes: the golden graph `38-resolved-datum` gains the block of its
-  reference input and the address node of that output. See
+  whole blocks. A reference input whose output is not supplied, or is paid to a Byron address
+  (which the graph cannot hold), stays unresolved: unchanged. No other triple changes:
+  the golden graph `38-resolved-datum` gains the block of its reference input
+  and the address node of that output. See
   `docs/vocab/cardano/reference-input-resolved.md` and the `configured-amount` package
   under `test/fixtures/rule-set-packages/packages`.
 - An address node has `cardano:addressBytesHex`: the lowercase hex of the whole address

@@ -125,6 +125,13 @@ spec = describe "reference-input-resolved docs" $ do
                     (`Text.isInfixOf` text)
                     ["hasReferenceInput", "resolvedTo", "hasDatum", "hasPlutusData"]
 
+    it "the page says what the root of an inline datum can be, and that an output paid to a Byron address stays unresolved" $ do
+        markdown
+            `shouldSatisfy` \text ->
+                all
+                    (`Text.isInfixOf` text)
+                    ["constructor, integer, bytes, list or map", "Byron address", "stays unresolved"]
+
     it "its examples are Turtle the emitter writes, byte for byte" $ do
         let blocks = turtleBlocks markdown
         blocks `shouldSatisfy` (not . null)
@@ -153,3 +160,5 @@ spec = describe "reference-input-resolved docs" $ do
         let unreleased = fst (Text.breakOn "\n## 0." changelog)
         unreleased `shouldSatisfy` \text ->
             all (`Text.isInfixOf` text) ["reference input", "cardano:resolvedTo"]
+        unreleased `shouldSatisfy` \text ->
+            all (`Text.isInfixOf` text) ["Byron address", "stays unresolved"]
