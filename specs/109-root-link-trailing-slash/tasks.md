@@ -2,8 +2,8 @@
 
 ## Slice root-link-trailing-slash
 
-- [ ] trailing-root-link-refused
-- [ ] real-root-unchanged
-- [ ] root-spelling-kept
-- [ ] parent-link-unchanged
-- [ ] changelog
+- [x] trailing-root-link-refused
+- [x] real-root-unchanged
+- [x] root-spelling-kept
+- [x] parent-link-unchanged
+- [x] changelog
