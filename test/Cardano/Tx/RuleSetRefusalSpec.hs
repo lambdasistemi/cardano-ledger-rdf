@@ -255,19 +255,24 @@ spec = describe "rule set package refusals" $ do
             withPackageCopy "minimal" $ \root ->
                 withCurrentDirectory root $
                     "" `refusesBoth` (AtRoot, MissingFile)
-        forM_ ["/", "//", "/."] $ \spelling ->
-            it (spelling <> " is the filesystem root, refused at an entry") $ do
-                -- the read stops at the first link or special file
-                outcome <-
-                    timeout (60 * 1000000) $
-                        (,)
-                            <$> loadRuleSetPackage Nothing spelling
-                            <*> packageIdentity spelling
-                case outcome of
-                    Nothing -> expectationFailure "the read did not finish"
-                    Just (loaded, identity) -> do
-                        refusedAs loaded `shouldSatisfy` atAnEntry
-                        refusedAs identity `shouldSatisfy` atAnEntry
+        -- each ending alone is a spelling of the filesystem root
+        forM_ rootEndings $ \spelling ->
+            it (spelling <> " is the filesystem root, refused at an entry") $
+                -- inside a package, so reading "." instead would load it
+                withPackageCopy "minimal" $ \root ->
+                    withCurrentDirectory root $ do
+                        -- reading "/" stops at its first link or special file
+                        outcome <-
+                            timeout (60 * 1000000) $
+                                (,)
+                                    <$> loadRuleSetPackage Nothing spelling
+                                    <*> packageIdentity spelling
+                        case outcome of
+                            Nothing ->
+                                expectationFailure "the read did not finish"
+                            Just (loaded, identity) -> do
+                                refusedAs loaded `shouldSatisfy` atAnEntry
+                                refusedAs identity `shouldSatisfy` atAnEntry
         it "a package root that does not exist is refused" $
             loadRuleSetPackage Nothing "test/fixtures/no-such-package"
                 >>= \case
