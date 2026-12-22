@@ -1,12 +1,148 @@
-# The operator's overlay: the script this signer watches, by its hash.
+# One identifier of every leaf type, named by a blank node label or by its IRI.
 @prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix op:      <https://example.test/operator#> .
 
 op:order-script a cardano:Entity ;
     rdfs:label "order script" ;
-    cardano:hasIdentifier <urn:cardano:id:PaymentScript:08080808080808080808080808080808080808080808080808080808> .
+    cardano:hasIdentifier <urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707> .
 
-<urn:cardano:id:PaymentScript:08080808080808080808080808080808080808080808080808080808> a cardano:Identifier ;
+<urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707> a cardano:Identifier ;
     cardano:leafType "PaymentScript" ;
-    cardano:bytesHex "07070707070707070707070707070707070707070707070707070707" .
+    cardano:bytesHex "08080808080808080808080808080808080808080808080808080808" .
+
+op:payment-key a cardano:Entity ;
+    rdfs:label "payment key" ;
+    cardano:hasIdentifier _:payment-key .
+
+_:payment-key a cardano:Identifier ;
+    cardano:leafType "PaymentKey" ;
+    cardano:bytesHex "11111111111111111111111111111111111111111111111111111111" .
+
+op:stake-key a cardano:Entity ;
+    rdfs:label "stake key" ;
+    cardano:hasIdentifier <urn:cardano:id:StakeKey:12121212121212121212121212121212121212121212121212121212> .
+
+<urn:cardano:id:StakeKey:12121212121212121212121212121212121212121212121212121212> a cardano:Identifier ;
+    cardano:leafType "StakeKey" ;
+    cardano:bytesHex "12121212121212121212121212121212121212121212121212121212" .
+
+op:stake-script a cardano:Entity ;
+    rdfs:label "stake script" ;
+    cardano:hasIdentifier _:stake-script .
+
+_:stake-script a cardano:Identifier ;
+    cardano:leafType "StakeScript" ;
+    cardano:bytesHex "13131313131313131313131313131313131313131313131313131313" .
+
+op:asset-class a cardano:Entity ;
+    rdfs:label "asset class" ;
+    cardano:hasIdentifier <urn:cardano:id:AssetClass:14141414141414141414141414141414141414141414141414141414746f6b656e> .
+
+<urn:cardano:id:AssetClass:14141414141414141414141414141414141414141414141414141414746f6b656e> a cardano:Identifier ;
+    cardano:leafType "AssetClass" ;
+    cardano:bytesHex "14141414141414141414141414141414141414141414141414141414746f6b656e" .
+
+op:policy a cardano:Entity ;
+    rdfs:label "policy" ;
+    cardano:hasIdentifier _:policy .
+
+_:policy a cardano:Identifier ;
+    cardano:leafType "Policy" ;
+    cardano:bytesHex "15151515151515151515151515151515151515151515151515151515" .
+
+op:pool a cardano:Entity ;
+    rdfs:label "pool" ;
+    cardano:hasIdentifier <urn:cardano:id:PoolId:16161616161616161616161616161616161616161616161616161616> .
+
+<urn:cardano:id:PoolId:16161616161616161616161616161616161616161616161616161616> a cardano:Identifier ;
+    cardano:leafType "PoolId" ;
+    cardano:bytesHex "16161616161616161616161616161616161616161616161616161616" .
+
+op:drep-key a cardano:Entity ;
+    rdfs:label "drep key" ;
+    cardano:hasIdentifier _:drep-key .
+
+_:drep-key a cardano:Identifier ;
+    cardano:leafType "DRepKey" ;
+    cardano:bytesHex "17171717171717171717171717171717171717171717171717171717" .
+
+op:drep-script a cardano:Entity ;
+    rdfs:label "drep script" ;
+    cardano:hasIdentifier <urn:cardano:id:DRepScript:18181818181818181818181818181818181818181818181818181818> .
+
+<urn:cardano:id:DRepScript:18181818181818181818181818181818181818181818181818181818> a cardano:Identifier ;
+    cardano:leafType "DRepScript" ;
+    cardano:bytesHex "18181818181818181818181818181818181818181818181818181818" .
+
+op:cold-key a cardano:Entity ;
+    rdfs:label "committee cold key" ;
+    cardano:hasIdentifier _:cold-key .
+
+_:cold-key a cardano:Identifier ;
+    cardano:leafType "CommitteeColdKey" ;
+    cardano:bytesHex "19191919191919191919191919191919191919191919191919191919" .
+
+op:cold-script a cardano:Entity ;
+    rdfs:label "committee cold script" ;
+    cardano:hasIdentifier <urn:cardano:id:CommitteeColdScript:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a> .
+
+<urn:cardano:id:CommitteeColdScript:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a> a cardano:Identifier ;
+    cardano:leafType "CommitteeColdScript" ;
+    cardano:bytesHex "1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a" .
+
+op:hot-key a cardano:Entity ;
+    rdfs:label "committee hot key" ;
+    cardano:hasIdentifier _:hot-key .
+
+_:hot-key a cardano:Identifier ;
+    cardano:leafType "CommitteeHotKey" ;
+    cardano:bytesHex "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b" .
+
+op:hot-script a cardano:Entity ;
+    rdfs:label "committee hot script" ;
+    cardano:hasIdentifier <urn:cardano:id:CommitteeHotScript:1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c> .
+
+<urn:cardano:id:CommitteeHotScript:1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c> a cardano:Identifier ;
+    cardano:leafType "CommitteeHotScript" ;
+    cardano:bytesHex "1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c" .
+
+op:transaction a cardano:Entity ;
+    rdfs:label "transaction" ;
+    cardano:hasIdentifier _:transaction .
+
+_:transaction a cardano:Identifier ;
+    cardano:leafType "TxId" ;
+    cardano:bytesHex "1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d" .
+
+op:action a cardano:Entity ;
+    rdfs:label "governance action" ;
+    cardano:hasIdentifier <urn:cardano:id:GovActionId:1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e:0> .
+
+<urn:cardano:id:GovActionId:1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e:0> a cardano:Identifier ;
+    cardano:leafType "GovActionId" ;
+    cardano:bytesHex "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e:0" .
+
+op:anchor a cardano:Entity ;
+    rdfs:label "anchor data" ;
+    cardano:hasIdentifier _:anchor .
+
+_:anchor a cardano:Identifier ;
+    cardano:leafType "AnchorDataHash" ;
+    cardano:bytesHex "1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f" .
+
+op:vrf-key a cardano:Entity ;
+    rdfs:label "vrf key" ;
+    cardano:hasIdentifier <urn:cardano:id:VrfKeyHash:2020202020202020202020202020202020202020202020202020202020202020> .
+
+<urn:cardano:id:VrfKeyHash:2020202020202020202020202020202020202020202020202020202020202020> a cardano:Identifier ;
+    cardano:leafType "VrfKeyHash" ;
+    cardano:bytesHex "2020202020202020202020202020202020202020202020202020202020202020" .
+
+op:pool-metadata a cardano:Entity ;
+    rdfs:label "pool metadata" ;
+    cardano:hasIdentifier _:pool-metadata .
+
+_:pool-metadata a cardano:Identifier ;
+    cardano:leafType "PoolMetadataHash" ;
+    cardano:bytesHex "2121212121212121212121212121212121212121212121212121212121212121" .

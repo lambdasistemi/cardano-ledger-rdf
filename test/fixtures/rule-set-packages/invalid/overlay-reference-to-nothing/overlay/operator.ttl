@@ -7,3 +7,6 @@ op:order-script a cardano:Entity ;
     rdfs:label "order script" ;
     cardano:hasIdentifier <urn:cardano:id:PaymentScript:07070707070707070707070707070707070707070707070707070707> .
 
+_:order_script_id a cardano:Identifier ;
+    cardano:leafType "PaymentScript" ;
+    cardano:bytesHex "07070707070707070707070707070707070707070707070707070707" .

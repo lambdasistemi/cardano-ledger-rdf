@@ -42,7 +42,7 @@ module Fixtures.RuleSet.Conformance (
     constructorName,
 ) where
 
-import Control.Monad (forM, unless)
+import Control.Monad (forM, unless, (>=>))
 import Data.Aeson (Value (..))
 import Data.Aeson.Decoding (toEitherValue)
 import Data.Aeson.Decoding.ByteString (bsToTokens)
@@ -54,7 +54,14 @@ import Data.Aeson.Decoding.Tokens (
 import Data.Aeson.Key (Key)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
-import Data.Aeson.Types (Object, Parser, parseEither, withObject, (.:), (.:?))
+import Data.Aeson.Types (
+    Object,
+    Parser,
+    parseEither,
+    parseJSON,
+    withObject,
+    (.:),
+ )
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.List (sort)
@@ -160,9 +167,9 @@ caseValue = withObject "case" $ \object -> do
     onlyFields ["name", "package", "pin", "loads", "refused"] object
     name <- object .: "name"
     package <- object .: "package"
-    pin <- object .:? "pin" >>= traverse identity
-    loads <- object .:? "loads"
-    refused <- object .:? "refused"
+    pin <- optionalField "pin" (parseJSON >=> identity) object
+    loads <- optionalField "loads" pure object
+    refused <- optionalField "refused" pure object
     outcome <- case (loads, refused) of
         (Just expected, Nothing) -> loadsValue expected
         (Nothing, Just expected) -> refusedValue expected
@@ -184,6 +191,13 @@ builtValue = withObject "built" $ \object -> do
         <*> object .: "reason"
         <*> fileField object
         <*> object .: "build"
+
+{- | A key that may be absent. One that is written is read, so @null@ is
+refused unless its value can be null.
+-}
+optionalField :: Key -> (Value -> Parser a) -> Object -> Parser (Maybe a)
+optionalField key parser object =
+    traverse parser (KeyMap.lookup key object)
 
 -- | @file@ is always written: a path, or @null@ for the package root.
 fileField :: Object -> Parser (Maybe FilePath)

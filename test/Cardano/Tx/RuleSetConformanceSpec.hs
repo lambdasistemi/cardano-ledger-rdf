@@ -12,10 +12,12 @@ module Cardano.Tx.RuleSetConformanceSpec (spec) where
 
 import Control.Exception (IOException, try)
 import Control.Monad (filterM, forM, forM_, unless, when)
-import Data.Aeson (Value (..))
+import Data.Aeson (Value (..), decodeStrict)
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
-import Data.List (find, isPrefixOf, nub)
+import Data.Foldable (toList)
+import Data.List (find, intersect, isPrefixOf, nub)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
@@ -48,7 +50,6 @@ import Test.Hspec (
     describe,
     expectationFailure,
     it,
-    pendingWith,
     runIO,
     shouldBe,
     shouldContain,
@@ -83,17 +84,30 @@ spec = describe "rule set conformance suite" $ do
     readsWithoutPermission <- runIO filesIgnorePermissions
 
     describe "the index" $ do
+        it "reads a case with one outcome" $
+            fmap (length . indexCases) (parseIndex (withCase loadsNothing))
+                `shouldBe` Right 1
+        it "reads a case with a pin and a refusal at the root" $
+            fmap
+                (length . indexCases)
+                (parseIndex (withCase (pinNothing <> "," <> refusedX)))
+                `shouldBe` Right 1
         it "refuses a field it does not know" $
-            refusesIndex (withCase "\"loads\":{},\"extra\":1")
+            refusesIndex (withCase (loadsNothing <> ",\"extra\":1"))
         it "refuses a case with no outcome" $
-            refusesIndex (withCase "\"pin\":null")
+            refusesIndex (withCase pinNothing)
         it "refuses a case with two outcomes" $
-            refusesIndex
-                ( withCase
-                    ( loadsNothing
-                        <> ",\"refused\":{\"reason\":\"x\",\"file\":null}"
-                    )
-                )
+            refusesIndex (withCase (loadsNothing <> "," <> refusedX))
+        it "refuses a null pin" $
+            refusesIndex (withCase (loadsNothing <> ",\"pin\":null"))
+        it "refuses a null refusal beside a load" $
+            refusesIndex (withCase (loadsNothing <> ",\"refused\":null"))
+        it "refuses a null load beside a refusal" $
+            refusesIndex (withCase (refusedX <> ",\"loads\":null"))
+        it "refuses a pin that is not an identity" $
+            refusesIndex (withCase (loadsNothing <> ",\"pin\":\"x\""))
+        it "refuses a refusal that names no file" $
+            refusesIndex (withCase "\"refused\":{\"reason\":\"x\"}")
         it "refuses a name written twice in an object" $
             refusesIndex (withCase (loadsNothing <> "," <> loadsNothing))
         it "refuses two cases with one name" $
@@ -101,9 +115,6 @@ spec = describe "rule set conformance suite" $ do
                 ( indexWith
                     (caseBytes loadsNothing <> "," <> caseBytes loadsNothing)
                 )
-        it "reads a case with one outcome" $
-            fmap (length . indexCases) (parseIndex (withCase loadsNothing))
-                `shouldBe` Right 1
 
     describe "every case gives what the index says" $
         forM_ cases $ \conformanceCase ->
@@ -144,6 +155,20 @@ spec = describe "rule set conformance suite" $ do
                 it (Text.unpack (caseName conformanceCase)) $
                     undoneDefect cases conformanceCase
 
+    describe "a changed file holds one edit" $ do
+        it "one line changed, added or removed is one edit" $ do
+            oneEdit "a\nb\nc\n" "a\nx\nc\n" `shouldBe` True
+            oneEdit "a\nc\n" "a\nb\nc\n" `shouldBe` True
+            oneEdit "a\nb\nc\n" "a\nc\n" `shouldBe` True
+        it "two edits apart are two" $
+            oneEdit "a\nb\nc\n" "x\nb\ny\n" `shouldBe` False
+        it "one value of a JSON file changed is one edit" $
+            oneEdit "{\"a\":1,\n\"b\":2}" "{\"a\": 3, \"b\": 2}"
+                `shouldBe` True
+        it "two values of a JSON file changed are two" $
+            oneEdit "{\"a\":1,\n\"b\":2}" "{\"a\": 3, \"b\": 4}"
+                `shouldBe` False
+
     describe "the two orders the format states" $ do
         let named name =
                 maybe (fail ("no case " <> Text.unpack name)) pure $
@@ -156,14 +181,14 @@ spec = describe "rule set conformance suite" $ do
         it "the pin is compared before the content is compiled" $ do
             c <-
                 named
-                    "wrong-pin-and-unsupported-construct-gives-identity-mismatch"
+                    pinOrderCase
             runCase c >>= refusedFor "IdentityMismatch"
             runCase c{casePin = Nothing}
                 >>= refusedFor "UnsupportedConstruct"
         it "the format number is read before the keys" $ do
             c <-
                 named
-                    "unknown-format-and-unknown-key-gives-unknown-format-version"
+                    formatOrderCase
             runCase c >>= refusedFor "UnknownFormatVersion"
             withSystemTempDirectory "format-one" $ \tmp -> do
                 let root = tmp </> "package"
@@ -176,24 +201,25 @@ spec = describe "rule set conformance suite" $ do
         it "every built case of the index is built here, and no other" $
             map builtName built `shouldBe` map fst builders
         forM_ built $ \builtCase ->
-            it (Text.unpack (builtName builtCase)) $
-                if builtName builtCase == unreadableCase && readsWithoutPermission
-                    then pendingWith "this user reads files without permission"
-                    else do
-                        found <- runBuilt (builtName builtCase)
-                        case found of
-                            Refused reason file ->
-                                (reasonName reason, file)
-                                    `shouldBe` ( builtReason builtCase
-                                               , builtFile builtCase
-                                               )
-                            other -> expectationFailure (show other)
+            it (Text.unpack (builtName builtCase)) $ do
+                when
+                    ( builtName builtCase == unreadableCase
+                        && readsWithoutPermission
+                    )
+                    $ expectationFailure privilegedUser
+                found <- runBuilt (builtName builtCase)
+                case found of
+                    Refused reason file ->
+                        (reasonName reason, file)
+                            `shouldBe` ( builtReason builtCase
+                                       , builtFile builtCase
+                                       )
+                    other -> expectationFailure (show other)
 
-    beforeAll (observations index readsWithoutPermission) $ do
+    beforeAll (observations index) $ do
         describe "every refusal reason has a case" $ do
             it "no constructor of RefusalReason is without one" $ \seen ->
-                missingReasons readsWithoutPermission (map snd seen)
-                    `shouldBe` []
+                uncoveredReasons (map snd seen) `shouldBe` []
             it "each observed reason is a constructor read from the type" $
                 \seen -> do
                     let yielded =
@@ -213,23 +239,15 @@ spec = describe "rule set conformance suite" $ do
         describe "the suite reports what is wrong with it" $ do
             it "dropping the only case of a reason" $ \seen -> do
                 let results = map snd seen
-                    yielding name =
-                        [ ()
-                        | Refused r _ <- results
-                        , constructorName r == name
-                        ]
-                filter ((== 1) . length . yielding) reasonConstructors
+                    yields name = \case
+                        Refused r _ -> constructorName r == name
+                        _ -> False
+                    cases' name = length (filter (yields name) results)
+                filter ((== 1) . cases') reasonConstructors
                     `shouldSatisfy` (not . null)
-                forM_ (filter (not . null . yielding) reasonConstructors) $
-                    \name ->
-                        uncoveredReasons
-                            [ o
-                            | o <- results
-                            , case o of
-                                Refused r _ -> constructorName r /= name
-                                _ -> True
-                            ]
-                            `shouldContain` [name]
+                forM_ reasonConstructors $ \name ->
+                    uncoveredReasons (filter (not . yields name) results)
+                        `shouldBe` [name]
             it "a flipped outcome" $ \seen -> do
                 let results = caseResults seen
                 results `shouldSatisfy` (not . null)
@@ -276,30 +294,22 @@ spec = describe "rule set conformance suite" $ do
   where
     caseResults seen = [(c, found) | (Just c, found) <- seen]
 
--- | Every case and built case with what loading it gave.
+-- | Every case and built case with what loading it gave in this run.
 observations ::
-    ConformanceIndex ->
-    Bool ->
-    IO [(Maybe ConformanceCase, Observed)]
-observations index readsWithoutPermission = do
+    ConformanceIndex -> IO [(Maybe ConformanceCase, Observed)]
+observations index = do
     committed <-
         forM (indexCases index) $ \c -> (Just c,) <$> runCase c
     built <-
-        forM
-            [ builtName b
-            | b <- indexBuilt index
-            , not (builtName b == unreadableCase && readsWithoutPermission)
-            ]
-            $ fmap (Nothing,) . runBuilt
+        forM (indexBuilt index) $
+            fmap (Nothing,) . runBuilt . builtName
     pure (committed <> built)
 
--- | The reasons without a case, but the one this user cannot produce.
-missingReasons :: Bool -> [Observed] -> [Text]
-missingReasons readsWithoutPermission =
-    filter excused . uncoveredReasons
-  where
-    excused name =
-        not (readsWithoutPermission && name == "UnreadableFile")
+-- | Why the case of the unreadable file cannot be observed.
+privilegedUser :: String
+privilegedUser =
+    "this user reads files that have no permission, so the case of the \
+    \unreadable file cannot be observed: run the tests as an ordinary user"
 
 -- | The other outcomes a case could claim.
 flipped :: Outcome -> [Outcome]
@@ -328,6 +338,10 @@ refusesIndex bytes = parseIndex bytes `shouldSatisfy` isRefusal
 loadsNothing :: String
 loadsNothing =
     "\"loads\":{\"identity\":\"sha256:" <> replicate 64 '0' <> "\"}"
+
+pinNothing, refusedX :: String
+pinNothing = "\"pin\":\"sha256:" <> replicate 64 '0' <> "\""
+refusedX = "\"refused\":{\"reason\":\"x\",\"file\":null}"
 
 caseBytes :: String -> String
 caseBytes outcome =
@@ -404,6 +418,38 @@ filesIgnorePermissions =
 data Entry = File BS.ByteString | Link FilePath | Directory
     deriving stock (Eq, Show)
 
+-- | The case holding two defects in one file, to fix which comes first.
+formatOrderCase, pinOrderCase :: Text
+formatOrderCase = "unknown-format-and-unknown-key-gives-unknown-format-version"
+pinOrderCase = "wrong-pin-and-unsupported-construct-gives-identity-mismatch"
+
+{- | Whether a file differs from the valid one in one place: one value of
+a JSON file, or one run of lines of any other.
+-}
+oneEdit :: BS.ByteString -> BS.ByteString -> Bool
+oneEdit valid found =
+    case (decodeStrict valid, decodeStrict found) of
+        (Just a, Just b) | a /= b -> changes a b == (1 :: Int)
+        _ -> oneRun (BS8.lines valid) (BS8.lines found)
+  where
+    changes (Object a) (Object b) =
+        sum
+            [ case (KeyMap.lookup key a, KeyMap.lookup key b) of
+                (Just x, Just y) -> changes x y
+                _ -> 1
+            | key <- nub (KeyMap.keys a <> KeyMap.keys b)
+            ]
+    changes (Array a) (Array b)
+        | length a == length b = sum (zipWith changes (toList a) (toList b))
+    changes a b = if a == b then 0 else 1
+    -- between the common start and the common end, no line is shared
+    oneRun a b =
+        let start = length (takeWhile id (zipWith (==) a b))
+            a' = reverse (drop start a)
+            b' = reverse (drop start b)
+            end = length (takeWhile id (zipWith (==) a' b'))
+         in null (drop end a' `intersect` drop end b')
+
 {- | Shows that the refusal of a case comes from one defect: undone, the
 package loads.
 
@@ -451,10 +497,25 @@ undoneDefect cases conformanceCase = do
                             valid
                 repairs <-
                     forM closest $ \base ->
-                        filterM (loadsWith found base) (oneDefect found base)
+                        map (base,)
+                            <$> filterM (loadsWith found base) (oneDefect found base)
                 when (all null repairs) $
                     expectationFailure
                         "no single path of the closest valid package repairs it"
+                let single (base, at) =
+                        case (Map.lookup at base, Map.lookup at found) of
+                            (Just (File before), Just (File after)) ->
+                                oneEdit before after
+                            _ -> True
+                    repaired = concat repairs
+                when
+                    ( caseName conformanceCase /= formatOrderCase
+                        && not (any single repaired)
+                    )
+                    $ expectationFailure
+                        ( "more than one edit in "
+                            <> unwords (map snd repaired)
+                        )
             | otherwise -> pure ()
   where
     loadsWith found valid at =
