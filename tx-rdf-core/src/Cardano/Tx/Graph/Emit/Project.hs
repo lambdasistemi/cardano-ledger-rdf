@@ -424,7 +424,7 @@ projectBody entities lookupTbl blueprints knownDatums tx utxo =
                 lookupTbl
                 blueprints
                 (Map.union datsMap knownDatums)
-                utxo
+                (Map.filter holdsAddress utxo)
                 addrRegistry4
                 refInputs
         addrEntries = addrRegistryEntries addrRegistry5
@@ -1598,6 +1598,16 @@ hexText = TextEncoding.decodeLatin1 . Base16.encode
 ----------------------------------------------------------------------
 -- Inputs
 ----------------------------------------------------------------------
+
+{- | Whether the graph can hold the address of an output: a Byron address it
+cannot (see 'mkAddrEntry'). A reference input whose output is paid to one stays
+unresolved, as it was before reference inputs resolved, instead of making
+emission raise; the spent and collateral inputs are not changed.
+-}
+holdsAddress :: TxOut ConwayEra -> Bool
+holdsAddress out = case out ^. addrTxOutL of
+    AddrBootstrap{} -> False
+    Addr{} -> True
 
 {- | The names an input position gives its blocks. The spent inputs and the
 reference inputs of a transaction are written by one piece of code
