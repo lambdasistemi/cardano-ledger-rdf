@@ -1,0 +1,21 @@
+# Rule over a typed datum: an order must ask for at least 100. The
+# predicate exists only when the package's blueprint types the datum.
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix order: <https://example.test/rules/order#> .
+
+order:amount
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasOutput> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Order {?datum} of {$this} asks for {?amount}, under 100." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this ?datum ?amount WHERE {
+                $this cardano:hasOutput ?output .
+                ?output cardano:hasDatum ?datum .
+                ?datum <https://lambdasistemi.github.io/cardano-rdf/fixtures/tx#Order_amount> ?amount .
+                FILTER (?amount < 100)
+            }
+        """ ;
+    ] .

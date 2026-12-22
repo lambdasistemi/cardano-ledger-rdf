@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "name": "minimal",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "9.9.9"
+  },
+  "evidence": [],
+  "rules": [
+    {
+      "file": "rules/payment-minimum.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/small-payment.hex"
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/large-payment.hex"
+          }
+        ]
+      }
+    }
+  ]
+}

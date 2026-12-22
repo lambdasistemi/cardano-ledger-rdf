@@ -119,7 +119,530 @@
       "loads": {
         "identity": "sha256:7eb20a3eb4b503f8a1b5e3357838df12fa6a6009a2d3c94932149f1fde514fe6"
       }
+    },
+    {
+      "name": "manifest-not-json",
+      "package": "invalid/manifest-not-json",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "manifest-not-an-object",
+      "package": "invalid/manifest-not-an-object",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "manifest-unknown-key",
+      "package": "invalid/manifest-unknown-key",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "manifest-repeated-key",
+      "package": "invalid/manifest-repeated-key",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "manifest-missing-key",
+      "package": "invalid/manifest-missing-key",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "manifest-bad-name",
+      "package": "invalid/manifest-bad-name",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "manifest-empty-version",
+      "package": "invalid/manifest-empty-version",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "evidence-unknown-name",
+      "package": "invalid/evidence-unknown-name",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "evidence-repeated-name",
+      "package": "invalid/evidence-repeated-name",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "overlay-evidence-without-overlay",
+      "package": "invalid/overlay-evidence-without-overlay",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "blueprint-script-not-56-hex-digits",
+      "package": "invalid/blueprint-script-not-56-hex-digits",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "one-script-two-blueprints",
+      "package": "invalid/one-script-two-blueprints",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "no-rules",
+      "package": "invalid/no-rules",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "rule-file-without-shacl-suffix",
+      "package": "invalid/rule-file-without-shacl-suffix",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "rule-listed-twice",
+      "package": "invalid/rule-listed-twice",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "empty-example-list",
+      "package": "invalid/empty-example-list",
+      "refused": {
+        "reason": "malformed manifest",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "unknown-format-version",
+      "package": "invalid/unknown-format-version",
+      "refused": {
+        "reason": "unknown format version",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "unknown-format-and-unknown-key-gives-unknown-format-version",
+      "package": "invalid/unknown-format-with-unknown-keys",
+      "refused": {
+        "reason": "unknown format version",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "unsupported-vocabulary-version",
+      "package": "invalid/unsupported-vocabulary-version",
+      "refused": {
+        "reason": "unsupported vocabulary",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "rule-sh-property",
+      "package": "invalid/rule-sh-property",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-sh-target-node",
+      "package": "invalid/rule-sh-target-node",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-owl-imports",
+      "package": "invalid/rule-owl-imports",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-optional",
+      "package": "invalid/rule-optional",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-union",
+      "package": "invalid/rule-union",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-property-path",
+      "package": "invalid/rule-property-path",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-function-call",
+      "package": "invalid/rule-function-call",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-and",
+      "package": "invalid/rule-and",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-filter-exists",
+      "package": "invalid/rule-filter-exists",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-count",
+      "package": "invalid/rule-count",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-correlated-not-exists-subquery",
+      "package": "invalid/rule-correlated-not-exists-subquery",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-total-joined-with-pattern",
+      "package": "invalid/rule-total-joined-with-pattern",
+      "refused": {
+        "reason": "unsupported construct",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-not-turtle",
+      "package": "invalid/rule-not-turtle",
+      "refused": {
+        "reason": "invalid content",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-shape-without-target",
+      "package": "invalid/rule-shape-without-target",
+      "refused": {
+        "reason": "invalid content",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "rule-nested-past-depth",
+      "package": "invalid/rule-nested-past-depth",
+      "refused": {
+        "reason": "limit exceeded",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "overlay-not-turtle",
+      "package": "invalid/overlay-not-turtle",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-owl-imports",
+      "package": "invalid/overlay-owl-imports",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-reference-to-nothing",
+      "package": "invalid/overlay-reference-to-nothing",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-identifier-not-typed",
+      "package": "invalid/overlay-identifier-not-typed",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-identifier-iri-not-canonical",
+      "package": "invalid/overlay-identifier-iri-not-canonical",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-reference-not-a-node",
+      "package": "invalid/overlay-reference-not-a-node",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-unknown-leaf-type",
+      "package": "invalid/overlay-unknown-leaf-type",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-referenced-bytes-wrong-form",
+      "package": "invalid/overlay-referenced-bytes-wrong-form",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-unreferenced-bytes-wrong-form",
+      "package": "invalid/overlay-unreferenced-bytes-wrong-form",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-blank-node-property-list",
+      "package": "invalid/overlay-blank-node-property-list",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-entity-without-label",
+      "package": "invalid/overlay-entity-without-label",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "blueprint-not-cip57",
+      "package": "invalid/blueprint-not-cip57",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/order.cip57.json"
+      }
+    },
+    {
+      "name": "no-manifest",
+      "package": "invalid/no-manifest",
+      "refused": {
+        "reason": "missing file",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "listed-rule-absent",
+      "package": "invalid/listed-rule-absent",
+      "refused": {
+        "reason": "missing file",
+        "file": "rules/payment-minimum.shacl.ttl"
+      }
+    },
+    {
+      "name": "root-is-a-file",
+      "package": "invalid/root-is-a-file",
+      "refused": {
+        "reason": "missing file",
+        "file": null
+      }
+    },
+    {
+      "name": "path-with-parent-segment",
+      "package": "invalid/path-with-parent-segment",
+      "refused": {
+        "reason": "path escaping the package",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "absolute-path",
+      "package": "invalid/absolute-path",
+      "refused": {
+        "reason": "path escaping the package",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "path-names-a-directory",
+      "package": "invalid/path-names-a-directory",
+      "refused": {
+        "reason": "path escaping the package",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "path-with-unprintable-character",
+      "package": "invalid/path-with-unprintable-character",
+      "refused": {
+        "reason": "path escaping the package",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "manifest-is-a-directory",
+      "package": "invalid/manifest-is-a-directory",
+      "refused": {
+        "reason": "path escaping the package",
+        "file": "rule-set.json"
+      }
+    },
+    {
+      "name": "link-in-package",
+      "package": "invalid/link-in-package",
+      "refused": {
+        "reason": "symbolic link",
+        "file": "linked-rule.shacl.ttl"
+      }
+    },
+    {
+      "name": "root-is-a-link",
+      "package": "invalid/root-is-a-link",
+      "refused": {
+        "reason": "symbolic link",
+        "file": null
+      }
+    },
+    {
+      "name": "root-is-a-link-named-with-a-slash",
+      "package": "invalid/root-is-a-link/",
+      "refused": {
+        "reason": "symbolic link",
+        "file": null
+      }
+    },
+    {
+      "name": "example-not-a-transaction",
+      "package": "invalid/example-not-a-transaction",
+      "refused": {
+        "reason": "undecodable example transaction",
+        "file": "examples/small-payment.hex"
+      }
+    },
+    {
+      "name": "producer-not-a-transaction",
+      "package": "invalid/producer-not-a-transaction",
+      "refused": {
+        "reason": "undecodable example transaction",
+        "file": "examples/spent-input-minimum/producer-small.hex"
+      }
+    },
+    {
+      "name": "file-name-with-tab",
+      "package": "invalid/file-name-with-tab",
+      "refused": {
+        "reason": "unrepresentable path",
+        "file": "tab\there.txt"
+      }
+    },
+    {
+      "name": "pin-of-another-package",
+      "package": "packages/minimal",
+      "pin": "sha256:14b286c7d634649939392963b1f62772a9200d9f55bf2c502946825d47139da9",
+      "refused": {
+        "reason": "identity mismatch",
+        "file": null
+      }
+    },
+    {
+      "name": "wrong-pin-and-unsupported-construct-gives-identity-mismatch",
+      "package": "invalid/rule-optional",
+      "pin": "sha256:a9506be89203e5b0fbab73eeb93a10136a275841e717b938ad5d8b7b1b02f793",
+      "refused": {
+        "reason": "identity mismatch",
+        "file": null
+      }
     }
   ],
-  "built": []
+  "built": [
+    {
+      "name": "named-pipe-in-the-package",
+      "reason": "special file",
+      "file": "pipe",
+      "build": "copy packages/minimal and make a named pipe called pipe at its root"
+    },
+    {
+      "name": "file-without-read-permission",
+      "reason": "unreadable file",
+      "file": "rules/payment-minimum.shacl.ttl",
+      "build": "copy packages/minimal and remove every permission from rules/payment-minimum.shacl.ttl, then load it as a user that permissions apply to"
+    },
+    {
+      "name": "file-over-16-mib",
+      "reason": "limit exceeded",
+      "file": "rules/payment-minimum.shacl.ttl",
+      "build": "copy packages/minimal and replace rules/payment-minimum.shacl.ttl with 16777217 bytes of #"
+    },
+    {
+      "name": "root-that-does-not-exist",
+      "reason": "missing file",
+      "file": null,
+      "build": "name a directory that does not exist as the package root"
+    }
+  ]
 }

@@ -12,9 +12,10 @@ module Cardano.Tx.RuleSetConformanceSpec (spec) where
 
 import Control.Exception (IOException, try)
 import Control.Monad (filterM, forM, forM_, unless, when)
+import Data.Aeson (Value (..))
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
-import Data.List (isPrefixOf, nub)
+import Data.List (find, isPrefixOf, nub)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
@@ -65,7 +66,13 @@ import Cardano.Tx.RuleSet (
  )
 
 import Fixtures.RuleSet.Conformance
-import Fixtures.RuleSet.Support (shouldLoad, withPackageCopy)
+import Fixtures.RuleSet.Support (
+    Step (..),
+    copyTree,
+    setAt,
+    shouldLoad,
+    withPackageCopy,
+ )
 
 spec :: Spec
 spec = describe "rule set conformance suite" $ do
@@ -136,6 +143,34 @@ spec = describe "rule set conformance suite" $ do
             \conformanceCase ->
                 it (Text.unpack (caseName conformanceCase)) $
                     undoneDefect cases conformanceCase
+
+    describe "the two orders the format states" $ do
+        let named name =
+                maybe (fail ("no case " <> Text.unpack name)) pure $
+                    find ((== name) . caseName) cases
+            refusedFor constructor found =
+                case found of
+                    Refused reason _ ->
+                        constructorName reason `shouldBe` constructor
+                    other -> expectationFailure (show other)
+        it "the pin is compared before the content is compiled" $ do
+            c <-
+                named
+                    "wrong-pin-and-unsupported-construct-gives-identity-mismatch"
+            runCase c >>= refusedFor "IdentityMismatch"
+            runCase c{casePin = Nothing}
+                >>= refusedFor "UnsupportedConstruct"
+        it "the format number is read before the keys" $ do
+            c <-
+                named
+                    "unknown-format-and-unknown-key-gives-unknown-format-version"
+            runCase c >>= refusedFor "UnknownFormatVersion"
+            withSystemTempDirectory "format-one" $ \tmp -> do
+                let root = tmp </> "package"
+                copyTree (casePath c) root
+                setAt root [K "format"] (Number 1)
+                loadRuleSetPackage Nothing root
+                    >>= refusedFor "MalformedManifest" . observe
 
     describe "the refusals no directory can hold" $ do
         it "every built case of the index is built here, and no other" $
@@ -374,10 +409,10 @@ package loads.
 
 A pin is undone by loading without it: the package then loads, or is
 refused as the case that names it without a pin says. A linked root is
-undone by naming its target. A directory is a copy of a valid package, so
-there is one path at which it differs, restoring which makes it load, any
-other difference being a file added beside it. A root that is a regular
-file has nothing to restore.
+undone by naming its target. A directory is a copy of a valid package: it
+is compared with the valid package it differs least from, and restoring one
+differing path must make it load, every other difference being a file it
+adds. A root that is a regular file has nothing to restore.
 -}
 undoneDefect :: [ConformanceCase] -> ConformanceCase -> IO ()
 undoneDefect cases conformanceCase = do
@@ -403,13 +438,23 @@ undoneDefect cases conformanceCase = do
                     >>= shouldLoad
             | directory -> do
                 found <- entriesOf path
+                valid <-
+                    forM
+                        [ casePath c
+                        | c@ConformanceCase{caseOutcome = Loads _} <- cases
+                        ]
+                        entriesOf
+                let distance = length . differences found
+                    closest =
+                        filter
+                            ((== minimum (map distance valid)) . distance)
+                            valid
                 repairs <-
-                    forM ["minimal", "payments"] $ \base -> do
-                        valid <- entriesOf (indexRoot </> "packages" </> base)
-                        filterM (loadsWith found valid) (oneDefect found valid)
+                    forM closest $ \base ->
+                        filterM (loadsWith found base) (oneDefect found base)
                 when (all null repairs) $
                     expectationFailure
-                        "no single path of a valid package repairs it"
+                        "no single path of the closest valid package repairs it"
             | otherwise -> pure ()
   where
     loadsWith found valid at =
@@ -438,6 +483,20 @@ entriesOf root = go ""
                         then Map.insert relative Directory <$> go relative
                         else Map.singleton relative . File <$> BS.readFile full
 
+-- | The outermost paths at which two packages differ.
+differences :: Map FilePath Entry -> Map FilePath Entry -> [FilePath]
+differences found valid =
+    [ path
+    | path <- differing
+    , not (any (`isAbove` path) differing)
+    ]
+  where
+    differing =
+        [ path
+        | path <- Map.keys (Map.union found valid)
+        , Map.lookup path found /= Map.lookup path valid
+        ]
+
 {- | The paths at which a package differs from a valid one that could each
 be its whole defect: every other difference is a file it adds.
 -}
@@ -448,16 +507,7 @@ oneDefect found valid =
     , all (\other -> other == at || Map.notMember other valid) outermost
     ]
   where
-    differing =
-        [ path
-        | path <- Map.keys (Map.union found valid)
-        , Map.lookup path found /= Map.lookup path valid
-        ]
-    outermost =
-        [ path
-        | path <- differing
-        , not (any (`isAbove` path) differing)
-        ]
+    outermost = differences found valid
 
 isAbove :: FilePath -> FilePath -> Bool
 isAbove above below =
