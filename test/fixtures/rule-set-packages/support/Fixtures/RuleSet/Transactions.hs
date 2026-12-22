@@ -204,6 +204,7 @@ exampleFiles =
         <> stakeReferenceFiles
         <> refundAddressFiles
         <> configuredAmountFiles
+        <> formatFiles
 
 minimalFiles :: [ExampleFile]
 minimalFiles =
@@ -212,6 +213,36 @@ minimalFiles =
     , file "minimal" "examples/large-payment.hex" CborHex $
         transaction [stubTxIn 2] [pay 1 50_000_000]
     ]
+
+{- | The examples of the packages that state what format 1 accepts. They
+carry the transactions of the @minimal@ and @payments@ examples.
+-}
+formatFiles :: [ExampleFile]
+formatFiles =
+    concatMap
+        smallAndLarge
+        [ "unreferenced-identifier"
+        , "typed-datums-without-blueprint"
+        , "nesting-at-limit"
+        ]
+        <> concatMap joinsOverlay ["overlay-entity", "overlay-leaf-types"]
+  where
+    joinsOverlay package =
+        [ file package "examples/to-order.hex" CborHex $
+            transaction
+                [stubTxIn 5]
+                [payScript 30_000_000, pay 1 30_000_000]
+        , file package "examples/to-key.hex" CborHex $
+            transaction
+                [stubTxIn 6]
+                [pay 1 30_000_000, pay 2 30_000_000]
+        ]
+    smallAndLarge package =
+        [ file package "examples/small-payment.hex" CborHex $
+            transaction [stubTxIn 1] [pay 1 5_000_000]
+        , file package "examples/large-payment.hex" CborHex $
+            transaction [stubTxIn 2] [pay 1 50_000_000]
+        ]
 
 paymentsFiles :: [ExampleFile]
 paymentsFiles =

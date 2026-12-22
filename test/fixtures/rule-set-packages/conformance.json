@@ -84,6 +84,41 @@
       "loads": {
         "identity": "sha256:1080401d0279c3318b982c95e5807d64d529c79437251bd39b6c2b75373fe308"
       }
+    },
+    {
+      "name": "loads-nesting-at-limit",
+      "package": "packages/nesting-at-limit",
+      "loads": {
+        "identity": "sha256:2d00f114effa2196a758fad8eafcb902e2a3dd15b1c8b79a90608d3f53580ace"
+      }
+    },
+    {
+      "name": "loads-overlay-entity",
+      "package": "packages/overlay-entity",
+      "loads": {
+        "identity": "sha256:d49cfe6204ad25c5e7231869932cb80ac5f659aebb58eab05e3c8fba7896cd00"
+      }
+    },
+    {
+      "name": "loads-overlay-leaf-types",
+      "package": "packages/overlay-leaf-types",
+      "loads": {
+        "identity": "sha256:fc304863c0c84d422b23b15b9ba1f30d58c420730008cf0547be06c6d7733b1d"
+      }
+    },
+    {
+      "name": "loads-typed-datums-without-blueprint",
+      "package": "packages/typed-datums-without-blueprint",
+      "loads": {
+        "identity": "sha256:fe7eecf4789911d89ff1503b982f0c1e73035d9c6b51031691a0a696ef6354d5"
+      }
+    },
+    {
+      "name": "loads-unreferenced-identifier",
+      "package": "packages/unreferenced-identifier",
+      "loads": {
+        "identity": "sha256:7eb20a3eb4b503f8a1b5e3357838df12fa6a6009a2d3c94932149f1fde514fe6"
+      }
     }
   ],
   "built": []
