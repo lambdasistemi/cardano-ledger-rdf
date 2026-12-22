@@ -21,6 +21,7 @@ import Data.Time.Calendar (fromGregorian)
 import Data.Time.Clock (UTCTime (..))
 import System.Directory (
     createDirectoryIfMissing,
+    createDirectoryLink,
     doesDirectoryExist,
     getPermissions,
     listDirectory,
@@ -29,12 +30,14 @@ import System.Directory (
     setModificationTime,
     setOwnerExecutable,
     setPermissions,
+    withCurrentDirectory,
  )
 import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
 import System.IO.Temp (withSystemTempDirectory)
 import System.Process (readCreateProcessWithExitCode, shell)
 import Test.Hspec (
+    Expectation,
     Spec,
     describe,
     it,
@@ -86,6 +89,28 @@ recorded :: IO [(String, Text)]
 recorded = do
     contents <- readFile (fixturesRoot </> "identities.txt")
     pure [(name, Text.pack identity) | [name, identity] <- map words (lines contents)]
+
+-- | The identity recorded for one fixture package.
+recordedFor :: String -> IO Text
+recordedFor name =
+    recorded
+        >>= maybe (fail ("no recorded identity for " <> name)) pure
+            . lookup name
+
+{- | Endings a path can carry and still name the same thing, one of them
+a mixed run.
+-}
+rootEndings :: [String]
+rootEndings = ["/", "//", "/.", "/.//./"]
+
+{- | A directory given this way is a package that loads and has this
+identity.
+-}
+isPackage :: FilePath -> Text -> Expectation
+isPackage root expected = do
+    identity <- rendered root
+    (root, identity) `shouldBe` (root, expected)
+    loadRuleSetPackage Nothing root >>= shouldLoad
 
 -- | Every regular file of a directory, package-relative.
 filesOf :: FilePath -> IO [FilePath]
@@ -163,6 +188,31 @@ spec = describe "rule set package identity" $ do
                         fromFiles <- rendered dir
                         expected <- shellIdentity dir
                         fromFiles `shouldBe` expected
+
+    describe "real-root-unchanged" $
+        forM_ fixturePackages $ \name ->
+            it (name <> " keeps its identity, bare and with each ending") $ do
+                golden <- recordedFor name
+                forM_ ("" : rootEndings) $ \ending ->
+                    ((packagesRoot </> name) <> ending) `isPackage` golden
+
+    describe "parent-link-unchanged" $
+        it "a package below a linked directory keeps its identity" $ do
+            golden <- recordedFor "payments"
+            withPackageCopy "payments" $ \root ->
+                withSystemTempDirectory "parent-link" $ \dir -> do
+                    createDirectoryLink (takeDirectory root) (dir </> "above")
+                    forM_ ("" : rootEndings) $ \ending ->
+                        ((dir </> "above" </> "package") <> ending)
+                            `isPackage` golden
+
+    describe "root-spelling-kept" $
+        forM_ [".", "./", "./."] $ \spelling ->
+            it (spelling <> " inside a package directory is that package") $ do
+                golden <- recordedFor "payments"
+                withPackageCopy "payments" $ \root ->
+                    withCurrentDirectory root $
+                        spelling `isPackage` golden
 
     describe "identity-stable" $ do
         it "does not depend on the order of the listing" $
