@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "cases": [
+    {
+      "name": "loads-attestation-among-assets",
+      "package": "packages/attestation-among-assets",
+      "loads": {
+        "identity": "sha256:f463beaa50dd2b32767fc5a4230d1b12624a7b4154169fd22c4ceb230df4aaed"
+      }
+    },
+    {
+      "name": "loads-attestation-token",
+      "package": "packages/attestation-token",
+      "loads": {
+        "identity": "sha256:de12a6aaf25d328853d0c6d3ef684f5518e5e26379b4ef9de6b2eff3b271ff58"
+      }
+    },
+    {
+      "name": "loads-configured-amount",
+      "package": "packages/configured-amount",
+      "loads": {
+        "identity": "sha256:f183e8345750e44edabdcfdd1b25cb20535c57fdff22a9163d1d615d5708c407"
+      }
+    },
+    {
+      "name": "loads-internal-movement",
+      "package": "packages/internal-movement",
+      "loads": {
+        "identity": "sha256:75f14e641f17e1bbadbbdda08f1c9c18b4a617ec52b26b7ef8134f773aca7efa"
+      }
+    },
+    {
+      "name": "loads-minimal",
+      "package": "packages/minimal",
+      "loads": {
+        "identity": "sha256:a9506be89203e5b0fbab73eeb93a10136a275841e717b938ad5d8b7b1b02f793"
+      }
+    },
+    {
+      "name": "loads-payments",
+      "package": "packages/payments",
+      "loads": {
+        "identity": "sha256:14b286c7d634649939392963b1f62772a9200d9f55bf2c502946825d47139da9"
+      }
+    },
+    {
+      "name": "loads-refund-address",
+      "package": "packages/refund-address",
+      "loads": {
+        "identity": "sha256:14c8ec072ea8c44e7af4ec2b17733761a27cb5ccae2b546027fb42081ee1eed0"
+      }
+    },
+    {
+      "name": "loads-register-advance",
+      "package": "packages/register-advance",
+      "loads": {
+        "identity": "sha256:78cac9abc47e4f8e9ab0a14126cbe2e01e1e1147353856965e41ac38e9176d52"
+      }
+    },
+    {
+      "name": "loads-repayment",
+      "package": "packages/repayment",
+      "loads": {
+        "identity": "sha256:ab7806d0b1e9868e7eae61a57bb99c3c8626386d3b08f01066ba1832e7987898"
+      }
+    },
+    {
+      "name": "loads-stake-reference",
+      "package": "packages/stake-reference",
+      "loads": {
+        "identity": "sha256:cdfc9e8242758b3de1f84686dd2c74f4d917d9c354c5285e0b61600fdbdda2fb"
+      }
+    },
+    {
+      "name": "loads-swap-destination",
+      "package": "packages/swap-destination",
+      "loads": {
+        "identity": "sha256:c1691fe0ce77a0c605c4fe40c70e5d76edd16d3b8eb27cae4def64aba5345e0b"
+      }
+    },
+    {
+      "name": "loads-wallet",
+      "package": "packages/wallet",
+      "loads": {
+        "identity": "sha256:1080401d0279c3318b982c95e5807d64d529c79437251bd39b6c2b75373fe308"
+      }
+    }
+  ],
+  "built": []
+}

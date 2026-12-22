@@ -3,10 +3,11 @@ Module      : Cardano.Tx.RuleSetIdentitySpec
 Description : The identity of a rule set package, against the documented shell pipeline.
 License     : Apache-2.0
 
-The golden identities of the fixture packages were recorded from the
-documented pipeline (@find@, @sort@, @sha256sum@), not from the library,
-and every run asks the pipeline again. The properties say what the
-identity does and does not depend on.
+The identities of the fixture packages are those of the conformance
+index. Every run asks the documented shell pipeline (@find@, @sort@,
+@sha256sum@) again for three of them, so what the index records is not
+only what the library says. The properties say what the identity does
+and does not depend on.
 -}
 module Cardano.Tx.RuleSetIdentitySpec (spec) where
 
@@ -14,7 +15,7 @@ import Control.Monad (forM, forM_)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
-import Data.List (isPrefixOf, sort)
+import Data.List (isPrefixOf, sort, stripPrefix)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Time.Calendar (fromGregorian)
@@ -73,8 +74,13 @@ import Cardano.Tx.RuleSet (
     renderPackageRefusal,
  )
 
+import Fixtures.RuleSet.Conformance (
+    ConformanceCase (..),
+    ConformanceIndex (..),
+    Outcome (..),
+    readIndex,
+ )
 import Fixtures.RuleSet.Support (
-    fixturesRoot,
     packagesRoot,
     shellIdentity,
     shouldLoad,
@@ -84,11 +90,18 @@ import Fixtures.RuleSet.Support (
 fixturePackages :: [String]
 fixturePackages = ["minimal", "payments", "wallet"]
 
--- | The identities recorded from the pipeline, by package name.
+-- | The identities the conformance index records, by package name.
 recorded :: IO [(String, Text)]
 recorded = do
-    contents <- readFile (fixturesRoot </> "identities.txt")
-    pure [(name, Text.pack identity) | [name, identity] <- map words (lines contents)]
+    index <- readIndex >>= either (fail . Text.unpack) pure
+    pure
+        [ (name, renderPackageIdentity identity)
+        | ConformanceCase
+            { casePackage = (stripPrefix "packages/" -> Just name)
+            , caseOutcome = Loads identity
+            } <-
+            indexCases index
+        ]
 
 -- | The identity recorded for one fixture package.
 recordedFor :: String -> IO Text
