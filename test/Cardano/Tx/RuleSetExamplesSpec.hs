@@ -59,6 +59,7 @@ import Fixtures.RuleSet.Transactions (
     Encoding (..),
     byronCollateralSpender,
     byronProducer,
+    byronReferencer,
     byronSpender,
     encodeExample,
  )
@@ -261,6 +262,38 @@ spec = describe "examples-discipline" $ do
                 outcomes `shouldSatisfy` (not . examplesHold)
                 -- the other entries are still evaluated
                 length outcomes `shouldSatisfy` (> 1)
+
+    describe "an example that reads, as a reference input, an output paid to a Byron address" $
+        it "is judged as it is when the producer is not supplied: not a refusal, not an exception" $ do
+            let outcomesWith producers = outcomesAfter $ \root -> do
+                    createDirectoryIfMissing True (root </> "examples/byron")
+                    BS.writeFile
+                        (root </> "examples/byron/producer.hex")
+                        (encodeExample CborHex byronProducer)
+                    BS.writeFile
+                        (root </> "examples/byron/referencer.hex")
+                        (encodeExample CborHex byronReferencer)
+                    editAt root [K "rules", I 2, K "examples", K "violating"] $ \case
+                        Just (Array examples) ->
+                            Just . Array $
+                                examples
+                                    <> pure
+                                        ( Aeson.object
+                                            [ "transaction" Aeson..= ("examples/byron/referencer.hex" :: Text)
+                                            , "producers" Aeson..= producers
+                                            ]
+                                        )
+                        other -> other
+                observedAt outcomes =
+                    [ outcomeObserved o
+                    | o <- outcomes
+                    , outcomeExample o == "examples/byron/referencer.hex"
+                    ]
+            supplied <- outcomesWith ["examples/byron/producer.hex" :: Text]
+            unsupplied <- outcomesWith ([] :: [Text])
+            length (observedAt supplied) `shouldBe` 1
+            observedAt supplied `shouldBe` observedAt unsupplied
+            observedAt supplied `shouldSatisfy` all (\case ObservedRefusal _ -> False; _ -> True)
 
     describe "examplesHold" $ do
         let outcome = ExampleOutcome "r" "e"

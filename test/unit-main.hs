@@ -40,6 +40,8 @@ import Cardano.Tx.Graph.Emit.ProposalSpec qualified as GraphEmitProposalSpec
 import Cardano.Tx.Graph.Emit.ProposalVariantsSpec qualified as GraphEmitProposalVariantsSpec
 import Cardano.Tx.Graph.Emit.RedeemerDocsSpec qualified as GraphEmitRedeemerDocsSpec
 import Cardano.Tx.Graph.Emit.RedeemerLinkTypeSpec qualified as GraphEmitRedeemerLinkTypeSpec
+import Cardano.Tx.Graph.Emit.ReferenceInputDocsSpec qualified as GraphEmitReferenceInputDocsSpec
+import Cardano.Tx.Graph.Emit.ReferenceInputResolvedSpec qualified as GraphEmitReferenceInputResolvedSpec
 import Cardano.Tx.Graph.Emit.ReproducibilitySpec qualified as GraphEmitReproducibilitySpec
 import Cardano.Tx.Graph.Emit.RequiredSignersSpec qualified as GraphEmitRequiredSignersSpec
 import Cardano.Tx.Graph.Emit.ResolvedDatumDocsSpec qualified as GraphEmitResolvedDatumDocsSpec
@@ -76,6 +78,7 @@ import Cardano.Tx.Graph.TxGraphExeSpec qualified as GraphTxGraphExeSpec
 import Cardano.Tx.RuleSetAdvanceSpec qualified as RuleSetAdvanceSpec
 import Cardano.Tx.RuleSetAssetsSpec qualified as RuleSetAssetsSpec
 import Cardano.Tx.RuleSetAttestationSpec qualified as RuleSetAttestationSpec
+import Cardano.Tx.RuleSetConfiguredAmountSpec qualified as RuleSetConfiguredAmountSpec
 import Cardano.Tx.RuleSetDocsSpec qualified as RuleSetDocsSpec
 import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
 import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
@@ -129,6 +132,8 @@ main = hspec $ do
     GraphEmitOutputLovelaceSpec.spec
     GraphEmitOutputScriptRefSpec.spec
     GraphEmitPlutusDataDocsSpec.spec
+    GraphEmitReferenceInputDocsSpec.spec
+    GraphEmitReferenceInputResolvedSpec.spec
     GraphEmitResolvedDatumDocsSpec.spec
     GraphEmitResolvedDatumSpec.spec
     GraphEmitPlutusDataStructureSpec.spec
@@ -180,6 +185,7 @@ main = hspec $ do
     RuleSetRepaymentSpec.spec
     RuleSetSwapDestinationSpec.spec
     RuleSetReportSpec.spec
+    RuleSetConfiguredAmountSpec.spec
     RuleSetRefundAddressSpec.spec
     RuleSetStakeReferenceSpec.spec
     RuleSetValidateSpec.spec

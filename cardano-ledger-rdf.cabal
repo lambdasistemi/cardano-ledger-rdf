@@ -237,6 +237,8 @@ test-suite unit-tests
     Cardano.Tx.Graph.Emit.RedeemerDocsSpec
     Cardano.Tx.Graph.Emit.RedeemerFixtures
     Cardano.Tx.Graph.Emit.RedeemerLinkTypeSpec
+    Cardano.Tx.Graph.Emit.ReferenceInputDocsSpec
+    Cardano.Tx.Graph.Emit.ReferenceInputResolvedSpec
     Cardano.Tx.Graph.Emit.ReproducibilitySpec
     Cardano.Tx.Graph.Emit.RequiredSignersSpec
     Cardano.Tx.Graph.Emit.ResolvedDatumDocsSpec
@@ -275,6 +277,7 @@ test-suite unit-tests
     Cardano.Tx.RuleSetAdvanceSpec
     Cardano.Tx.RuleSetAssetsSpec
     Cardano.Tx.RuleSetAttestationSpec
+    Cardano.Tx.RuleSetConfiguredAmountSpec
     Cardano.Tx.RuleSetDocsSpec
     Cardano.Tx.RuleSetExamplesSpec
     Cardano.Tx.RuleSetFixturesSpec

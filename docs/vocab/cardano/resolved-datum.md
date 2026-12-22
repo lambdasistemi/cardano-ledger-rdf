@@ -8,6 +8,9 @@ of the datum of a spent output, for example the address a script's datum
 commits a refund to, reads it from that node with plain triple patterns,
 exactly as it reads the datum of an output of the transaction.
 
+A reference input resolves to the same block, written by the same code: see
+[the output a reference input resolves to](reference-input-resolved.md).
+
 The resolved output carries `cardano:hasDatum` to a `cardano:Datum` node in the
 shape of the datum of an output of the transaction
 ([plutus data of a datum](plutus-data.md)). What the node carries depends on
