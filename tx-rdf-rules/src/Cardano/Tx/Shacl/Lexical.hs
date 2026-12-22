@@ -6,6 +6,9 @@ module Cardano.Tx.Shacl.Lexical (
     Parser,
     Fault (..),
     runLexical,
+    lexPrefix,
+    bareWord,
+    writeLocalName,
     sc,
     lexeme,
     symbol,
@@ -34,6 +37,7 @@ import Data.Text.Read qualified as Read
 import Text.Megaparsec
 import Text.Megaparsec.Char
 
+-- | A parser over a text, giving up with a 'Fault'.
 type Parser = Parsec Fault Text
 
 -- | Why a parser gave up, beyond not matching the grammar.
@@ -81,6 +85,27 @@ runLexical parser input =
             . Text.pack
             . parseErrorTextPretty
 
+{- | Runs a terminal at the start of a text, for a reader that takes one
+token at a time: the value, the text it took, white space and comments
+after it included, and the text left.
+-}
+lexPrefix :: Parser a -> Text -> Maybe (a, Text, Text)
+lexPrefix parser input =
+    case runParser taking "" input of
+        Right (value, taken, rest) ->
+            Just (value, Text.take taken input, rest)
+        Left _ -> Nothing
+  where
+    taking = (,,) <$> parser <*> getOffset <*> getInput
+
+-- | A run of name characters that is no prefixed name.
+bareWord :: Parser Text
+bareWord = lexeme $ takeWhile1P Nothing isNameChar
+
+{- | Reads white space, which is a space, a tab, a carriage return or a
+newline, and comments, each from @#@ up to a carriage return or a
+newline. It may read nothing.
+-}
 sc :: Parser ()
 sc = skipMany (blank <|> comment)
   where
@@ -88,9 +113,15 @@ sc = skipMany (blank <|> comment)
     comment =
         void (char '#' *> takeWhileP Nothing (\c -> c /= '\n' && c /= '\r'))
 
+{- | Reads what the given parser reads, then the white space and comments
+after it.
+-}
 lexeme :: Parser a -> Parser a
 lexeme = (<* sc)
 
+{- | Reads exactly this text, whatever follows it, then the white space
+and comments after it.
+-}
 symbol :: Text -> Parser ()
 symbol = lexeme . void . string
 
@@ -194,8 +225,31 @@ prefixedName = lexeme $ do
         pure (Text.pack ['%', high, low])
     escaped = do
         _ <- char '\\'
-        Text.singleton
-            <$> satisfy (`elem` ("_~.-!$&'()*+,;=/?#@%" :: String))
+        Text.singleton <$> satisfy (`elem` localEscapes)
+
+-- | What a local name may hold after a backslash.
+localEscapes :: String
+localEscapes = "_~.-!$&'()*+,;=/?#@%"
+
+{- | A local name as a prefixed name writes it: 'prefixedName' reads the
+result back as the name. A character is escaped only where Turtle asks for
+it, so a name of letters, digits, @_@, inner @-@ and inner @.@ is itself.
+-}
+writeLocalName :: Text -> Text
+writeLocalName local =
+    Text.concat (zipWith write [0 ..] (Text.unpack local))
+  where
+    end = Text.length local - 1
+    write position c
+        | c == '%' && percentAt position = Text.singleton c
+        | c == '.' && position /= 0 && position /= end = Text.singleton c
+        | c == ':' || isStartChar c || isDigit c = Text.singleton c
+        | position /= 0 && isNameChar c = Text.singleton c
+        | c `elem` localEscapes = Text.pack ['\\', c]
+        | otherwise = Text.singleton c
+    percentAt position =
+        let digits = Text.take 2 (Text.drop (position + 1) local)
+         in Text.length digits == 2 && Text.all isHexDigit digits
 
 -- | Name characters in which dots may appear, but not at the end.
 dotted :: Parser Text -> Parser Text

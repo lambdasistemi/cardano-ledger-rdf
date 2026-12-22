@@ -14,13 +14,13 @@
 
 ## Slice overlay-names
 
-- [ ] import-refused-however-spelled
-- [ ] entity-rules-see-resolved-names
-- [ ] identifier-values-checked-alike
-- [ ] allowed-overlays-still-load
+- [x] import-refused-however-spelled
+- [x] entity-rules-see-resolved-names
+- [x] identifier-values-checked-alike
+- [x] allowed-overlays-still-load
 
 ## Every slice
 
-- [ ] identities-unchanged
-- [ ] cases-in-the-suite
-- [ ] limits-removed
+- [x] identities-unchanged
+- [x] cases-in-the-suite
+- [x] limits-removed

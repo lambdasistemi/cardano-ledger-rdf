@@ -237,7 +237,7 @@ suite](#the-conformance-suite) that end in that reason.
 | unknown format version | `format` is not the number `1` | `rule-set.json` | `unknown-format-version`, `unknown-format-and-unknown-key-gives-unknown-format-version` |
 | unsupported vocabulary | the IRI and version are not a supported pair | `rule-set.json` | `unsupported-vocabulary-version` |
 | unsupported construct | a rule file uses something outside the subset; the construct is named | the rule file | `rule-sh-property`, `rule-sh-target-node`, `rule-owl-imports`, `rule-optional`, `rule-union`, `rule-property-path`, `rule-function-call`, `rule-and`, `rule-filter-exists`, `rule-count`, `rule-correlated-not-exists-subquery`, `rule-total-joined-with-pattern` |
-| invalid content | a rule file, overlay or blueprint is not valid for its role | that file | `rule-not-turtle`, `rule-shape-without-target`, `overlay-not-turtle`, `overlay-owl-imports`, `overlay-reference-to-nothing`, `overlay-identifier-not-typed`, `overlay-identifier-iri-not-canonical`, `overlay-reference-not-a-node`, `overlay-unknown-leaf-type`, `overlay-referenced-bytes-wrong-form`, `overlay-unreferenced-bytes-wrong-form`, `overlay-blank-node-property-list`, `overlay-entity-without-label`, `blueprint-not-cip57`, `blueprint-unread-keyword`, `blueprint-unread-keyword-beside-data-type`, `blueprint-unread-keyword-in-definition`, `blueprint-missing-definition`, `rule-property-shape-typed`, `rule-namespace-iri` |
+| invalid content | a rule file, overlay or blueprint is not valid for its role | that file | `rule-not-turtle`, `rule-shape-without-target`, `overlay-not-turtle`, `overlay-owl-imports`, `overlay-reference-to-nothing`, `overlay-identifier-not-typed`, `overlay-identifier-iri-not-canonical`, `overlay-reference-not-a-node`, `overlay-unknown-leaf-type`, `overlay-referenced-bytes-wrong-form`, `overlay-unreferenced-bytes-wrong-form`, `overlay-blank-node-property-list`, `overlay-entity-without-label`, `overlay-entity-through-base-without-label`, `overlay-import-through-base`, `overlay-import-with-escape`, `overlay-label-after-carriage-return`, `overlay-identifier-leaf-type-language`, `overlay-identifier-second-leaf-type-iri`, `overlay-identifier-bytes-datatype`, `blueprint-not-cip57`, `blueprint-unread-keyword`, `blueprint-unread-keyword-beside-data-type`, `blueprint-unread-keyword-in-definition`, `blueprint-missing-definition`, `rule-property-shape-typed`, `rule-namespace-iri` |
 | missing file | a path of the manifest, the manifest itself or the root is not there | the missing path, or the root | `no-manifest`, `listed-rule-absent`, `root-is-a-file`, `root-that-does-not-exist`, `root-is-a-named-pipe` |
 | path escaping the package | a manifest path is not a path as defined above, or names a directory | `rule-set.json` | `path-with-parent-segment`, `absolute-path`, `path-names-a-directory`, `path-with-unprintable-character`, `manifest-is-a-directory` |
 | symbolic link | a symbolic link is in the package, or is its root | the link, or the root | `link-in-package`, `root-is-a-link`, `root-is-a-link-named-with-a-slash` |
@@ -394,15 +394,6 @@ string, the bytes in the form of the leaf type. An entity writes its label once,
 and a node that a reference names writes its leaf type and its bytes once each:
 the same statement written twice is refused. Statements the format gives no
 meaning are part of the overlay and join the transaction graph.
-
-A known limit of the loader of this repository: it loads two overlays that this
-page refuses. A predicate written as a relative IRI that `@base` completes to
-`owl:imports` is not refused: the import is not followed, and its statement stays
-in the overlay and joins the graph. On an identifier node that no entity
-references, a leaf type or bytes with a language tag or a datatype is accepted,
-and so is a second object for either that is an IRI or a blank node; a second
-literal is refused. It is tracked in
-https://github.com/lambdasistemi/cardano-ledger-rdf/issues/167.
 
 Leaf type names that are not in the table are **reserved**: a publisher must not
 use them. A reader refuses one on a referenced node. The loader also loads one
@@ -658,15 +649,13 @@ Format 1 is closed: a reader refuses a manifest key, evidence name, SHACL or
 SPARQL construct, blueprint schema keyword, `dataType` value, vocabulary or
 format number that it does not know. A package that uses something newer is
 refused by an older reader, never read in part. That is why every statement of a
-rule file has to belong to a shape. The loader of this repository has known
-limits for [the overlay](#the-overlay).
+rule file has to belong to a shape.
 
 **Always, within format 1**, a package that this page allows and a 1.x reader
 loads is loaded by every later 1.x reader, with the same identity, and its rules
 fire on the same graphs. There is one exception: the reserved leaf type names. A
 later minor version may give such a name a meaning, and then refuse a package
-that uses it on an identifier node no entity references. A package that this
-page refuses, and a reader loads only through a known limit, has no promise.
+that uses it on an identifier node no entity references.
 
 **The promise is about graphs.** Which graph a transaction gives is the matter of
 the vocabulary and is not part of format 1: a later reader may add statements to
@@ -680,8 +669,8 @@ Turtle or SPARQL syntax, with its standard meaning; a blueprint schema keyword o
 `dataType` value it starts to read; a supported vocabulary version; an overlay
 leaf type; names with characters that a later Unicode version assigns; a higher
 limit. An older reader refuses a package that uses such an addition, apart from
-the known limits above and a reserved leaf type name on a node that no entity
-references. The package's documentation says which reader version it needs.
+a reserved leaf type name on a node that no entity references. The package's
+documentation says which reader version it needs.
 
 **A new number is needed for**: a new, removed or renamed manifest key, a new
 evidence name, a meaning for a blueprint member outside a schema that is not

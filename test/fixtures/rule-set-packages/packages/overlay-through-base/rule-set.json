@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "name": "overlay-through-base",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": [
+    "overlay"
+  ],
+  "rules": [
+    {
+      "file": "rules/frozen-destination.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/to-order.hex"
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/to-key.hex"
+          }
+        ]
+      }
+    }
+  ],
+  "overlay": "overlay/operator.ttl"
+}

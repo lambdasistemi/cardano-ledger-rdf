@@ -43,6 +43,7 @@ import Cardano.Tx.Graph.Rules.Load.Types (
     LeafType (..),
     LiteralForm (..),
  )
+import Cardano.Tx.Shacl.Lexical (writeLocalName)
 
 import Data.ByteString (ByteString)
 import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
@@ -228,11 +229,12 @@ renderEntity
                 Just r -> "  treasury:role " <> renderLiteral r <> " ;\n"
                 Nothing -> ""
             paidViaLine = case entityPaidVia of
-                Just s -> "  treasury:paidVia :" <> s <> " ;\n"
+                Just s ->
+                    "  treasury:paidVia :" <> writeLocalName s <> " ;\n"
                 Nothing -> ""
             entityHead =
                 ":"
-                    <> entitySlug
+                    <> writeLocalName entitySlug
                     <> " a "
                     <> entityType
                     <> " ;\n"

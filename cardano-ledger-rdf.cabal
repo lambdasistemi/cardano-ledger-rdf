@@ -140,6 +140,7 @@ library
     , transformers               >=0.6  && <0.7
     , tree-view                  >=0.5  && <0.6
     , tx-rdf-core                >=0.6  && <0.7
+    , tx-rdf-rules               >=0.5  && <0.6
     , yaml                       >=0.11 && <0.12
 
 executable cq-rdf
@@ -285,6 +286,7 @@ test-suite unit-tests
     Cardano.Tx.RuleSetFileNamesSpec
     Cardano.Tx.RuleSetFixturesSpec
     Cardano.Tx.RuleSetIdentitySpec
+    Cardano.Tx.RuleSetOverlayNamesSpec
     Cardano.Tx.RuleSetRefundAddressSpec
     Cardano.Tx.RuleSetRefusalSpec
     Cardano.Tx.RuleSetRepaymentSpec

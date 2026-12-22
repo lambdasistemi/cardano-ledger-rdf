@@ -86,6 +86,7 @@ import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
 import Cardano.Tx.RuleSetFileNamesSpec qualified as RuleSetFileNamesSpec
 import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
 import Cardano.Tx.RuleSetIdentitySpec qualified as RuleSetIdentitySpec
+import Cardano.Tx.RuleSetOverlayNamesSpec qualified as RuleSetOverlayNamesSpec
 import Cardano.Tx.RuleSetRefundAddressSpec qualified as RuleSetRefundAddressSpec
 import Cardano.Tx.RuleSetRefusalSpec qualified as RuleSetRefusalSpec
 import Cardano.Tx.RuleSetRepaymentSpec qualified as RuleSetRepaymentSpec
@@ -182,6 +183,7 @@ main = hspec $ do
     RuleSetFileNamesSpec.spec
     RuleSetFixturesSpec.spec
     RuleSetIdentitySpec.spec
+    RuleSetOverlayNamesSpec.spec
     RuleSetRefusalSpec.spec
     RuleSetAdvanceSpec.spec
     RuleSetAttestationSpec.spec

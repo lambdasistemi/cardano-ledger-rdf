@@ -1,0 +1,7 @@
+# An identifier node no entity refers to, under an IRI that is not its own,
+# with a known leaf type.
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+
+<https://example.test/operator#spare> a cardano:Identifier ;
+    cardano:leafType "TxId"@en ;
+    cardano:bytesHex "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a" .

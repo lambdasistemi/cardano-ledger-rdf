@@ -107,6 +107,13 @@
       }
     },
     {
+      "name": "loads-overlay-name-characters",
+      "package": "packages/overlay-name-characters",
+      "loads": {
+        "identity": "sha256:c9c62f92ba7c2333da9599a48e47be7918df1a9b995d3317b7e25f4366262007"
+      }
+    },
+    {
       "name": "loads-overlay-leaf-types",
       "package": "packages/overlay-leaf-types",
       "loads": {
@@ -528,6 +535,62 @@
       }
     },
     {
+      "name": "overlay-import-through-base",
+      "package": "invalid/overlay-import-through-base",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-import-with-escape",
+      "package": "invalid/overlay-import-with-escape",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-entity-through-base-without-label",
+      "package": "invalid/overlay-entity-through-base-without-label",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-identifier-leaf-type-language",
+      "package": "invalid/overlay-identifier-leaf-type-language",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-identifier-second-leaf-type-iri",
+      "package": "invalid/overlay-identifier-second-leaf-type-iri",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-identifier-bytes-datatype",
+      "package": "invalid/overlay-identifier-bytes-datatype",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-label-after-carriage-return",
+      "package": "invalid/overlay-label-after-carriage-return",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
       "name": "no-manifest",
       "package": "invalid/no-manifest",
       "refused": {
@@ -669,6 +732,20 @@
       "package": "packages/declared-prefixes",
       "loads": {
         "identity": "sha256:68d259387369f18b4bae063a102507c53bcb0e83c96d16efede97e9ea5ea8f82"
+      }
+    },
+    {
+      "name": "loads-overlay-through-base",
+      "package": "packages/overlay-through-base",
+      "loads": {
+        "identity": "sha256:b7a4bec541ba3e65dd60aff527bb4d2b3e72e66f65ede508b5ef5685ef8fc51b"
+      }
+    },
+    {
+      "name": "loads-unreferenced-identifier-repeated",
+      "package": "packages/unreferenced-identifier-repeated",
+      "loads": {
+        "identity": "sha256:e307eedfe400f010ebada180c1cf2388db32b0e3a75fd96ae7e3a4ac8c01fa09"
       }
     },
     {

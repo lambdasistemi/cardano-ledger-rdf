@@ -17,9 +17,11 @@ module Cardano.Tx.RuleSet.Overlay (
 
 import Cardano.Tx.Graph.Emit.Vocab (cardanoPrefix)
 import Cardano.Tx.Graph.Rules.Load.Parse.Turtle (
-    parseRulesTurtleImportsWithFile,
+    parsePackageOverlay,
+    requireSeen,
  )
 import Cardano.Tx.Graph.Rules.Load.Types (RulesLoadError (..))
+import Cardano.Tx.Quote (quoteText)
 import Cardano.Tx.RuleSet.Types (
     PackageOverlay (..),
     PackageRefusal (..),
@@ -32,10 +34,10 @@ import Cardano.Tx.Shacl (
     Triple (..),
     defaultLimits,
     graphTriples,
-    readTurtleGraph,
     renderRefusal,
  )
-import Cardano.Tx.Shacl.Rdf (rdfType)
+import Cardano.Tx.Shacl.Rdf (graphFromList, rdfType)
+import Cardano.Tx.Shacl.Turtle (parseTurtle)
 import Control.Monad (forM, unless)
 import Data.Bifunctor (first)
 import Data.ByteString (ByteString)
@@ -52,15 +54,25 @@ import Data.Text.Encoding qualified as TextEncoding
 compileOverlay ::
     FilePath -> ByteString -> Either PackageRefusal PackageOverlay
 compileOverlay file bytes = do
-    (imports, _) <-
+    checked <-
         first (refuse . InvalidContent . loadError) $
-            parseRulesTurtleImportsWithFile file bytes
-    unless (null imports) . Left . refuse . InvalidContent $
-        "owl:imports is not followed: " <> Text.intercalate ", " imports
-    graph <-
+            parsePackageOverlay file bytes
+    written <-
         first (refuse . InvalidContent . renderRefusal) $
-            readTurtleGraph defaultLimits file bytes
-    let statements = graphTriples graph
+            parseTurtle defaultLimits file bytes
+    first (refuse . InvalidContent) (requireSeen checked written)
+    let statements = graphTriples (graphFromList (map fst written))
+        -- judged on the statements that join the transaction graph
+        imports =
+            [ target
+            | Triple _ p target <- statements
+            , p == Iri "http://www.w3.org/2002/07/owl#imports"
+            ]
+    unless (null imports) . Left . refuse . InvalidContent $
+        "owl:imports is not followed: "
+            <> Text.intercalate
+                ", "
+                [quoteText target | Iri target <- imports]
     identifiers <- first (refuse . InvalidContent) (identifierNodes statements)
     let rename = \case
             Blank label ->

@@ -55,7 +55,7 @@ import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 
-import Cardano.Tx.Graph.Rules.Load.Naming (roleSuffix)
+import Cardano.Tx.Graph.Rules.Load.Naming (bnodeLabel)
 import Cardano.Tx.Graph.Rules.Load.Types (
     EntityDecl (..),
     EntityIdentifier (..),
@@ -173,13 +173,13 @@ lookupTextIdentifier tbl lt token =
 
 {- | The bnode name an 'EntityDecl' contributes for one of its
 'EntityIdentifier' values — @\<entitySlug\>_\<roleSuffix
-leafType\>@. Wraps 'Cardano.Tx.Graph.Rules.Load.Naming.roleSuffix'
+leafType\>@. Wraps 'Cardano.Tx.Graph.Rules.Load.Naming.bnodeLabel'
 so the entity-named branch of this lookup stays byte-equal to the
 overlay serializer's output (spec FR-013).
 -}
 entityBnodeName :: EntityDecl -> EntityIdentifier -> BnodeName
 entityBnodeName EntityDecl{entitySlug} EntityIdentifier{entityIdLeafType} =
-    BnodeName (entitySlug <> "_" <> roleSuffix entityIdLeafType)
+    BnodeName (bnodeLabel entitySlug entityIdLeafType)
 
 {- | The fallback bnode name for an unknown leaf — under the
 @_:cred_\<rolePrefix\>_\<bytes-prefix\>@ pattern for credential

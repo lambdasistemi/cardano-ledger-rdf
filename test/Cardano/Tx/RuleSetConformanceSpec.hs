@@ -671,6 +671,22 @@ mends =
         "overlay-identifier-not-typed"
         "_:order_script_id\n"
         "_:order_script_id a cardano:Identifier ;\n"
+    , inOverlay
+        "overlay-entity-through-base-without-label"
+        "op:order-script a <#Entity> ;\n"
+        "op:order-script a <#Entity> ;\n    rdfs:label \"order script\" ;\n"
+    , inOverlay
+        "overlay-identifier-bytes-datatype"
+        "^^<http://www.w3.org/2001/XMLSchema#string>"
+        ""
+    , inOverlay "overlay-identifier-leaf-type-language" "\"@en" "\""
+    , inOverlay
+        "overlay-identifier-second-leaf-type-iri"
+        ", <https://example.test/operator#other>"
+        ""
+    , inOverlay "overlay-import-through-base" "<#imports>" "<#seeAlso>"
+    , inOverlay "overlay-label-after-carriage-return" "# note\r" "# note "
+    , inOverlay "overlay-import-with-escape" "import\\u0073" "seeAlso"
     , inOverlay "overlay-not-turtle" "07\"\n" "07\" .\n"
     , inOverlay "overlay-owl-imports" "owl:imports" "rdfs:seeAlso"
     , inOverlay
