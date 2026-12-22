@@ -90,6 +90,7 @@ library
 
   other-modules:
     Cardano.Tx.Bech32
+    Cardano.Tx.Quote
     Cardano.Tx.RuleSet.Compile
     Cardano.Tx.RuleSet.Examples
     Cardano.Tx.RuleSet.Identity

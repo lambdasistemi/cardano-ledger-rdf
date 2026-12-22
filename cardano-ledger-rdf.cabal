@@ -277,6 +277,7 @@ test-suite unit-tests
     Cardano.Tx.RuleSetAdvanceSpec
     Cardano.Tx.RuleSetAssetsSpec
     Cardano.Tx.RuleSetAttestationSpec
+    Cardano.Tx.RuleSetBlueprintSpec
     Cardano.Tx.RuleSetConfiguredAmountSpec
     Cardano.Tx.RuleSetConformanceSpec
     Cardano.Tx.RuleSetDocsSpec

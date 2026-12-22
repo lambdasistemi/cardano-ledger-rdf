@@ -237,7 +237,7 @@ suite](#the-conformance-suite) that end in that reason.
 | unknown format version | `format` is not the number `1` | `rule-set.json` | `unknown-format-version`, `unknown-format-and-unknown-key-gives-unknown-format-version` |
 | unsupported vocabulary | the IRI and version are not a supported pair | `rule-set.json` | `unsupported-vocabulary-version` |
 | unsupported construct | a rule file uses something outside the subset; the construct is named | the rule file | `rule-sh-property`, `rule-sh-target-node`, `rule-owl-imports`, `rule-optional`, `rule-union`, `rule-property-path`, `rule-function-call`, `rule-and`, `rule-filter-exists`, `rule-count`, `rule-correlated-not-exists-subquery`, `rule-total-joined-with-pattern` |
-| invalid content | a rule file, overlay or blueprint is not valid for its role | that file | `rule-not-turtle`, `rule-shape-without-target`, `overlay-not-turtle`, `overlay-owl-imports`, `overlay-reference-to-nothing`, `overlay-identifier-not-typed`, `overlay-identifier-iri-not-canonical`, `overlay-reference-not-a-node`, `overlay-unknown-leaf-type`, `overlay-referenced-bytes-wrong-form`, `overlay-unreferenced-bytes-wrong-form`, `overlay-blank-node-property-list`, `overlay-entity-without-label`, `blueprint-not-cip57`, `rule-property-shape-typed`, `rule-namespace-iri` |
+| invalid content | a rule file, overlay or blueprint is not valid for its role | that file | `rule-not-turtle`, `rule-shape-without-target`, `overlay-not-turtle`, `overlay-owl-imports`, `overlay-reference-to-nothing`, `overlay-identifier-not-typed`, `overlay-identifier-iri-not-canonical`, `overlay-reference-not-a-node`, `overlay-unknown-leaf-type`, `overlay-referenced-bytes-wrong-form`, `overlay-unreferenced-bytes-wrong-form`, `overlay-blank-node-property-list`, `overlay-entity-without-label`, `blueprint-not-cip57`, `blueprint-unread-keyword`, `blueprint-unread-keyword-beside-data-type`, `blueprint-unread-keyword-in-definition`, `blueprint-missing-definition`, `rule-property-shape-typed`, `rule-namespace-iri` |
 | missing file | a path of the manifest, the manifest itself or the root is not there | the missing path, or the root | `no-manifest`, `listed-rule-absent`, `root-is-a-file`, `root-that-does-not-exist`, `root-is-a-named-pipe` |
 | path escaping the package | a manifest path is not a path as defined above, or names a directory | `rule-set.json` | `path-with-parent-segment`, `absolute-path`, `path-names-a-directory`, `path-with-unprintable-character`, `manifest-is-a-directory` |
 | symbolic link | a symbolic link is in the package, or is its root | the link, or the root | `link-in-package`, `root-is-a-link`, `root-is-a-link-named-with-a-slash` |
@@ -627,20 +627,10 @@ first `redeemer`. Inside a schema:
 
 A blueprint that breaks one of these is invalid content.
 
-A known limit of the loader of this repository: it does not yet refuse a schema
-keyword it does not read, nor a `$ref` to a definition that is missing. It is
-tracked in https://github.com/lambdasistemi/cardano-ledger-rdf/issues/166.
-Until then an unread keyword is not enforced: with a `schema`, `$ref`, `anyOf`
-or `dataType` beside it the datum is still typed, and with none of them it is
-untyped. Where the schema of the datum or redeemer in use refers to a missing
-definition, the graph carries the raw bytes and a `cardano:decodeError`, and no
-typed fields.
-
 **A rule cannot read by name a field of a datum that was not typed.** A rule
 that looks for a value there stays silent, and one that looks for its absence,
-with `FILTER NOT EXISTS`, can fire. A publisher must not rely on a keyword
-outside this list; the examples check reports a rule that does not do on an
-example what the manifest says it does.
+with `FILTER NOT EXISTS`, can fire. The examples check reports a rule that does
+not do on an example what the manifest says it does.
 
 ## Limits
 
@@ -669,8 +659,7 @@ SPARQL construct, blueprint schema keyword, `dataType` value, vocabulary or
 format number that it does not know. A package that uses something newer is
 refused by an older reader, never read in part. That is why every statement of a
 rule file has to belong to a shape. The loader of this repository has known
-limits for [blueprint schema keywords](#blueprints) and for
-[the overlay](#the-overlay).
+limits for [the overlay](#the-overlay).
 
 **Always, within format 1**, a package that this page allows and a 1.x reader
 loads is loaded by every later 1.x reader, with the same identity, and its rules

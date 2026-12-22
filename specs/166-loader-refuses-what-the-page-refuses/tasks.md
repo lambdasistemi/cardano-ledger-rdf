@@ -8,9 +8,9 @@
 
 ## Slice blueprint-schemas
 
-- [ ] unread-keyword-refused
-- [ ] dangling-reference-refused
-- [ ] allowed-blueprints-still-load
+- [x] unread-keyword-refused
+- [x] dangling-reference-refused
+- [x] allowed-blueprints-still-load
 
 ## Slice overlay-names
 

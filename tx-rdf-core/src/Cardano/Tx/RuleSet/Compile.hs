@@ -24,7 +24,7 @@ import Cardano.Tx.Blueprint (
     Blueprint,
     BlueprintPreamble (..),
     blueprintPreamble,
-    parseBlueprintJSON,
+    parseClosedBlueprintJSON,
  )
 import Cardano.Tx.Decode (ConwayTx, TxInputDecodeError (..), decodeConwayTxInput)
 import Cardano.Tx.Graph.Emit.Vocab (supportedVocabularies)
@@ -136,7 +136,7 @@ blueprintOf contents (script, file) = do
                 . ("not a CIP-57 blueprint: " <>)
                 . Text.pack
             )
-            (parseBlueprintJSON (LBS.fromStrict bytes))
+            (parseClosedBlueprintJSON (LBS.fromStrict bytes))
     hash <-
         maybe
             (Left (PackageRefusal (AtFile manifestFileName) (MalformedManifest "blueprints: bad script hash")))

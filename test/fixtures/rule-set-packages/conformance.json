@@ -496,6 +496,38 @@
       }
     },
     {
+      "name": "blueprint-unread-keyword",
+      "package": "invalid/blueprint-unread-keyword",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/annotations.cip57.json"
+      }
+    },
+    {
+      "name": "blueprint-unread-keyword-beside-data-type",
+      "package": "invalid/blueprint-unread-keyword-beside-data-type",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/annotations.cip57.json"
+      }
+    },
+    {
+      "name": "blueprint-unread-keyword-in-definition",
+      "package": "invalid/blueprint-unread-keyword-in-definition",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/annotations.cip57.json"
+      }
+    },
+    {
+      "name": "blueprint-missing-definition",
+      "package": "invalid/blueprint-missing-definition",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/annotations.cip57.json"
+      }
+    },
+    {
       "name": "no-manifest",
       "package": "invalid/no-manifest",
       "refused": {
@@ -637,6 +669,13 @@
       "package": "packages/declared-prefixes",
       "loads": {
         "identity": "sha256:68d259387369f18b4bae063a102507c53bcb0e83c96d16efede97e9ea5ea8f82"
+      }
+    },
+    {
+      "name": "loads-blueprint-annotations",
+      "package": "packages/blueprint-annotations",
+      "loads": {
+        "identity": "sha256:24337b509ec4e21c9805a86f858814986dadc825e7891ec1a831aba86d37df5f"
       }
     },
     {

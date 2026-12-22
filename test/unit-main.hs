@@ -78,6 +78,7 @@ import Cardano.Tx.Graph.TxGraphExeSpec qualified as GraphTxGraphExeSpec
 import Cardano.Tx.RuleSetAdvanceSpec qualified as RuleSetAdvanceSpec
 import Cardano.Tx.RuleSetAssetsSpec qualified as RuleSetAssetsSpec
 import Cardano.Tx.RuleSetAttestationSpec qualified as RuleSetAttestationSpec
+import Cardano.Tx.RuleSetBlueprintSpec qualified as RuleSetBlueprintSpec
 import Cardano.Tx.RuleSetConfiguredAmountSpec qualified as RuleSetConfiguredAmountSpec
 import Cardano.Tx.RuleSetConformanceSpec qualified as RuleSetConformanceSpec
 import Cardano.Tx.RuleSetDocsSpec qualified as RuleSetDocsSpec
@@ -184,6 +185,7 @@ main = hspec $ do
     RuleSetRefusalSpec.spec
     RuleSetAdvanceSpec.spec
     RuleSetAttestationSpec.spec
+    RuleSetBlueprintSpec.spec
     RuleSetAssetsSpec.spec
     RuleSetRepaymentSpec.spec
     RuleSetSwapDestinationSpec.spec
