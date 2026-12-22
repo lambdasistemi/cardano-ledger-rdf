@@ -400,10 +400,12 @@ the same statement written twice is refused. Statements the format gives no
 meaning are part of the overlay and join the transaction graph.
 
 A known limit of the loader of this repository: it loads two overlays that this
-page refuses. An `owl:imports` written as a relative IRI that `@base` completes
-is ignored. On an identifier node that no entity references, a leaf type or
-bytes with a language tag or a datatype, or with a second object that is not a
-string, is accepted. It is tracked in
+page refuses. A predicate written as a relative IRI that `@base` completes to
+`owl:imports` is not refused: the import is not followed, and its statement stays
+in the overlay and joins the graph. On an identifier node that no entity
+references, a leaf type or bytes with a language tag or a datatype is accepted,
+and so is a second object for either that is an IRI or a blank node; a second
+literal is refused. It is tracked in
 https://github.com/lambdasistemi/cardano-ledger-rdf/issues/167.
 
 Leaf type names that are not in the table are **reserved**: a publisher must not
@@ -572,6 +574,13 @@ own shapes give at least one result. The examples hold when every violating
 example makes its rule fire and every satisfying example leaves it silent. An
 example that cannot be evaluated is reported with its reason, never skipped.
 
+`validateWithPackage` judges a transaction graph, joined with the same overlay
+statements, with the shapes of every rule. On the same graph the two differ in
+their [limits](#limits): in the examples check each rule has the result count and
+the evaluation steps to itself, while a validation of the whole package shares
+one count of each among its rules. A validation can therefore be refused at a
+limit that no example reaches.
+
 ## Blueprints
 
 A blueprint is a CIP-57 JSON object. It types the datums and redeemers of one
@@ -580,10 +589,19 @@ script, and these are the members a reader reads:
 | where | members read |
 |---|---|
 | the blueprint | `preamble`, `validators`, `definitions` |
+| `preamble`, itself required | `title` and `plutusVersion`, both required |
+| a validator | `title`, `datum`, `redeemer` |
+| `datum`, `redeemer` | `title`, `schema`, which is required |
+| a schema | `title`, `schema`, `$ref`, `anyOf`, `dataType`, `index`, `fields`, `items`, `keys`, `values` |
 
 Any other member **outside a schema**, such as `compiledCode`, `hash` or
-`parameters`, is not read and has no effect in any 1.x reader. A member that is
-optional may also be written `null`, which counts as leaving it out.
+`parameters`, is not read and has no effect in any 1.x reader.
+
+The required members are `preamble` with its `title` and `plutusVersion`, the
+`schema` of a `datum` or `redeemer`, the `index` of a `constructor` and the
+`keys` and `values` of a `map`. Each other member in the table is optional and
+may also be written `null`, which counts as leaving it out. A required member
+may not be `null`.
 
 A datum is typed by the first `datum` among the validators, a redeemer by the
 first `redeemer`. Inside a schema:
