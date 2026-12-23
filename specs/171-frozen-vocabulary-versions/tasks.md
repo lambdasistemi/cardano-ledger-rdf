@@ -2,19 +2,19 @@
 
 ## Correction before the freeze
 
-- [ ] T001 committee-voter-class, in the emitter, the ontology and the exported vocabulary
-- [ ] T002 signer-leaf-words, in the ontology and `docs/vocab.md`
+- [x] T001 committee-voter-class, in the emitter, the ontology and the exported vocabulary
+- [x] T002 signer-leaf-words, in the ontology and `docs/vocab.md`
 
 ## Vocabulary versions
 
-- [ ] T003 version-is-an-input, second-version-is-an-addition
-- [ ] T004 recorded-graphs, recordings-are-not-rewritten, version-without-recordings-fails
-- [ ] T005 coverage-from-the-vocabulary, and the one-time source coverage
-- [ ] T006 commands-name-the-version
-- [ ] T007 docs
+- [x] T003 version-is-an-input, second-version-is-an-addition
+- [x] T004 recorded-graphs, recordings-are-not-rewritten, version-without-recordings-fails
+- [x] T005 coverage-from-the-vocabulary, and the one-time source coverage
+- [x] T006 commands-name-the-version
+- [x] T007 docs
 
 ## Unresolved inputs of an example
 
-- [ ] T008 unresolved-input-fails, evidence-not-listed-unchanged, collateral-not-named
-- [ ] T009 fixtures-repaired, old-bytes-keep-their-identity
-- [ ] T010 the examples check in `docs/rule-set-package.md` and the command's help, where they describe it
+- [x] T008 unresolved-input-fails, evidence-not-listed-unchanged, collateral-not-named
+- [x] T009 fixtures-repaired, old-bytes-keep-their-identity
+- [x] T010 the examples check in `docs/rule-set-package.md` and the command's help, where they describe it
