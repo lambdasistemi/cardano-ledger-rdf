@@ -18,6 +18,9 @@ check directory path graph = do
 `reportFails` says whether a report has a result at or above a severity, and
 `renderReport` writes it as a SHACL validation report in Turtle.
 
+Which of this a rule set package may use is specified in
+[the rule set package format](https://github.com/lambdasistemi/cardano-ledger-rdf/blob/main/docs/rule-set-package.md#rules).
+
 ## Fail closed
 
 A rule set loads whole or not at all. An empty set, an unreadable or

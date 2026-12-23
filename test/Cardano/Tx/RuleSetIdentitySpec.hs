@@ -3,10 +3,11 @@ Module      : Cardano.Tx.RuleSetIdentitySpec
 Description : The identity of a rule set package, against the documented shell pipeline.
 License     : Apache-2.0
 
-The golden identities of the fixture packages were recorded from the
-documented pipeline (@find@, @sort@, @sha256sum@), not from the library,
-and every run asks the pipeline again. The properties say what the
-identity does and does not depend on.
+The identities of the fixture packages are those of the conformance
+index. Every run asks the documented shell pipeline (@find@, @sort@,
+@sha256sum@) again for three of them, so what the index records is not
+only what the library says. The properties say what the identity does
+and does not depend on.
 -}
 module Cardano.Tx.RuleSetIdentitySpec (spec) where
 
@@ -14,13 +15,14 @@ import Control.Monad (forM, forM_)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
-import Data.List (isPrefixOf, sort)
+import Data.List (isPrefixOf, sort, stripPrefix)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Time.Calendar (fromGregorian)
 import Data.Time.Clock (UTCTime (..))
 import System.Directory (
     createDirectoryIfMissing,
+    createDirectoryLink,
     doesDirectoryExist,
     getPermissions,
     listDirectory,
@@ -29,12 +31,14 @@ import System.Directory (
     setModificationTime,
     setOwnerExecutable,
     setPermissions,
+    withCurrentDirectory,
  )
 import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
 import System.IO.Temp (withSystemTempDirectory)
 import System.Process (readCreateProcessWithExitCode, shell)
 import Test.Hspec (
+    Expectation,
     Spec,
     describe,
     it,
@@ -70,8 +74,13 @@ import Cardano.Tx.RuleSet (
     renderPackageRefusal,
  )
 
+import Fixtures.RuleSet.Conformance (
+    ConformanceCase (..),
+    ConformanceIndex (..),
+    Outcome (..),
+    readIndex,
+ )
 import Fixtures.RuleSet.Support (
-    fixturesRoot,
     packagesRoot,
     shellIdentity,
     shouldLoad,
@@ -81,11 +90,40 @@ import Fixtures.RuleSet.Support (
 fixturePackages :: [String]
 fixturePackages = ["minimal", "payments", "wallet"]
 
--- | The identities recorded from the pipeline, by package name.
+-- | The identities the conformance index records, by package name.
 recorded :: IO [(String, Text)]
 recorded = do
-    contents <- readFile (fixturesRoot </> "identities.txt")
-    pure [(name, Text.pack identity) | [name, identity] <- map words (lines contents)]
+    index <- readIndex >>= either (fail . Text.unpack) pure
+    pure
+        [ (name, renderPackageIdentity identity)
+        | ConformanceCase
+            { casePackage = (stripPrefix "packages/" -> Just name)
+            , caseOutcome = Loads identity
+            } <-
+            indexCases index
+        ]
+
+-- | The identity recorded for one fixture package.
+recordedFor :: String -> IO Text
+recordedFor name =
+    recorded
+        >>= maybe (fail ("no recorded identity for " <> name)) pure
+            . lookup name
+
+{- | Endings a path can carry and still name the same thing, one of them
+a mixed run.
+-}
+rootEndings :: [String]
+rootEndings = ["/", "//", "/.", "/.//./"]
+
+{- | A directory given this way is a package that loads and has this
+identity.
+-}
+isPackage :: FilePath -> Text -> Expectation
+isPackage root expected = do
+    identity <- rendered root
+    (root, identity) `shouldBe` (root, expected)
+    loadRuleSetPackage Nothing root >>= shouldLoad
 
 -- | Every regular file of a directory, package-relative.
 filesOf :: FilePath -> IO [FilePath]
@@ -164,12 +202,43 @@ spec = describe "rule set package identity" $ do
                         expected <- shellIdentity dir
                         fromFiles `shouldBe` expected
 
+    describe "real-root-unchanged" $
+        forM_ fixturePackages $ \name ->
+            it (name <> " keeps its identity, bare and with each ending") $ do
+                golden <- recordedFor name
+                forM_ ("" : rootEndings) $ \ending ->
+                    ((packagesRoot </> name) <> ending) `isPackage` golden
+
+    describe "parent-link-unchanged" $
+        it "a package below a linked directory keeps its identity" $ do
+            golden <- recordedFor "payments"
+            withPackageCopy "payments" $ \root ->
+                withSystemTempDirectory "parent-link" $ \dir -> do
+                    createDirectoryLink (takeDirectory root) (dir </> "above")
+                    forM_ ("" : rootEndings) $ \ending ->
+                        ((dir </> "above" </> "package") <> ending)
+                            `isPackage` golden
+
+    describe "root-spelling-kept" $
+        forM_ [".", "./", "./."] $ \spelling ->
+            it (spelling <> " inside a package directory is that package") $ do
+                golden <- recordedFor "payments"
+                withPackageCopy "payments" $ \root ->
+                    withCurrentDirectory root $
+                        spelling `isPackage` golden
+
     describe "identity-stable" $ do
         it "does not depend on the order of the listing" $
             property . forAll listingGen $ \listing ->
                 forAll (shuffle listing) $ \shuffled ->
                     (identityOfListing shuffled, identityOfListing listing /= identityOfListing [])
                         === (identityOfListing listing, True)
+
+        it "does not change when an empty directory is added" $
+            withPackageCopy "minimal" $ \root -> do
+                before <- rendered root
+                createDirectoryIfMissing True (root </> "empty/nested")
+                rendered root >>= (`shouldBe` before)
 
         it "does not depend on file creation order, timestamps or permissions" $
             withPackageCopy "payments" $ \root ->

@@ -63,7 +63,7 @@ All dev builds use `-O0`; drive everything through `just` inside
 ```bash
 nix develop --quiet -c just build          # cabal build all -O0
 nix develop --quiet -c just unit           # unit suite (wires CQ_RDF_EXE/TX_VIEW_EXE)
-nix develop --quiet -c just unit match="WitnessSpec"   # filtered
+nix develop --quiet -c just unit "WitnessSpec"   # filtered
 nix develop --quiet -c just ci             # build + unit + smokes + vocab + fmt + lint
 nix flake check --no-eval-cache            # flake checks (incl. vocab gates)
 just vocab-validate && just vocab-owl-smoke && just vocab-accessibility

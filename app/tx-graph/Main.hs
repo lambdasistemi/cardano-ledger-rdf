@@ -107,7 +107,6 @@ import Data.Set (Set)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 import Data.Text.Encoding.Error (lenientDecode)
-import Data.Text.IO qualified as TextIO
 import Options.Applicative (
     Parser,
     ParserInfo,
@@ -156,6 +155,7 @@ import System.Environment (getArgs, getProgName)
 import System.Exit (ExitCode (..), exitSuccess, exitWith)
 import System.FilePath (takeFileName, (</>))
 import System.IO (
+    Handle,
     IOMode (ReadMode),
     hClose,
     hPutStrLn,
@@ -1474,9 +1474,15 @@ shaclCommand ShaclOptions{shaclSource, shaclOut, shaclSeverity} = do
     checked = \case
         Right checkedValue -> pure checkedValue
         Left refusal -> do
-            BS.hPut stderr . TextEncoding.encodeUtf8 $
-                Shacl.renderRefusal refusal <> "\n"
+            putUtf8Line stderr (Shacl.renderRefusal refusal)
             exitWith (ExitFailure 2)
+
+{- | A line of package text, written as UTF-8 bytes: a name in it need not
+be encodable in the locale of the process.
+-}
+putUtf8Line :: Handle -> Text -> IO ()
+putUtf8Line handle line =
+    BS.hPut handle (TextEncoding.encodeUtf8 (line <> "\n"))
 
 -- | The package at a directory, or its refusal on stderr and exit 2.
 loadPackage :: Maybe PackageIdentity -> FilePath -> IO RuleSetPackage
@@ -1484,8 +1490,7 @@ loadPackage pin directory =
     loadRuleSetPackage pin directory >>= \case
         Right package -> pure package
         Left refusal -> do
-            BS.hPut stderr . TextEncoding.encodeUtf8 $
-                renderPackageRefusal refusal <> "\n"
+            putUtf8Line stderr (renderPackageRefusal refusal)
             exitWith (ExitFailure 2)
 
 ----------------------------------------------------------------------
@@ -1496,11 +1501,11 @@ rulesCommand :: RulesCommand -> IO ()
 rulesCommand = \case
     RulesId directory -> do
         package <- loadPackage Nothing directory
-        TextIO.putStrLn (renderPackageIdentity (packageId package))
+        putUtf8Line stdout (renderPackageIdentity (packageId package))
     RulesCheck directory pin -> do
         package <- loadPackage pin directory
         let outcomes = checkPackageExamples package
-        mapM_ TextIO.putStrLn (renderExamplesReport package outcomes)
+        mapM_ (putUtf8Line stdout) (renderExamplesReport package outcomes)
         unless (examplesHold outcomes) $ exitWith (ExitFailure 1)
 
 ----------------------------------------------------------------------

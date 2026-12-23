@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "name": "payments",
+  "version": "1.0.0",
+  "vocabulary": {
+    "iri": "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions",
+    "version": "0.1.0-phaseA"
+  },
+  "evidence": [
+    "resolved-inputs",
+    "overlay",
+    "typed-datums"
+  ],
+  "overlay": "overlay/operator.ttl",
+  "blueprints": [
+    {
+      "script": "0707070707070707070707070707070707070707070707070707070",
+      "file": "blueprints/order.cip57.json"
+    }
+  ],
+  "rules": [
+    {
+      "file": "rules/payment-minimum.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/payment-minimum/one-small.hex"
+          },
+          {
+            "transaction": "examples/payment-minimum/two-small.cbor"
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/payment-minimum/two-large.json"
+          },
+          {
+            "transaction": "examples/payment-minimum/one-large.hex"
+          }
+        ]
+      }
+    },
+    {
+      "file": "rules/frozen-destination.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/frozen-destination/to-order.hex"
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/frozen-destination/to-key.hex"
+          }
+        ]
+      }
+    },
+    {
+      "file": "rules/spent-input-minimum.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/spent-input-minimum/spends-small.hex",
+            "producers": [
+              "examples/spent-input-minimum/producer-small.hex"
+            ]
+          },
+          {
+            "transaction": "examples/spent-input-minimum/spends-both.hex",
+            "producers": [
+              "examples/spent-input-minimum/producer-large.hex",
+              "examples/spent-input-minimum/producer-small.hex"
+            ]
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/spent-input-minimum/spends-large.hex",
+            "producers": [
+              "examples/spent-input-minimum/producer-large.hex"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "file": "rules/order-amount.shacl.ttl",
+      "examples": {
+        "violating": [
+          {
+            "transaction": "examples/order-amount/small-order.hex"
+          }
+        ],
+        "satisfying": [
+          {
+            "transaction": "examples/order-amount/large-order.hex"
+          }
+        ]
+      }
+    }
+  ]
+}

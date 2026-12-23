@@ -62,6 +62,8 @@ library
     Cardano.Tx.Package.Tree
     Cardano.Tx.Shacl
     Cardano.Tx.Shacl.Bounds
+    Cardano.Tx.Shacl.Iri
+    Cardano.Tx.Shacl.Lexical
     Cardano.Tx.Shacl.Rdf
     Cardano.Tx.Shacl.Report
     Cardano.Tx.Shacl.Shapes
@@ -69,8 +71,6 @@ library
     Cardano.Tx.Shacl.Turtle
 
   other-modules:
-    Cardano.Tx.Shacl.Iri
-    Cardano.Tx.Shacl.Lexical
     Cardano.Tx.Shacl.Refusal
     Cardano.Tx.Shacl.Sparql.Compare
     Cardano.Tx.Shacl.Sparql.Eval

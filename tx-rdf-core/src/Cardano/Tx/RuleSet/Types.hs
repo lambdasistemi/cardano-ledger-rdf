@@ -42,6 +42,7 @@ import Cardano.Ledger.Hashes (ScriptHash)
 import Cardano.Tx.Blueprint (Blueprint)
 import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit (ResolvedUTxO)
+import Cardano.Tx.Quote (hexEscape, quoteString, quoteText)
 import Cardano.Tx.Shacl (ShapeSet, Triple)
 import Data.ByteString (ByteString)
 import Data.ByteString.Base16 qualified as Base16
@@ -50,7 +51,6 @@ import Data.Map.Strict (Map)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
-import Numeric (showHex)
 
 {- | The identity of a package's content: the SHA-256 digest of its file
 listing. It renders as @sha256:@ and 64 lowercase hex digits.
@@ -310,7 +310,9 @@ renderPackageRefusal (PackageRefusal file reason) =
   where
     place = case file of
         AtRoot -> "package root"
-        AtFile path -> quoteText (Text.pack path)
+        -- from the path itself: 'Text' would turn a byte that is not
+        -- UTF-8, kept as a lone surrogate, into U+FFFD
+        AtFile path -> quoteString path
     why = case reason of
         MalformedManifest detail -> "malformed manifest: " <> detail
         UnknownFormatVersion value -> "unknown format version: " <> value
@@ -339,23 +341,8 @@ renderPackageRefusal (PackageRefusal file reason) =
         UnrepresentablePath ->
             "path with a newline or a byte outside printable UTF-8"
 
-{- | A name, key or value between double quotes, readable back exactly.
-Spaces and printable non-ASCII letters stay as they are.
--}
-quoteText :: Text -> Text
-quoteText text = "\"" <> Text.concatMap escape text <> "\""
-  where
-    escape c
-        | c == '"' = "\\\""
-        | c == '\\' = "\\\\"
-        | isPrint c = Text.singleton c
-        | otherwise = hexEscape c
-
 {- | A line with every non-printable character escaped: the final
 guarantee that a rendered refusal is one line.
 -}
 escapeControls :: Text -> Text
 escapeControls = Text.concatMap (\c -> if isPrint c then Text.singleton c else hexEscape c)
-
-hexEscape :: Char -> Text
-hexEscape c = "\\x{" <> Text.pack (showHex (fromEnum c) "") <> "}"

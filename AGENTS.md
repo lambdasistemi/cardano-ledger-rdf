@@ -30,7 +30,7 @@ builds. The recipes are the source of truth (`justfile`).
 
 - Build: `nix develop --quiet -c just build`
 - Unit tests: `nix develop --quiet -c just unit`
-  (filter with `just unit match="SomeSpec"`)
+  (filter with `just unit "SomeSpec"`)
 - Full local gate: `nix develop --quiet -c just ci`
   (build + unit + smokes + vocab gates + cabal-fmt + fourmolu + hlint)
 - Flake checks: `nix flake check --no-eval-cache`

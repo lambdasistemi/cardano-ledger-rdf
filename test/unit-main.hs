@@ -79,11 +79,15 @@ import Cardano.Tx.Graph.TxGraphExeSpec qualified as GraphTxGraphExeSpec
 import Cardano.Tx.RuleSetAdvanceSpec qualified as RuleSetAdvanceSpec
 import Cardano.Tx.RuleSetAssetsSpec qualified as RuleSetAssetsSpec
 import Cardano.Tx.RuleSetAttestationSpec qualified as RuleSetAttestationSpec
+import Cardano.Tx.RuleSetBlueprintSpec qualified as RuleSetBlueprintSpec
 import Cardano.Tx.RuleSetConfiguredAmountSpec qualified as RuleSetConfiguredAmountSpec
+import Cardano.Tx.RuleSetConformanceSpec qualified as RuleSetConformanceSpec
 import Cardano.Tx.RuleSetDocsSpec qualified as RuleSetDocsSpec
 import Cardano.Tx.RuleSetExamplesSpec qualified as RuleSetExamplesSpec
+import Cardano.Tx.RuleSetFileNamesSpec qualified as RuleSetFileNamesSpec
 import Cardano.Tx.RuleSetFixturesSpec qualified as RuleSetFixturesSpec
 import Cardano.Tx.RuleSetIdentitySpec qualified as RuleSetIdentitySpec
+import Cardano.Tx.RuleSetOverlayNamesSpec qualified as RuleSetOverlayNamesSpec
 import Cardano.Tx.RuleSetRefundAddressSpec qualified as RuleSetRefundAddressSpec
 import Cardano.Tx.RuleSetRefusalSpec qualified as RuleSetRefusalSpec
 import Cardano.Tx.RuleSetRepaymentSpec qualified as RuleSetRepaymentSpec
@@ -178,16 +182,20 @@ main = hspec $ do
     GraphShapesAmaruMay2026Spec.spec
     RuleSetDocsSpec.spec
     RuleSetExamplesSpec.spec
+    RuleSetFileNamesSpec.spec
     RuleSetFixturesSpec.spec
     RuleSetIdentitySpec.spec
+    RuleSetOverlayNamesSpec.spec
     RuleSetRefusalSpec.spec
     RuleSetAdvanceSpec.spec
     RuleSetAttestationSpec.spec
+    RuleSetBlueprintSpec.spec
     RuleSetAssetsSpec.spec
     RuleSetRepaymentSpec.spec
     RuleSetSwapDestinationSpec.spec
     RuleSetReportSpec.spec
     RuleSetConfiguredAmountSpec.spec
+    RuleSetConformanceSpec.spec
     RuleSetRefundAddressSpec.spec
     RuleSetStakeReferenceSpec.spec
     RuleSetValidateSpec.spec

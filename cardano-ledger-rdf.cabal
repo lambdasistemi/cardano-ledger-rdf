@@ -282,11 +282,15 @@ test-suite unit-tests
     Cardano.Tx.RuleSetAdvanceSpec
     Cardano.Tx.RuleSetAssetsSpec
     Cardano.Tx.RuleSetAttestationSpec
+    Cardano.Tx.RuleSetBlueprintSpec
     Cardano.Tx.RuleSetConfiguredAmountSpec
+    Cardano.Tx.RuleSetConformanceSpec
     Cardano.Tx.RuleSetDocsSpec
     Cardano.Tx.RuleSetExamplesSpec
+    Cardano.Tx.RuleSetFileNamesSpec
     Cardano.Tx.RuleSetFixturesSpec
     Cardano.Tx.RuleSetIdentitySpec
+    Cardano.Tx.RuleSetOverlayNamesSpec
     Cardano.Tx.RuleSetRefundAddressSpec
     Cardano.Tx.RuleSetRefusalSpec
     Cardano.Tx.RuleSetRepaymentSpec
@@ -303,6 +307,7 @@ test-suite unit-tests
     Cardano.Tx.View.JsonLdSpec
     Cardano.Tx.View.TurtleSpec
     Cardano.Tx.View.TxViewStdinSpec
+    Fixtures.RuleSet.Conformance
     Fixtures.RuleSet.Graph
     Fixtures.RuleSet.Support
     Fixtures.RuleSet.Transactions
