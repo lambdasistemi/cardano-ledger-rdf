@@ -4,9 +4,9 @@
 # are read from the datum of the scopes UTxO (scopes-utxo.ttl), which T must
 # reference and which must carry the scopes NFT. ctx:ownerField is the scope's
 # position in that datum (the PRAGMA permissions validator's scope order).
-# ctx:approval names the disburse approval rule of the scope, as the design
-# review read it from the validator (not re-read here): the scope owner plus
-# one more owner, or, for contingency, every owner.
+# ctx:approval names the disburse approval rule of the scope, as in
+# the validator (decision-record.md, finding 33): the scope owner plus one
+# more owner, or, for contingency, every owner.
 @prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
 @prefix ctx: <https://example.test/context#> .
 ctx:scopes ctx:utxo "11ace24a7b0caad4a68a38ef2fff18185dc9ea604e84425dab487cae94e4cf54#0" ;
