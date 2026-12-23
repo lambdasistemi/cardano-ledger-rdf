@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## [0.7.3.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.7.2.0...v0.7.3.0) (2026-12-23)
+
+### Packages
+
+* cardano-ledger-rdf 0.7.3.0
+* tx-rdf-core 0.6.2.1
+* tx-rdf-rules 0.5.1.1
+
+### Features
+
+* cq-rdf verify judges a transaction against an approved intent ([0bbd296](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/0bbd296772f9664d342cee4b7e5e97a2a8df9f6b))
+
+### Bug Fixes
+
+* **tx-rdf-rules:** refuse a linked package root spelled with a trailing slash ([4652756](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/46527561667fc1d92d4da104d7f09c555565a6d5))
+* **tx-rdf-rules:** read package names as UTF-8 bytes in every locale ([021e3d9](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/021e3d9f5792ffc5f8ae7386b4d62d90bb9e5872))
+* **tx-rdf-core:** refuse a blueprint that a package loader cannot read whole ([66e6d03](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/66e6d0310dac305086fb42e77f9221409bcea6f7))
+* **tx-rdf-core:** judge an overlay's names by what they resolve to ([9d8c2ea](https://github.com/lambdasistemi/cardano-ledger-rdf/commit/9d8c2ea4c74f85d712445b88ffbbbe308269d40c))
+
 ## [0.7.2.0](https://github.com/lambdasistemi/cardano-ledger-rdf/compare/v0.7.1.0...v0.7.2.0) (2026-12-22)
 
 ### Packages
