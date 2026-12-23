@@ -69,6 +69,7 @@ import Fixtures.RuleSet.Conformance
 import Fixtures.RuleSet.Support (
     Step (..),
     copyTree,
+    releasedPackage,
     setAt,
     shouldLoad,
     withPackageCopy,
@@ -468,11 +469,15 @@ undoneDefect cases conformanceCase = do
                     >>= shouldLoad
             | directory -> do
                 found <- entriesOf path
+                -- the invalid copies of payments were made from the package
+                -- as released, which is still a package that loads
                 valid <-
                     forM
-                        [ casePath c
-                        | c@ConformanceCase{caseOutcome = Loads _} <- cases
-                        ]
+                        ( [ casePath c
+                          | c@ConformanceCase{caseOutcome = Loads _} <- cases
+                          ]
+                            <> map releasedPackage ["payments", "register-advance"]
+                        )
                         entriesOf
                 let distance = length . differences found
                     closest =

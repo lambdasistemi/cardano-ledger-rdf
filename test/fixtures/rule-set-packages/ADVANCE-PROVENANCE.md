@@ -35,7 +35,8 @@
   The CBOR of neither transaction is in a repository.
 - The example transactions are built in this repository
   (`Fixtures.RuleSet.Transactions`): a producer whose first output is at the
-  register script address, and advances that spend it with an `Advance` or a
+  register script address, a producer of the wallet input each advance also
+  spends, and advances that spend the register output with an `Advance` or a
   `Convict` redeemer. Their input ids are those of the builders, not the
   chain's.
 - The premium (`1000000` lovelace) in the rule is the example registry's

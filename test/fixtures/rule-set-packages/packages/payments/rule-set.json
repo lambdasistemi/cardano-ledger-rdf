@@ -19,12 +19,24 @@
       "file": "rules/payment-minimum.shacl.ttl",
       "examples": {
         "violating": [
-          { "transaction": "examples/payment-minimum/one-small.hex" },
-          { "transaction": "examples/payment-minimum/two-small.cbor" }
+          {
+            "transaction": "examples/payment-minimum/one-small.hex",
+            "producers": ["examples/payment-minimum/funding.hex"]
+          },
+          {
+            "transaction": "examples/payment-minimum/two-small.cbor",
+            "producers": ["examples/payment-minimum/funding.hex"]
+          }
         ],
         "satisfying": [
-          { "transaction": "examples/payment-minimum/two-large.json" },
-          { "transaction": "examples/payment-minimum/one-large.hex" }
+          {
+            "transaction": "examples/payment-minimum/two-large.json",
+            "producers": ["examples/payment-minimum/funding.hex"]
+          },
+          {
+            "transaction": "examples/payment-minimum/one-large.hex",
+            "producers": ["examples/payment-minimum/funding.hex"]
+          }
         ]
       }
     },
@@ -32,10 +44,16 @@
       "file": "rules/frozen-destination.shacl.ttl",
       "examples": {
         "violating": [
-          { "transaction": "examples/frozen-destination/to-order.hex" }
+          {
+            "transaction": "examples/frozen-destination/to-order.hex",
+            "producers": ["examples/frozen-destination/funding.hex"]
+          }
         ],
         "satisfying": [
-          { "transaction": "examples/frozen-destination/to-key.hex" }
+          {
+            "transaction": "examples/frozen-destination/to-key.hex",
+            "producers": ["examples/frozen-destination/funding.hex"]
+          }
         ]
       }
     },
@@ -67,10 +85,16 @@
       "file": "rules/order-amount.shacl.ttl",
       "examples": {
         "violating": [
-          { "transaction": "examples/order-amount/small-order.hex" }
+          {
+            "transaction": "examples/order-amount/small-order.hex",
+            "producers": ["examples/order-amount/funding.hex"]
+          }
         ],
         "satisfying": [
-          { "transaction": "examples/order-amount/large-order.hex" }
+          {
+            "transaction": "examples/order-amount/large-order.hex",
+            "producers": ["examples/order-amount/funding.hex"]
+          }
         ]
       }
     }

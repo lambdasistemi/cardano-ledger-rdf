@@ -258,7 +258,9 @@ Available options:
   -h,--help                Show this help text
 
 Exit status: 0 every example behaves as the manifest says; 1 an example does not
-(each is printed); 2 the package cannot be used, or a usage error.
+(each is printed), which includes one with an input no listed producer resolves
+where the package lists resolved-inputs; 2 the package cannot be used, or a
+usage error.
 ```
 
 `rules check` prints the identity, the package name and version, the
@@ -266,7 +268,9 @@ vocabulary and one line per rule and example: `ok:` when the rule fires on
 a violating example or is silent on a satisfying one, `FAIL:` with what was
 expected and observed otherwise, and a closing `result:` line. A value that
 comes from the package is printed with its control characters escaped, so
-it cannot add a line.
+it cannot add a line. In a package that lists `resolved-inputs`, an example with
+an input that none of its producers resolves is a `FAIL:` naming the input.
+See [Examples](rule-set-package.md#examples).
 
 ```text
 Usage: cq-rdf rules id PACKAGE

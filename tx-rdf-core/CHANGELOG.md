@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Breaking.** An example with an unresolved input does not hold. When a rule
+  set package lists `resolved-inputs` as evidence, the examples check
+  (`checkPackageExamples`, `cq-rdf rules check`) no longer judges an example
+  with an input or reference input that none of its producers resolves: it
+  reports the example as failing and names each such input. A package whose
+  examples spent placeholder inputs now fails the check; it loads as before,
+  with the same identity, and the verdict on a transaction is unchanged. See
+  `docs/rule-set-package.md`.
 - A vocabulary version always gives the same graph. The new module
   `Cardano.Tx.Graph.Emit.Version` holds the versions the emitter writes;
   `emitVersion` writes the graph of the version it is given, `emit` and

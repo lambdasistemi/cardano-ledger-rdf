@@ -544,7 +544,9 @@ rulesCommandParser =
                     )
                     <> footer
                         ( "Exit status: 0 every example behaves as the manifest "
-                            <> "says; 1 an example does not (each is printed); 2 the "
+                            <> "says; 1 an example does not (each is printed), which "
+                            <> "includes one with an input no listed producer resolves "
+                            <> "where the package lists resolved-inputs; 2 the "
                             <> "package cannot be used, or a usage error."
                         )
                 )

@@ -11,6 +11,11 @@ notices.
 -}
 module Cardano.Tx.RuleSetExamplesSpec (spec) where
 
+import Cardano.Crypto.Hash (hashToTextAsHex)
+import Cardano.Ledger.Api.Tx (txIdTx)
+import Cardano.Ledger.Hashes (extractHash)
+import Cardano.Ledger.TxIn (TxId (..))
+import Cardano.Tx.Decode (ConwayTx, decodeConwayTxInput)
 import Control.Monad (forM_)
 import Data.Aeson (Value (..))
 import Data.Aeson qualified as Aeson
@@ -23,6 +28,7 @@ import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
+import Numeric (showHex)
 import System.Directory (createDirectoryIfMissing)
 import System.FilePath ((</>))
 import Test.Hspec (
@@ -41,6 +47,7 @@ import Cardano.Tx.RuleSet (
     checkPackageExamples,
     examplesHold,
     loadRuleSetPackage,
+    renderPackageIdentity,
     renderPackageRefusal,
  )
 
@@ -50,7 +57,9 @@ import Fixtures.RuleSet.Support (
     editAt,
     manifestPath,
     mutateManifest,
+    packagesRoot,
     readJson,
+    releasedPackage,
     removeManifestField,
     setAt,
     withPackageCopy,
@@ -58,10 +67,12 @@ import Fixtures.RuleSet.Support (
 import Fixtures.RuleSet.Transactions (
     Encoding (..),
     byronCollateralSpender,
+    byronPayer,
     byronProducer,
     byronReferencer,
     byronSpender,
     encodeExample,
+    unresolvedCollateral,
  )
 
 -- | Loads a package, failing the test with the refusal if it is refused.
@@ -70,6 +81,90 @@ loaded root =
     loadRuleSetPackage Nothing root >>= \case
         Right package -> pure package
         Left refusal -> fail (Text.unpack (renderPackageRefusal refusal))
+
+{- | The examples of @payments@ as released that spend an input no producer
+resolves, each with the number of its placeholder.
+-}
+releasedPayments :: [(FilePath, Int)]
+releasedPayments =
+    [ ("payment-minimum/one-small.hex", 1)
+    , ("payment-minimum/two-small.cbor", 2)
+    , ("payment-minimum/two-large.json", 3)
+    , ("payment-minimum/one-large.hex", 4)
+    , ("frozen-destination/to-order.hex", 5)
+    , ("frozen-destination/to-key.hex", 6)
+    , ("order-amount/small-order.hex", 7)
+    , ("order-amount/large-order.hex", 8)
+    ]
+
+-- | The same for @register-advance@, whose advances all spend one wallet input.
+releasedAdvance :: [(FilePath, Int)]
+releasedAdvance =
+    map
+        (,44)
+        [ "keep-names-the-successor.hex"
+        , "keep-names-a-missing-index.hex"
+        , "keep-pays-less-than-the-premium.hex"
+        , "keep-pays-the-payee.hex"
+        , "deposit-needs-no-payee.hex"
+        , "convict-is-not-an-advance.hex"
+        ]
+
+-- | The examples that could not be evaluated, each with why.
+refusals :: [ExampleOutcome] -> [(FilePath, Text)]
+refusals outcomes =
+    [ (outcomeExample o, why)
+    | o <- outcomes
+    , ObservedRefusal why <- [outcomeObserved o]
+    ]
+
+-- | Why an example with these inputs unresolved is not evaluated.
+unresolved :: [Text] -> Text
+unresolved inputs =
+    "no producer of the example resolves " <> Text.intercalate ", " inputs
+
+-- | The first output of a transaction, as a report names it.
+firstOutput :: ConwayTx -> Text
+firstOutput = outputAt 0
+
+-- | An output of a transaction by its index, as a report names it.
+outputAt :: Int -> ConwayTx -> Text
+outputAt index tx =
+    let TxId hash = txIdTx tx
+     in hashToTextAsHex (extractHash hash) <> "#" <> Text.pack (show index)
+
+{- | The first output of a placeholder input of the builders, numbered below
+256, as a report names it.
+-}
+placeholder :: Int -> Text
+placeholder n =
+    Text.justifyRight 64 '0' (Text.pack (showHex n "")) <> "#0"
+
+-- | A producer of the payments package.
+producer :: FilePath -> IO ConwayTx
+producer path = do
+    bytes <- BS.readFile (packagesRoot </> "payments/examples" </> path)
+    either (fail . show) pure (decodeConwayTxInput bytes)
+
+{- | Adds a transaction to the violating examples of the resolved-input rule,
+with the producers listed.
+-}
+addExample :: FilePath -> String -> ConwayTx -> [Text] -> IO ()
+addExample root name tx producers = do
+    let path = "examples/added/" <> name <> ".hex"
+    createDirectoryIfMissing True (root </> "examples/added")
+    BS.writeFile (root </> path) (encodeExample CborHex tx)
+    editAt root [K "rules", I 2, K "examples", K "violating"] $ \case
+        Just (Array examples) ->
+            Just . Array $
+                examples
+                    <> pure
+                        ( Aeson.object
+                            [ "transaction" Aeson..= path
+                            , "producers" Aeson..= producers
+                            ]
+                        )
+        other -> other
 
 -- | The outcomes of a copy of the payments package changed in one way.
 outcomesAfter :: (FilePath -> IO ()) -> IO [ExampleOutcome]
@@ -210,13 +305,16 @@ spec = describe "examples-discipline" $ do
 
         it "uses the producers: without them the resolved-input rule is silent on its violating examples" $ do
             outcomes <- outcomesAfter $ \root -> do
+                -- where the outputs are not evidence, an unresolved input is judged
+                setAt root [K "evidence"] (Aeson.toJSON ["overlay", "typed-datums" :: Text])
                 deleteAt root [K "rules", I 2, K "examples", K "violating", I 0, K "producers"]
                 deleteAt root [K "rules", I 2, K "examples", K "violating", I 1, K "producers"]
             silentOnViolating "rules/spent-input-minimum.shacl.ttl" outcomes
             outcomes `shouldSatisfy` (not . examplesHold)
 
         it "resolves the inputs it has a producer for, and leaves the others unresolved" $ do
-            outcomes <- outcomesAfter $ \root ->
+            outcomes <- outcomesAfter $ \root -> do
+                setAt root [K "evidence"] (Aeson.toJSON ["overlay", "typed-datums" :: Text])
                 -- spends-both with only the small producer: the large input
                 -- stays unresolved, the small one still decides
                 setAt
@@ -266,6 +364,7 @@ spec = describe "examples-discipline" $ do
     describe "an example that reads, as a reference input, an output paid to a Byron address" $
         it "is judged as it is when the producer is not supplied: not a refusal, not an exception" $ do
             let outcomesWith producers = outcomesAfter $ \root -> do
+                    setAt root [K "evidence"] (Aeson.toJSON ["overlay", "typed-datums" :: Text])
                     createDirectoryIfMissing True (root </> "examples/byron")
                     BS.writeFile
                         (root </> "examples/byron/producer.hex")
@@ -294,6 +393,99 @@ spec = describe "examples-discipline" $ do
             length (observedAt supplied) `shouldBe` 1
             observedAt supplied `shouldBe` observedAt unsupplied
             observedAt supplied `shouldSatisfy` all (\case ObservedRefusal _ -> False; _ -> True)
+
+    describe "an example with an input no listed producer resolves" $ do
+        it "does not hold, violating or satisfying, though the rule would fire" $ do
+            outcomes <- outcomesAfter $ \root -> do
+                -- spends-both keeps the small producer, on whose output
+                -- the rule still fires
+                setAt
+                    root
+                    [K "rules", I 2, K "examples", K "violating", I 1, K "producers"]
+                    (Aeson.toJSON ["examples/spent-input-minimum/producer-small.hex" :: Text])
+                deleteAt root [K "rules", I 2, K "examples", K "satisfying", I 0, K "producers"]
+            large <- firstOutput <$> producer "spent-input-minimum/producer-large.hex"
+            refusals outcomes
+                `shouldBe` [ ("examples/spent-input-minimum/spends-both.hex", unresolved [large])
+                           , ("examples/spent-input-minimum/spends-large.hex", unresolved [large])
+                           ]
+            outcomes `shouldSatisfy` (not . examplesHold)
+
+        it "names the index of each input" $ do
+            outcomes <- outcomesAfter $ \root ->
+                deleteAt
+                    root
+                    [K "rules", I 0, K "examples", K "satisfying", I 1, K "producers"]
+            funding <- producer "payment-minimum/funding.hex"
+            refusals outcomes
+                `shouldBe` [ ("examples/payment-minimum/one-large.hex", unresolved [outputAt 3 funding])
+                           ]
+
+        it "names them before a Byron output of a producer" $ do
+            outcomes <- outcomesAfter $ \root -> do
+                createDirectoryIfMissing True (root </> "examples/byron")
+                BS.writeFile
+                    (root </> "examples/byron/producer.hex")
+                    (encodeExample CborHex byronProducer)
+                addExample
+                    root
+                    "collateral"
+                    byronCollateralSpender
+                    ["examples/byron/producer.hex"]
+            refusals outcomes
+                `shouldSatisfy` \case
+                    [("examples/added/collateral.hex", why)] ->
+                        (unresolved [placeholder 22] <> "; the input ") `Text.isPrefixOf` why
+                            && "Byron" `Text.isInfixOf` why
+                    _ -> False
+
+        it "names them before a Byron payment by the example itself" $ do
+            outcomes <- outcomesAfter $ \root ->
+                addExample root "payer" byronPayer []
+            refusals outcomes
+                `shouldBe` [
+                               ( "examples/added/payer.hex"
+                               , unresolved [placeholder 24]
+                                    <> "; an output is paid to a Byron address, which the transaction graph cannot hold"
+                               )
+                           ]
+
+        it "names a reference input as it names a spent one" $ do
+            outcomes <- outcomesAfter $ \root ->
+                addExample root "referencer" byronReferencer []
+            refusals outcomes
+                `shouldBe` [
+                               ( "examples/added/referencer.hex"
+                               , unresolved
+                                    [ placeholder 23
+                                    , firstOutput byronProducer
+                                    ]
+                               )
+                           ]
+
+        it "does not name a collateral input" $ do
+            outcomes <- outcomesAfter $ \root ->
+                addExample
+                    root
+                    "collateral"
+                    unresolvedCollateral
+                    ["examples/spent-input-minimum/producer-large.hex"]
+            refusals outcomes `shouldBe` []
+            length outcomes `shouldBe` 12
+
+    describe "the packages as released before their examples were repaired"
+        $ forM_
+            [ ("payments", "sha256:14b286c7d634649939392963b1f62772a9200d9f55bf2c502946825d47139da9", releasedPayments)
+            , ("register-advance", "sha256:78cac9abc47e4f8e9ab0a14126cbe2e01e1e1147353856965e41ac38e9176d52", releasedAdvance)
+            ]
+        $ \(name, identity, inputs) ->
+            it (name <> " keeps its identity and names what each example leaves unresolved") $ do
+                package <- loaded (releasedPackage name)
+                renderPackageIdentity (packageId package) `shouldBe` identity
+                refusals (checkPackageExamples package)
+                    `shouldBe` [ ("examples/" <> example, unresolved [placeholder n])
+                               | (example, n) <- inputs
+                               ]
 
     describe "examplesHold" $ do
         let outcome = ExampleOutcome "r" "e"

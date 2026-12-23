@@ -552,6 +552,12 @@ the hex). A file that does not decode is an undecodable example transaction.
 reference inputs name, so that rules can judge the value, the address and the
 datum of those outputs.
 
+When `evidence` lists `resolved-inputs`, the producers have to resolve every
+input and reference input of the example. An example with one that no producer
+resolves does not hold, whether or not its rule would fire, and the report names
+each as `<transaction id>#<index>`. A collateral input is not required. A package
+that does not list `resolved-inputs` is judged with the inputs it has.
+
 The **examples check** answers, for every rule and every example, whether the
 rule fires (`checkPackageExamples`). The graph of an example is the one the
 emitter writes for the transaction, with the package's blueprints and with the
@@ -740,7 +746,7 @@ this repository.
 | `identity-listing` | The identity is `sha256:` and the hex SHA-256 of the file listing described [above](#identity). Every regular file counts, referenced or not. A name that cannot be listed is refused. | `RuleSetIdentitySpec` |
 | `identity-stable` | The identity does not depend on file order on disk, timestamps, permissions or listing order, and changes with any byte or any path of a file. | `RuleSetIdentitySpec` |
 | `identity-pin` | A loader given an expected identity refuses a package whose identity differs, naming both. | `RuleSetRefusalSpec`, `RuleSetIdentitySpec` |
-| `examples-discipline` | For every rule and every example, the library reports whether the rule fires on it; violating examples must fire, satisfying ones must be silent. | `RuleSetExamplesSpec` |
+| `examples-discipline` | For every rule and every example, the library reports whether the rule fires on it; violating examples must fire, satisfying ones must be silent. In a package that lists `resolved-inputs`, an example with an input or reference input no producer resolves does not hold. | `RuleSetExamplesSpec` |
 | `refusal-names-file` | Every refusal names a file (or the package root) and a reason; nothing is skipped or partially loaded. | `RuleSetRefusalSpec` |
 | `publication` | A package is published as its directory, or an archive that unpacks to it, with its identity; consumers pin the identity. Network fetching is not part of the format. Rules never travel inside a transaction bundle. | `RuleSetIdentitySpec` |
 | `wallet-migration` | The wallet's rule set file is expressible as a version 1 package; the table [below](#migrating-the-wallets-rule-set-file) maps each old key. | `RuleSetWalletSpec` |
