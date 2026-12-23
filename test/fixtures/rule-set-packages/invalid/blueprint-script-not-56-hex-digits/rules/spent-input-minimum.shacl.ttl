@@ -1,0 +1,22 @@
+# Rule over resolved inputs: every output a transaction spends must hold
+# at least 5 ada. It fires only when the example names the producers of
+# its inputs.
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix spent: <https://example.test/rules/spent#> .
+
+spent:minimum
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasInput> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "Input {?input} of {$this} spends {?lovelace} lovelace, under 5 ada." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this ?input ?lovelace WHERE {
+                $this cardano:hasInput ?input .
+                ?input cardano:resolvedTo ?spent .
+                ?spent cardano:lovelace ?lovelace .
+                FILTER (?lovelace < 5000000)
+            }
+        """ ;
+    ] .

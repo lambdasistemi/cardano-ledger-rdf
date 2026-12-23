@@ -1,0 +1,2 @@
+Not referenced by the manifest. Every regular file counts toward the
+identity, referenced or not.

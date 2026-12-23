@@ -278,6 +278,7 @@ test-suite unit-tests
     Cardano.Tx.RuleSetAssetsSpec
     Cardano.Tx.RuleSetAttestationSpec
     Cardano.Tx.RuleSetConfiguredAmountSpec
+    Cardano.Tx.RuleSetConformanceSpec
     Cardano.Tx.RuleSetDocsSpec
     Cardano.Tx.RuleSetExamplesSpec
     Cardano.Tx.RuleSetFixturesSpec
@@ -298,6 +299,7 @@ test-suite unit-tests
     Cardano.Tx.View.JsonLdSpec
     Cardano.Tx.View.TurtleSpec
     Cardano.Tx.View.TxViewStdinSpec
+    Fixtures.RuleSet.Conformance
     Fixtures.RuleSet.Graph
     Fixtures.RuleSet.Support
     Fixtures.RuleSet.Transactions

@@ -1,0 +1,16 @@
+{
+  "preamble": { "title": "null members", "plutusVersion": "v3" },
+  "definitions": null,
+  "validators": [
+    {
+      "title": null,
+      "datum": {
+        "title": null,
+        "schema": { "schema": null, "$ref": null, "anyOf": null, "dataType": null }
+      },
+      "redeemer": null
+    },
+    { "datum": { "schema": { "dataType": "list", "items": null } } },
+    { "datum": { "schema": { "dataType": "constructor", "index": 0, "fields": null } } }
+  ]
+}

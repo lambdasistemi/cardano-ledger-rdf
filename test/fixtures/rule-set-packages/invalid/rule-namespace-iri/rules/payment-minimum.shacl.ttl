@@ -1,0 +1,27 @@
+# The minimum payment rule, its query written with the prefixes the file
+# declares: one namespace as a plain string, one as xsd:anyURI.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix pay: <https://example.test/rules/payment#> .
+
+pay:names
+    a owl:Ontology ;
+    sh:declare
+        [ sh:prefix "cardano" ; sh:namespace "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#" ] ,
+        [ sh:prefix "ledger" ; sh:namespace <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> ] .
+
+pay:minimum
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasOutput> ;
+    sh:sparql [
+        sh:prefixes pay:names ;
+        sh:message "Output {?value} of {$this} pays {?lovelace} lovelace, under 10 ada." ;
+        sh:select """
+            SELECT $this ?value ?lovelace WHERE {
+                $this cardano:hasOutput ?value .
+                ?value ledger:lovelace ?lovelace .
+                FILTER (?lovelace < 10000000)
+            }
+        """ ;
+    ] .

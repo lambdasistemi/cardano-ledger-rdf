@@ -1,0 +1,24 @@
+# A transaction with no output of 10 ada or more. The subquery under
+# NOT EXISTS projects $this, which the query also mentions outside it.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix pay: <https://example.test/rules/payment#> .
+
+pay:minimum
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasOutput> ;
+    sh:sparql [
+        sh:message "{$this} has no output of 10 ada or more." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this WHERE {
+                $this cardano:hasOutput ?value .
+                FILTER NOT EXISTS {
+                    { SELECT $this WHERE {
+                        $this cardano:hasOutput ?large .
+                        ?large cardano:lovelace ?lovelace .
+                        FILTER (?lovelace >= 10000000)
+                    } }
+                }
+            }
+        """ ;
+    ] .

@@ -1,0 +1,19 @@
+# Payment rule over a transaction graph: the outputs together must
+# carry at least 10 ada.
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix pay: <https://example.test/rules/payment#> .
+
+pay:minimum
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#hasOutput> ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "The outputs of {$this} pay {?total} lovelace together, under 10 ada." ;
+        sh:select """
+            PREFIX cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#>
+            SELECT $this ?total WHERE {
+                { SELECT $this (SUM(?lovelace) AS ?total) WHERE { $this cardano:hasOutput ?value . ?value cardano:lovelace ?lovelace . } GROUP BY $this }
+                FILTER (?total < 10000000)
+            }
+        """ ;
+    ] .
