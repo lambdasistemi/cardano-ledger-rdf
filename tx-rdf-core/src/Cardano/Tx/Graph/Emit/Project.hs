@@ -3350,7 +3350,7 @@ _:hash_govactionid_\<txid\>_\<ix\> a cardano:GovActionId ;
 
 @_:voterK@ carries one of three discriminating @rdf:type@
 triples (@cardano:VoterDRep@ / @cardano:VoterStakePool@ /
-@cardano:VoterCommitteeCold@) plus a @cardano:hasIdentifier@
+@cardano:VoterCommitteeHot@) plus a @cardano:hasIdentifier@
 predicate carrying the 28-byte key/script hash as a hex
 literal.
 
@@ -3454,7 +3454,7 @@ emitGovActionIdBlock lookupTbl (GovActionId (TxId safeHash) (GovActionIx ix)) = 
 
 {- | Emit the @_:voterK a cardano:VoterX ; cardano:hasIdentifier
 <urn:cardano:id:...\>@ sub-block. The discriminating class
-('VoterDRep' / 'VoterStakePool' / 'VoterCommitteeCold') is
+('VoterDRep' / 'VoterStakePool' / 'VoterCommitteeHot') is
 keyed by the 'Voter' constructor; the identifier is the
 28-byte key-hash (or script-hash) the voter is bound to, resolved
 through 'resolveCredentialAndIntroduceIdent'.
@@ -3481,9 +3481,9 @@ key-hash directly.
 voterDiscrimination :: Voter -> (VocabTerm, LeafType, ByteString)
 voterDiscrimination = \case
     CommitteeVoter (KeyHashObj (KeyHash h)) ->
-        (TermVoterCommitteeCold, CommitteeHotKey, hashToBytes h)
+        (TermVoterCommitteeHot, CommitteeHotKey, hashToBytes h)
     CommitteeVoter (ScriptHashObj (ScriptHash h)) ->
-        (TermVoterCommitteeCold, CommitteeHotScript, hashToBytes h)
+        (TermVoterCommitteeHot, CommitteeHotScript, hashToBytes h)
     DRepVoter (KeyHashObj (KeyHash h)) ->
         (TermVoterDRep, DRepKey, hashToBytes h)
     DRepVoter (ScriptHashObj (ScriptHash h)) ->

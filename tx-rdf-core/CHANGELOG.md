@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Correction, breaking.** A constitutional-committee voter is typed
+  `cardano:VoterCommitteeHot`. It was typed `cardano:VoterCommitteeCold`, which was
+  false: a committee member votes with the hot credential, and the identifier beside
+  the class always was the hot one (`CommitteeHotKey` or `CommitteeHotScript`).
+  `cardano:VoterCommitteeCold` is gone from the emitter, the ontology and the
+  exported vocabulary; a rule that names it has to name `cardano:VoterCommitteeHot`.
+  The vocabulary version stays `0.1.0-phaseA`. No other statement changes.
+- The ontology and `docs/vocab.md` say what `PaymentKey` means on a signer: a key
+  hash that signs, whatever its role, which does not join with the same hash under
+  another kind. Ontology sentences that promised otherwise (`hasRequiredSigner`) or
+  said that a witness datum or script is the node of the body's datum or script are
+  corrected: the hash identifier is shared, the nodes are not. No statement changes.
 - A reference input carries its resolved output. A reference input whose output is
   supplied (the caller passes it to `emit`, or a rule set package example names its
   producer) and paid to a Shelley-era address gets `cardano:resolvedTo` to a

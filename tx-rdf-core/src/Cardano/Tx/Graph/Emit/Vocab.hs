@@ -319,7 +319,7 @@ data VocabTerm
     | TermHasVerdict
     | TermVoterDRep
     | TermVoterStakePool
-    | TermVoterCommitteeCold
+    | TermVoterCommitteeHot
     | TermHasAnchor
     | TermAnchorUrl
     | TermAnchorHash
@@ -642,7 +642,7 @@ vocabIri = \case
     TermHasVerdict -> cardanoPrefix <> "hasVerdict"
     TermVoterDRep -> cardanoPrefix <> "VoterDRep"
     TermVoterStakePool -> cardanoPrefix <> "VoterStakePool"
-    TermVoterCommitteeCold -> cardanoPrefix <> "VoterCommitteeCold"
+    TermVoterCommitteeHot -> cardanoPrefix <> "VoterCommitteeHot"
     TermHasAnchor -> cardanoPrefix <> "hasAnchor"
     TermAnchorUrl -> cardanoPrefix <> "anchorUrl"
     TermAnchorHash -> cardanoPrefix <> "anchorHash"
@@ -921,7 +921,7 @@ vocabCurie = \case
     TermHasVerdict -> "cardano:hasVerdict"
     TermVoterDRep -> "cardano:VoterDRep"
     TermVoterStakePool -> "cardano:VoterStakePool"
-    TermVoterCommitteeCold -> "cardano:VoterCommitteeCold"
+    TermVoterCommitteeHot -> "cardano:VoterCommitteeHot"
     TermHasAnchor -> "cardano:hasAnchor"
     TermAnchorUrl -> "cardano:anchorUrl"
     TermAnchorHash -> "cardano:anchorHash"

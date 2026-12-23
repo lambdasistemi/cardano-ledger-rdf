@@ -57,6 +57,21 @@ PREFIX line. Case-study `overlay.yaml` files opt in to the treasury
 namespace via an `imports: [treasury]` block; predicates from
 non-imported ontologies fail the YAML parser with a clear error.
 
+## What `PaymentKey` means on a signer
+
+A required signer of a transaction (`cardano:hasRequiredSigner`), a
+signature leaf of a native script (`cardano:requiresSigner`) and a key
+witness (`cardano:hasVerificationKey`) each name an identifier with
+`cardano:leafType "PaymentKey"`. On a signer the word means only a key hash
+that signs, whatever its role: the ledger states no role there, so the
+graph does not invent one.
+
+Such an identifier does not join with the same hash under another kind. A
+required signer whose hash is also the hash of a DRep key, a stake key, a
+pool key or a committee key is one `PaymentKey` identifier, and the voter,
+certificate or credential position is another one. A rule that must relate
+the two compares their `cardano:bytesHex`.
+
 ## Versions in use
 
 The emitter declares the ontology versions it supports in one value. A
