@@ -19,13 +19,17 @@ app-shipped assets — see [For app developers](for-app-developers.md).
 | [`blueprint`](#blueprint) | TTL → typed TTL (CIP-57 pass) | stdin | stdin extended with typed triples |
 | [`shacl`](#shacl) | TTL → SHACL report (non-zero on violation) | stdin | SHACL validation report |
 | [`rules`](#rules) | rule set package → identity and example check | a package directory | the identity, or one line per example |
+| [`verify`](#verify) | transaction, approved intent, witness → verdict | files | accept, or the reasons to refuse |
 
 ```text
+cq-rdf — Cardano RDF pipeline primitives
+
 Usage: cq-rdf COMMAND
 
   Pure subcommands: overlay (YAML/Turtle to overlay TTL), body (txid/CBOR to
-  body TTL), blueprint (TTL to typed TTL), shacl (TTL to validation report), and
-  rules (check and identify rule set packages).
+  body TTL), blueprint (TTL to typed TTL), shacl (TTL to validation report),
+  rules (check and identify rule set packages), and verify (judge a transaction
+  against an approved intent).
 
 Available options:
   -h,--help                Show this help text
@@ -43,6 +47,8 @@ Available commands:
   shacl                    Read Turtle on stdin and emit a SHACL validation
                            report.
   rules                    Check and identify rule set packages.
+  verify                   Experimental. Judge a transaction before signing it:
+                           is it what its owners approved, and nothing else?
 ```
 
 ## Composing a lattice
@@ -274,6 +280,41 @@ usage error.
 
 `rules id` prints the identity and nothing else, for scripts and for the
 `--identity` pin.
+
+## `verify`
+
+Experimental. Judges one transaction before it is signed, against terms its
+owners approved: see [Judging a transaction before signing](verify.md).
+
+```text
+Usage: cq-rdf verify --definition DIR --definition-identity IDENTITY
+                     --context DIR --context-identity IDENTITY --intent FILE 
+                     [--approval FILE] --witness FILE --tx FILE 
+                     [--producer FILE]
+
+  Experimental. Judge a transaction before signing it: is it what its owners
+  approved, and nothing else?
+
+Available options:
+  --definition DIR         Directory of the rules for this kind of transaction.
+  --definition-identity IDENTITY
+                           The definition you trust; any other is not used.
+  --context DIR            Directory of the facts the rules rely on.
+  --context-identity IDENTITY
+                           The context you trust; any other is not used.
+  --intent FILE            The approved intent, in canonical form.
+  --approval FILE          An owner's CIP-30 signature of the intent, as JSON;
+                           repeat for each owner.
+  --witness FILE           The proposer's account of the transaction's parts, in
+                           Turtle.
+  --tx FILE                The transaction: CBOR, hex, or a text envelope.
+  --producer FILE          A transaction that produced an input or a reference
+                           input; repeat for each.
+  -h,--help                Show this help text
+
+Exit status: 0 accept; 1 refuse; 2 no verdict: an input could not be used, or a
+usage error. Only 0 means the transaction may be signed.
+```
 
 ## Output
 

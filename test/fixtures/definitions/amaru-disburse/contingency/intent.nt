@@ -1,0 +1,13 @@
+<https://example.test/intent#p> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.test/intent#Disburse> .
+<https://example.test/intent#p> <https://example.test/intent#anchor> "46c11538f39bce1e6d3bf1f9273f30b75b4eb094bbb5d121b76083eab0113d71#0" .
+<https://example.test/intent#p> <https://example.test/intent#context> "sha256:f14279e5f9ef85fe0ce6bca3e8cad716f665f71215f0ae92b0246e37e16475bf" .
+<https://example.test/intent#p> <https://example.test/intent#destinationLabel> "Network Compliance treasury" .
+<https://example.test/intent#p> <https://example.test/intent#event> "disburse" .
+<https://example.test/intent#p> <https://example.test/intent#label> "Contingency disburse" .
+<https://example.test/intent#p> <https://example.test/intent#network> "mainnet" .
+<https://example.test/intent#p> <https://example.test/intent#pays> <https://example.test/intent#payment-1> .
+<https://example.test/intent#p> <https://example.test/intent#rules> "sha256:071896154fdb5564dd35a5cf551bc7e1ba775c4719360686d9c78f8221aa9f2d" .
+<https://example.test/intent#p> <https://example.test/intent#scope> <https://example.test/context#contingency> .
+<https://example.test/intent#p> <https://example.test/intent#validUntil> "187878776"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<https://example.test/intent#payment-1> <https://example.test/intent#address> "addr1xyezq8wpaqnssdjvd3p220uf7e6nzjae44w6yu625y965rfjyqwur6p8pqmycmzz55lcnan4x99mnt2a5fe54ggt4gxs8thzgk" .
+<https://example.test/intent#payment-1> <https://example.test/intent#lovelace> "205000000000"^^<http://www.w3.org/2001/XMLSchema#integer> .

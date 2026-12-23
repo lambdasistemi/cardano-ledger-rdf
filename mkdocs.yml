@@ -78,6 +78,7 @@ nav:
   - Tools:
       - cq-rdf: cq-rdf.md
       - Rule set package: rule-set-package.md
+      - Judging a transaction before signing: verify.md
       - tx-view: tx-view.md
       - overlay.yaml: overlay-yaml.md
       - tx-graph (deprecated): tx-graph.md

@@ -32,7 +32,7 @@ spec = describe "docs-pin-workflow" $ withCqRdf $ \cqRdf -> do
     readme <- runIO (readFile (caseStudyRoot </> "README.md"))
 
     describe "docs/cq-rdf.md" $ do
-        forM_ [["shacl"], ["rules", "check"], ["rules", "id"]] $ \command ->
+        forM_ [["shacl"], ["rules", "check"], ["rules", "id"], ["verify"]] $ \command ->
             it ("quotes the help of cq-rdf " <> unwords command) $ do
                 (code, out, _) <- runExe cqRdf (command <> ["--help"])
                 code `shouldBe` ExitSuccess
