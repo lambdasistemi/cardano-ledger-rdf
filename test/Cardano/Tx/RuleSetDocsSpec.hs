@@ -510,10 +510,6 @@ normativeSpec = do
                                     <> " or later"
                                 )
 
-        it "links the known limit outside a UTF-8 locale" $
-            text
-                `shouldContain` "https://github.com/lambdasistemi/cardano-ledger-rdf/issues/165"
-
 {- | The reason the loader gives for a manifest path holding a character,
 asked of a package made of that manifest alone: an accepted path is then
 a missing file.

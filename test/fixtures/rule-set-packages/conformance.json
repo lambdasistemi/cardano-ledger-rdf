@@ -107,6 +107,13 @@
       }
     },
     {
+      "name": "loads-overlay-name-characters",
+      "package": "packages/overlay-name-characters",
+      "loads": {
+        "identity": "sha256:c9c62f92ba7c2333da9599a48e47be7918df1a9b995d3317b7e25f4366262007"
+      }
+    },
+    {
       "name": "loads-overlay-leaf-types",
       "package": "packages/overlay-leaf-types",
       "loads": {
@@ -496,6 +503,94 @@
       }
     },
     {
+      "name": "blueprint-unread-keyword",
+      "package": "invalid/blueprint-unread-keyword",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/annotations.cip57.json"
+      }
+    },
+    {
+      "name": "blueprint-unread-keyword-beside-data-type",
+      "package": "invalid/blueprint-unread-keyword-beside-data-type",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/annotations.cip57.json"
+      }
+    },
+    {
+      "name": "blueprint-unread-keyword-in-definition",
+      "package": "invalid/blueprint-unread-keyword-in-definition",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/annotations.cip57.json"
+      }
+    },
+    {
+      "name": "blueprint-missing-definition",
+      "package": "invalid/blueprint-missing-definition",
+      "refused": {
+        "reason": "invalid content",
+        "file": "blueprints/annotations.cip57.json"
+      }
+    },
+    {
+      "name": "overlay-import-through-base",
+      "package": "invalid/overlay-import-through-base",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-import-with-escape",
+      "package": "invalid/overlay-import-with-escape",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-entity-through-base-without-label",
+      "package": "invalid/overlay-entity-through-base-without-label",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-identifier-leaf-type-language",
+      "package": "invalid/overlay-identifier-leaf-type-language",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-identifier-second-leaf-type-iri",
+      "package": "invalid/overlay-identifier-second-leaf-type-iri",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-identifier-bytes-datatype",
+      "package": "invalid/overlay-identifier-bytes-datatype",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
+      "name": "overlay-label-after-carriage-return",
+      "package": "invalid/overlay-label-after-carriage-return",
+      "refused": {
+        "reason": "invalid content",
+        "file": "overlay/operator.ttl"
+      }
+    },
+    {
       "name": "no-manifest",
       "package": "invalid/no-manifest",
       "refused": {
@@ -640,6 +735,27 @@
       }
     },
     {
+      "name": "loads-overlay-through-base",
+      "package": "packages/overlay-through-base",
+      "loads": {
+        "identity": "sha256:b7a4bec541ba3e65dd60aff527bb4d2b3e72e66f65ede508b5ef5685ef8fc51b"
+      }
+    },
+    {
+      "name": "loads-unreferenced-identifier-repeated",
+      "package": "packages/unreferenced-identifier-repeated",
+      "loads": {
+        "identity": "sha256:e307eedfe400f010ebada180c1cf2388db32b0e3a75fd96ae7e3a4ac8c01fa09"
+      }
+    },
+    {
+      "name": "loads-blueprint-annotations",
+      "package": "packages/blueprint-annotations",
+      "loads": {
+        "identity": "sha256:24337b509ec4e21c9805a86f858814986dadc825e7891ec1a831aba86d37df5f"
+      }
+    },
+    {
       "name": "loads-blueprint-with-null-members",
       "package": "packages/blueprint-with-null-members",
       "loads": {
@@ -679,6 +795,12 @@
     }
   ],
   "built": [
+    {
+      "name": "file-name-not-utf-8",
+      "reason": "unrepresentable path",
+      "file": "caf\\x{dce9}.txt",
+      "build": "copy packages/minimal and add an empty file whose name is the bytes of caf, then the byte E9, then .txt, which is not UTF-8; this index writes that byte of its name as `\\x{dce9}`"
+    },
     {
       "name": "named-pipe-in-the-package",
       "reason": "special file",

@@ -1,3 +1,4 @@
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 {- |
@@ -35,6 +36,7 @@ module Cardano.Tx.Blueprint (
     decodeBlueprintData,
     matchBlueprintArgument,
     parseBlueprintJSON,
+    parseClosedBlueprintJSON,
     resolveBlueprintSchema,
 ) where
 
@@ -47,15 +49,24 @@ import Data.Aeson (
     (.:?),
  )
 import Data.Aeson qualified as Aeson
+import Data.Aeson.Key (Key)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
-import Data.Aeson.Types (Parser, parseEither, (.!=))
+import Data.Aeson.Types (
+    Parser,
+    explicitParseField,
+    explicitParseFieldMaybe,
+    listParser,
+    parseEither,
+    (.!=),
+ )
 import Data.ByteString qualified as BS
 import Data.ByteString.Base16 qualified as Base16
 import Data.ByteString.Lazy qualified as LBS
 import Data.Foldable (toList)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
+import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -63,6 +74,7 @@ import Data.Text.Encoding qualified as TextEncoding
 
 import Cardano.Ledger.Api.Scripts.Data (Data (..))
 import Cardano.Ledger.Conway (ConwayEra)
+import Cardano.Tx.Quote (quoteText)
 import PlutusCore.Data qualified as PLC
 
 {- | A CIP-0057 Plutus blueprint as parsed from JSON: the preamble that
@@ -302,6 +314,18 @@ Malformed JSON returns the aeson-level diagnostic via 'Left':
 parseBlueprintJSON :: LBS.ByteString -> Either String Blueprint
 parseBlueprintJSON =
     eitherDecode
+
+{- | 'parseBlueprintJSON' for a blueprint that has to be read whole: a
+schema member that the parser does not read, other than @description@ and
+@$comment@, is refused, and so is a @$ref@ in effect that names no
+definition. Both hold at every depth, in every definition and in the
+datum and redeemer of every validator. A member that has no effect,
+because an earlier one gives the type, is not judged below its own name.
+The refusal names the member or the reference between double quotes.
+-}
+parseClosedBlueprintJSON :: LBS.ByteString -> Either String Blueprint
+parseClosedBlueprintJSON bytes =
+    eitherDecode bytes >>= parseEither (blueprintFrom Closed)
 
 {- | High-level cross-blueprint decode: select the unique validator
 argument matching the 'BlueprintArgumentSelector' and decode the
@@ -650,17 +674,76 @@ resolveBlueprintSchema blueprint =
             SchemaData ->
                 Right schema
 
-instance FromJSON Blueprint where
-    parseJSON =
-        withObject "Blueprint" $ \value ->
-            Blueprint
-                <$> value .: "preamble"
-                <*> value .:? "validators" .!= []
-                <*> parseBlueprintDefinitions value
+{- | What a schema is read against: by the readers that take what they
+know, or by the one that takes a blueprint whole.
+-}
+data Reading
+    = -- | Another member is passed over and a reference is kept.
+      Open
+    | -- | Another member is refused, and so is a reference to none of
+      -- these definitions.
+      Closed (Set Text)
 
-parseBlueprintDefinitions :: Object -> Parser (Map Text BlueprintSchema)
-parseBlueprintDefinitions value = do
-    definitions <- value .:? "definitions" .!= KeyMap.empty
+{- | The members of a schema that are read. Every read of a schema goes
+through this type, so the closed reading refuses exactly what no read
+asks for.
+-}
+data SchemaMember
+    = TitleMember
+    | SchemaWrapperMember
+    | ReferenceMember
+    | AnyOfMember
+    | DataTypeMember
+    | IndexMember
+    | FieldsMember
+    | ItemsMember
+    | KeysMember
+    | ValuesMember
+    deriving stock (Bounded, Enum)
+
+memberKey :: SchemaMember -> Key
+memberKey = \case
+    TitleMember -> "title"
+    SchemaWrapperMember -> "schema"
+    ReferenceMember -> "$ref"
+    AnyOfMember -> "anyOf"
+    DataTypeMember -> "dataType"
+    IndexMember -> "index"
+    FieldsMember -> "fields"
+    ItemsMember -> "items"
+    KeysMember -> "keys"
+    ValuesMember -> "values"
+
+-- | Members that say nothing about a datum.
+annotationKeys :: [Key]
+annotationKeys = ["description", "$comment"]
+
+instance FromJSON Blueprint where
+    parseJSON = blueprintFrom (const Open)
+
+{- | A blueprint, its schemas read against what the names of its
+definitions give.
+-}
+blueprintFrom ::
+    (Set Text -> Reading) -> Aeson.Value -> Parser Blueprint
+blueprintFrom readingFor =
+    withObject "Blueprint" $ \value -> do
+        definitions <- value .:? "definitions" .!= KeyMap.empty
+        let reading =
+                readingFor $
+                    Set.fromList (map Key.toText (KeyMap.keys definitions))
+        Blueprint
+            <$> value .: "preamble"
+            <*> explicitParseFieldMaybe
+                (listParser (validatorFrom reading))
+                value
+                "validators"
+                .!= []
+            <*> parseBlueprintDefinitions reading definitions
+
+parseBlueprintDefinitions ::
+    Reading -> Object -> Parser (Map Text BlueprintSchema)
+parseBlueprintDefinitions reading definitions =
     -- Surface parse failures instead of silently dropping the definition.
     -- A dropped definition turns into a downstream
     -- `BlueprintDefinitionMissing` when any `$ref` follows it, which is
@@ -670,7 +753,7 @@ parseBlueprintDefinitions value = do
     Map.fromList <$> traverse parseEntry (KeyMap.toList definitions)
   where
     parseEntry (key, definitionValue) =
-        case parseEither parseJSON definitionValue of
+        case parseEither (schemaFrom reading) definitionValue of
             Right schema ->
                 pure (Key.toText key, schema)
             Left err ->
@@ -689,66 +772,103 @@ instance FromJSON BlueprintPreamble where
                 <*> value .: "plutusVersion"
 
 instance FromJSON BlueprintValidator where
-    parseJSON =
-        withObject "BlueprintValidator" $ \value ->
-            BlueprintValidator
-                <$> value .:? "title"
-                <*> value .:? "datum"
-                <*> value .:? "redeemer"
+    parseJSON = validatorFrom Open
+
+validatorFrom :: Reading -> Aeson.Value -> Parser BlueprintValidator
+validatorFrom reading =
+    withObject "BlueprintValidator" $ \value ->
+        BlueprintValidator
+            <$> value .:? "title"
+            <*> explicitParseFieldMaybe argument value "datum"
+            <*> explicitParseFieldMaybe argument value "redeemer"
+  where
+    argument = argumentFrom reading
 
 instance FromJSON BlueprintArgument where
-    parseJSON =
-        withObject "BlueprintArgument" $ \value ->
-            BlueprintArgument
-                <$> value .:? "title"
-                <*> value .: "schema"
+    parseJSON = argumentFrom Open
+
+argumentFrom :: Reading -> Aeson.Value -> Parser BlueprintArgument
+argumentFrom reading =
+    withObject "BlueprintArgument" $ \value ->
+        BlueprintArgument
+            <$> value .:? "title"
+            <*> explicitParseField (schemaFrom reading) value "schema"
 
 instance FromJSON BlueprintSchema where
-    parseJSON =
-        withObject "BlueprintSchema" $ \value -> do
-            title <- value .:? "title"
-            -- CIP-57 lets a constructor field wrap its inner schema under a
-            -- @\"schema\"@ key, e.g.
-            -- @{ \"title\": \"recipient\", \"schema\": { \"$ref\": \"...\" } }@.
-            -- Honour the wrapping by reading the inner schema's kind when the
-            -- key is present; the outer field's @\"title\"@ still names the
-            -- BlueprintSchema. Without this unwrap a wrapped field decodes as
-            -- 'SchemaData' (the no-@dataType@ fallback), which produces a
-            -- generic @{ constructor, fields }@ OpenObject and undoes the
-            -- typed-emission contract — surfaced by fixture
-            -- @12-blueprint-typed@'s SwapOrder.recipient field. T103 / A-001
-            -- walker-extension correction-in-passing.
-            wrapped <-
+    parseJSON = schemaFrom Open
+
+schemaFrom :: Reading -> Aeson.Value -> Parser BlueprintSchema
+schemaFrom reading =
+    withObject "BlueprintSchema" $ \value -> do
+        refuseUnread reading value
+        title <- value .:? memberKey TitleMember
+        -- CIP-57 lets a constructor field wrap its inner schema under a
+        -- @\"schema\"@ key, e.g.
+        -- @{ \"title\": \"recipient\", \"schema\": { \"$ref\": \"...\" } }@.
+        -- Honour the wrapping by reading the inner schema's kind when the
+        -- key is present; the outer field's @\"title\"@ still names the
+        -- BlueprintSchema. Without this unwrap a wrapped field decodes as
+        -- 'SchemaData' (the no-@dataType@ fallback), which produces a
+        -- generic @{ constructor, fields }@ OpenObject and undoes the
+        -- typed-emission contract — surfaced by fixture
+        -- @12-blueprint-typed@'s SwapOrder.recipient field. T103 / A-001
+        -- walker-extension correction-in-passing.
+        wrapped <-
+            explicitParseFieldMaybe
+                (schemaFrom reading)
                 value
-                    .:? "schema" ::
-                    Parser (Maybe BlueprintSchema)
-            kind <- case wrapped of
-                Just inner -> pure (schemaKind inner)
-                Nothing -> schemaKindFromObject value
-            pure
-                BlueprintSchema
-                    { schemaTitle = title
-                    , schemaKind = kind
-                    }
+                (memberKey SchemaWrapperMember)
+        kind <- case wrapped of
+            Just inner -> pure (schemaKind inner)
+            Nothing -> schemaKindFromObject reading value
+        pure
+            BlueprintSchema
+                { schemaTitle = title
+                , schemaKind = kind
+                }
+
+refuseUnread :: Reading -> Object -> Parser ()
+refuseUnread reading value = case reading of
+    Open -> pure ()
+    Closed _ ->
+        case filter (`notElem` allowed) (KeyMap.keys value) of
+            [] -> pure ()
+            key : _ ->
+                fail . Text.unpack $
+                    "unread schema keyword " <> quoteText (Key.toText key)
+  where
+    allowed =
+        annotationKeys <> map memberKey [minBound .. maxBound]
 
 schemaKindFromObject ::
-    Object -> Parser BlueprintSchemaKind
-schemaKindFromObject value = do
-    reference <- value .:? "$ref"
+    Reading -> Object -> Parser BlueprintSchemaKind
+schemaKindFromObject reading value = do
+    reference <- value .:? memberKey ReferenceMember
     case reference of
         Just ref ->
-            SchemaReference <$> definitionReference ref
+            SchemaReference <$> referenceFrom reading ref
         Nothing ->
-            schemaKindBody value
+            schemaKindBody reading value
 
-schemaKindBody :: Object -> Parser BlueprintSchemaKind
-schemaKindBody value = do
-    alternatives <- value .:? "anyOf"
+referenceFrom :: Reading -> Text -> Parser Text
+referenceFrom reading written = do
+    name <- definitionReference written
+    case reading of
+        Closed names
+            | name `Set.notMember` names ->
+                fail . Text.unpack $
+                    "reference to no definition: " <> quoteText written
+        _ -> pure name
+
+schemaKindBody ::
+    Reading -> Object -> Parser BlueprintSchemaKind
+schemaKindBody reading value = do
+    alternatives <- optionalMember schemas AnyOfMember
     case alternatives of
-        Just schemas ->
-            pure (SchemaAnyOf schemas)
+        Just found ->
+            pure (SchemaAnyOf found)
         Nothing -> do
-            dataType <- value .:? "dataType"
+            dataType <- value .:? memberKey DataTypeMember
             case dataType :: Maybe Text of
                 Nothing ->
                     pure SchemaData
@@ -758,30 +878,39 @@ schemaKindBody value = do
                     pure SchemaBytes
                 Just "constructor" ->
                     SchemaConstructor
-                        <$> value .: "index"
-                        <*> value .:? "fields" .!= []
+                        <$> value .: memberKey IndexMember
+                        <*> optionalMember schemas FieldsMember .!= []
                 Just "list" ->
-                    listSchemaKind value
+                    listSchemaKind reading value
                 Just "map" ->
                     SchemaMap
-                        <$> value .: "keys"
-                        <*> value .: "values"
+                        <$> requiredMember KeysMember
+                        <*> requiredMember ValuesMember
                 Just unknown ->
                     fail
                         ( "unsupported Plutus blueprint dataType: "
                             <> Text.unpack unknown
                         )
+  where
+    schema = schemaFrom reading
+    schemas = listParser schema
+    optionalMember parser =
+        explicitParseFieldMaybe parser value . memberKey
+    requiredMember =
+        explicitParseField schema value . memberKey
 
-listSchemaKind :: Object -> Parser BlueprintSchemaKind
-listSchemaKind value = do
-    items <- value .:? "items"
+listSchemaKind ::
+    Reading -> Object -> Parser BlueprintSchemaKind
+listSchemaKind reading value = do
+    items <- value .:? memberKey ItemsMember
     case items of
         Nothing ->
             pure (SchemaListOf anyDataSchema)
         Just (Aeson.Array itemValues) ->
-            SchemaList <$> traverse parseJSON (toList itemValues)
+            SchemaList
+                <$> traverse (schemaFrom reading) (toList itemValues)
         Just itemValue ->
-            SchemaListOf <$> parseJSON itemValue
+            SchemaListOf <$> schemaFrom reading itemValue
 
 anyDataSchema :: BlueprintSchema
 anyDataSchema =

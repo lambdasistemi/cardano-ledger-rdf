@@ -70,11 +70,13 @@ import Data.Aeson.Types (
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
+import Data.Char (GeneralCategory (Surrogate), generalCategory)
 import Data.List (sort)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
 import GHC.Generics
+import Numeric (showHex)
 import System.Directory (
     doesPathExist,
     emptyPermissions,
@@ -283,7 +285,17 @@ observe = \case
     Left (PackageRefusal file reason) ->
         Refused reason $ case file of
             AtRoot -> Nothing
-            AtFile path -> Just path
+            AtFile path -> Just (asIndexed path)
+
+{- | A path as the index writes it: a byte of a name that is not UTF-8,
+which the loader keeps as the lone surrogate U+DC00 + byte, is written
+@\\x{dc..}@.
+-}
+asIndexed :: FilePath -> FilePath
+asIndexed = concatMap $ \c ->
+    if generalCategory c == Surrogate
+        then "\\x{" <> showHex (fromEnum c) "}"
+        else [c]
 
 -- | One line for each case that did not give what it expects.
 caseFailures :: [(ConformanceCase, Observed)] -> [Text]
@@ -397,6 +409,13 @@ unreadableCase = "file-without-read-permission"
 builders :: [(Text, FilePath -> IO FilePath)]
 builders =
     [
+        ( "file-name-not-utf-8"
+        , \root -> do
+            -- the surrogate is written to the disk as the byte E9
+            BS.writeFile (root </> "caf\xDCE9.txt") ""
+            pure root
+        )
+    ,
         ( "named-pipe-in-the-package"
         , \root -> do
             callProcess "mkfifo" [root </> "pipe"]

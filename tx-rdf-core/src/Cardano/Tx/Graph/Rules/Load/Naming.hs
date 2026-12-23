@@ -31,6 +31,7 @@ module Cardano.Tx.Graph.Rules.Load.Naming (
     buildNamingTable,
     lookupBnodeName,
     roleSuffix,
+    bnodeLabel,
 ) where
 
 import Cardano.Tx.Graph.Rules.Load.Types (
@@ -38,10 +39,14 @@ import Cardano.Tx.Graph.Rules.Load.Types (
     EntityIdentifier (..),
     LeafType (..),
  )
+import Cardano.Tx.Shacl.Lexical (blankLabel, runLexical)
 
+import Data.Char (ord)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
+import Data.Text qualified as Text
+import Numeric (showHex)
 
 -- | The blank-node local name attached to a @(leafType, bytesHex)@ pair.
 type BnodeName = Text
@@ -67,7 +72,7 @@ buildNamingTable = foldl insertEntity Map.empty
         foldl (insertIdentifier entitySlug) acc entityIdentifiers
     insertIdentifier slug acc EntityIdentifier{entityIdLeafType, entityIdBytesHex} =
         let k = (entityIdLeafType, entityIdBytesHex)
-            v = slug <> "_" <> roleSuffix entityIdLeafType
+            v = bnodeLabel slug entityIdLeafType
          in Map.insertWith (\_new old -> old) k v acc
 
 {- | Look up the bnode name for an identifier in the table built by
@@ -78,6 +83,22 @@ the same source they passed to 'buildNamingTable').
 lookupBnodeName :: NamingTable -> EntityIdentifier -> Maybe BnodeName
 lookupBnodeName table EntityIdentifier{entityIdLeafType, entityIdBytesHex} =
     Map.lookup (entityIdLeafType, entityIdBytesHex) table
+
+{- | The blank node label of an entity's identifier: the slug and the role
+suffix of the leaf type. A slug that a label cannot hold as it is, or that
+holds a middle dot, is written as @x@ and its code points, each after a
+middle dot, so two slugs never share a label.
+-}
+bnodeLabel :: Text -> LeafType -> Text
+bnodeLabel slug leaf = held <> "_" <> roleSuffix leaf
+  where
+    held
+        | Text.all (/= '\x00B7') slug
+        , runLexical blankLabel ("_:" <> slug) == Right slug =
+            slug
+        | otherwise =
+            "x" <> foldMap codePoint (Text.unpack slug)
+    codePoint c = "\x00B7" <> Text.pack (showHex (ord c) "")
 
 {- | Map a 'LeafType' to the role-suffix segment used in the bnode
 name. The result for each leafType is pinned by spec FR-013:

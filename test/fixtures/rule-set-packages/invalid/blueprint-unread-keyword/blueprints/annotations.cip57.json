@@ -1,0 +1,37 @@
+{
+  "preamble": { "title": "annotations", "plutusVersion": "v3" },
+  "compiledCode": "a member outside a schema",
+  "definitions": {
+    "Tree": {
+      "title": "Tree",
+      "description": "a definition that refers to itself",
+      "anyOf": [
+        { "dataType": "constructor", "index": 0, "fields": [] },
+        { "dataType": "constructor", "index": 1, "fields": [{ "$ref": "#/definitions/Tree" }] }
+      ]
+    },
+    "Untyped": { "description": "a schema that states no type" }
+  },
+  "validators": [
+    {
+      "title": "order",
+      "hash": "a member outside a schema",
+      "datum": {
+        "title": "datum",
+        "purpose": "a member outside a schema",
+        "schema": {
+          "$comment": "no effect",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            { "title": "tree", "$ref": "#/definitions/Tree" },
+            { "title": "rest", "schema": { "$ref": "#/definitions/Untyped" } }
+          ]
+        }
+      },
+      "redeemer": {
+        "schema": { "title": "anything", "oneOf": [] }
+      }
+    }
+  ]
+}
