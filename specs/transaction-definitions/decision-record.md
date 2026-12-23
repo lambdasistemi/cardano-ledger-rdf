@@ -428,8 +428,8 @@ and exits 1.
     output IRI carries the txid the emitter computes from the body, so the
     file authenticates itself against the out-ref. The per-action rule
     ("scope owner plus another") still lives in K, transcribed from the
-    validator as the review cited it (`permissions.ak`, not read in this
-    session).
+    validator as the review cited it (`permissions.ak`); finding 33 checks it
+    against the contract.
 24. **Metadata: short fields compared, long fields not.** `event`, `label`
     and `destination.label` must equal the intent's; any label other than
     1694 refuses. Description, justification and reference URIs are split
@@ -487,8 +487,8 @@ Control: a wrong expectation for case A exits 1.
 26. **One package covers both scopes; the difference lives in C.** The
     approval rule is a property of the scope, so C states it. K holds the
     finite set of rules it can check, and refuses any other (fail closed).
-    The rules are still transcribed from the review's reading of the
-    validator.
+    The rules were transcribed from the review's reading of the validator;
+    finding 33 checks them against it.
 27. **The intent may pay ADA or an asset; K checks whichever it names.**
     This transaction has no USDM. The USDM conservation check holds
     vacuously, and the check that unpaid assets stay whole is what guards
@@ -569,3 +569,39 @@ ERROR in every case that reaches it, and exits 1.
   with an owner key, and what they show the signer: a hash is not readable.
 - Revoking an approval before its expiry, other than by spending the anchor.
 - Several beneficiaries, and the other kinds of wave 1.
+
+## The owner rules checked against the contract (2026-12-23)
+
+Until now K's approval rules came from the review's reading of the PRAGMA
+permissions validator. They were compared with the source,
+`amaru-treasury@99600d8`: `validators/permissions.ak` and `lib/scope.ak`,
+both unchanged on that repository's `main` at `2ff6872`.
+
+| | Contract, for `Disburse` | K and C |
+|---|---|---|
+| Operating scope | its owner and any one other owner | same (`ownerPlusOne`) |
+| Contingency | all four owners | same (`allOwners`) |
+| Order of the datum's fields | core development, ops and use cases, network compliance, middleware | same (`ownerField` 0 to 3) |
+| A single-key owner approves | the key is a required signer | same |
+| `Disburse` | constructor 3 of the treasury redeemer | same |
+
+**The source is what is deployed.** Built from that commit with Aiken
+1.1.21, with the scopes policy and each scope applied, the five scripts have
+the hashes of the reference scripts in outputs 0 to 4 of transaction
+`25ba96f5…1095`. Two changes were needed to build: the inline tables of
+`aiken.toml` put on one line, and the test-only `aiken-lang/fuzz` pinned to
+v2.2.0 instead of `main`.
+
+**The owners are single keys today.** The scopes UTxO `11ace24a…cf54#0` was
+unspent on 2026-12-23, as reported by Koios. It carries the scopes NFT, and
+its datum holds four `Signature` values, equal to the owners in
+`journal/2026/metadata.json`.
+
+33. **The approval rules of K are those of the contract, for `Disburse`.**
+    K is stricter in one respect: the contract accepts any `MultisigScript`
+    as an owner, and K refuses all but a single key. If an owner moves to
+    another form, K refuses valid transactions until it supports that form.
+
+Not covered: K's other rules against the SundaeSwap treasury validator, and
+the other actions. For reorganize the contract asks for the scope owner
+alone, or any one owner for contingency; it never allows `Fund`.
