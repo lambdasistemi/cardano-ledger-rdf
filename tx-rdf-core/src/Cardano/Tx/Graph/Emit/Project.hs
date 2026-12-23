@@ -84,6 +84,7 @@ leaves) MUST extend the list in place rather than re-shuffling.
 -}
 module Cardano.Tx.Graph.Emit.Project (
     projectBody,
+    leafTypeText,
 
     -- * Shared with the witness-set walker (T128b)
     clusterBlocks,

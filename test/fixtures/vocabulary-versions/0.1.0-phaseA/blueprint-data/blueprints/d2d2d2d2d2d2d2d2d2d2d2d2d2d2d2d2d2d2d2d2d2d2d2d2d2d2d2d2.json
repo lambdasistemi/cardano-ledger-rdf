@@ -1,0 +1,18 @@
+{ "preamble": {"title": "recorded", "version": "0", "plutusVersion": "v3"},
+  "validators": [{"title": "recorded.spend",
+    "datum": {"title": "order", "schema": {"$ref": "#/definitions/Order"}},
+    "redeemer": {"title": "go", "schema": {"$ref": "#/definitions/Go"}}}],
+  "definitions": {
+    "Go": {"title": "Go", "dataType": "constructor", "index": 0, "fields": [
+      {"title": "amount", "dataType": "integer"}]},
+    "Order": {"title": "Order", "dataType": "constructor", "index": 0, "fields": [
+      {"title": "amount", "dataType": "integer"},
+      {"title": "owner", "dataType": "bytes"},
+      {"title": "inner", "dataType": "constructor", "index": 0, "fields": [
+        {"title": "n", "dataType": "integer"}]},
+      {"title": "prices", "dataType": "map", "keys": {"dataType": "bytes"}, "values": {"dataType": "integer"}},
+      {"title": "steps", "dataType": "list", "items": {"dataType": "integer"}},
+      {"title": "none", "dataType": "map", "keys": {"dataType": "bytes"}, "values": {"dataType": "integer"}},
+      {"title": "pair", "dataType": "list", "items": [{"dataType": "integer"}, {"dataType": "bytes"}]}]}
+  }
+}

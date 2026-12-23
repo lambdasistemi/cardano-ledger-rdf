@@ -11,9 +11,11 @@ least one validation result.
 -}
 module Cardano.Tx.RuleSet.Examples (
     checkPackageExamples,
+    emitForPackage,
 ) where
 
 import Cardano.Ledger.Address (Addr (..))
+import Cardano.Ledger.Api.Scripts.Data (Data, DataHash)
 import Cardano.Ledger.Api.Tx (bodyTxL)
 import Cardano.Ledger.Api.Tx.Body (
     collateralInputsTxBodyL,
@@ -27,12 +29,15 @@ import Cardano.Ledger.Conway (ConwayEra)
 import Cardano.Ledger.TxIn (TxIn)
 import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit (
+    EmitError,
     EmitFormat (Turtle),
+    EmittedGraph,
     ResolvedUTxO,
-    emitWithDatums,
+    emitVersion,
     renderEmitError,
     serialize,
  )
+import Cardano.Tx.Graph.Emit.Vocab (typedPredicateSlug)
 import Cardano.Tx.RuleSet.Types (
     ExampleOutcome (..),
     Expectation (..),
@@ -52,6 +57,7 @@ import Cardano.Tx.Shacl (
  )
 import Control.Monad (forM_, when)
 import Data.Foldable (toList)
+import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as Text
 import Lens.Micro ((^.))
@@ -71,6 +77,32 @@ checkPackageExamples package =
             <> map (ExpectSilent,) (ruleSatisfying rule)
     ]
 
+{- | The graph a package is judged on: of its vocabulary version, with its
+blueprints, for a transaction given the datum bodies known besides its
+witness set and its resolved inputs.
+
+The graph holds no operator entity and not the package's overlay, which
+'Cardano.Tx.RuleSet.validateWithPackage' joins to the graph it is given.
+
+The namespace of the predicates made from blueprints is part of the graph a
+package's rules read: a caller serialises it with 'typedPredicateSlug' before
+judging it.
+-}
+emitForPackage ::
+    RuleSetPackage ->
+    Map DataHash (Data ConwayEra) ->
+    ConwayTx ->
+    ResolvedUTxO ->
+    Either EmitError EmittedGraph
+emitForPackage package datums tx inputs =
+    emitVersion
+        (packageGraphVersion package)
+        datums
+        tx
+        inputs
+        []
+        (packageBlueprints package)
+
 observe :: RuleSetPackage -> ShapeSet -> PackageExample -> Observation
 observe package shapes example =
     either ObservedRefusal id $ do
@@ -88,7 +120,7 @@ observe package shapes example =
             either
                 (Left . Text.pack . renderEmitError)
                 Right
-                (emitWithDatums (exampleDatums example) tx (exampleInputs example) [] (packageBlueprints package))
+                (emitForPackage package (exampleDatums example) tx (exampleInputs example))
         graph <-
             either
                 (Left . renderRefusal)
@@ -96,7 +128,7 @@ observe package shapes example =
                 ( readTurtleGraph
                     defaultLimits
                     "transaction.ttl"
-                    (serialize Turtle "tx" emitted)
+                    (serialize Turtle (Text.unpack typedPredicateSlug) emitted)
                 )
         report <-
             either

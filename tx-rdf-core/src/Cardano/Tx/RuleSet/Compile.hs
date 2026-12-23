@@ -10,6 +10,7 @@ the package; nothing is partially loaded.
 -}
 module Cardano.Tx.RuleSet.Compile (
     compileRuleSetPackage,
+    compileRuleSetPackageWith,
 ) where
 
 import Cardano.Crypto.Hash (hashFromTextAsHex)
@@ -27,7 +28,11 @@ import Cardano.Tx.Blueprint (
     parseClosedBlueprintJSON,
  )
 import Cardano.Tx.Decode (ConwayTx, TxInputDecodeError (..), decodeConwayTxInput)
-import Cardano.Tx.Graph.Emit.Vocab (supportedVocabularies)
+import Cardano.Tx.Graph.Emit.Version (
+    VocabularyVersion,
+    supportedVersions,
+    versionVocabulary,
+ )
 import Cardano.Tx.Package.Tree (PackageTree (..))
 import Cardano.Tx.RuleSet.Identity (identityOfListing)
 import Cardano.Tx.RuleSet.Manifest (
@@ -52,11 +57,11 @@ import Cardano.Tx.Shacl (
     loadShapes,
  )
 import Cardano.Tx.Shacl qualified as Shacl
-import Control.Monad (forM_, unless, when)
+import Control.Monad (forM_, when)
 import Data.Bifunctor (first)
 import Data.ByteString (ByteString)
 import Data.ByteString.Lazy qualified as LBS
-import Data.Foldable (toList)
+import Data.Foldable (find, toList)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Set (Set)
@@ -65,14 +70,26 @@ import Data.Text qualified as Text
 import Lens.Micro ((^.))
 
 {- | Compile the package whose files were read, pinned to an identity if
-one is given. A package that differs from the pin is refused before
-anything else of it is looked at.
+one is given, for the vocabulary versions this emitter supports.
 -}
 compileRuleSetPackage ::
     Maybe PackageIdentity ->
     PackageTree ->
     Either PackageRefusal RuleSetPackage
-compileRuleSetPackage expected tree = do
+compileRuleSetPackage = compileRuleSetPackageWith supportedVersions
+
+{- | Compile the package whose files were read, pinned to an identity if
+one is given, for a list of vocabulary versions: a package is bound to
+the one its manifest names, by ontology IRI and version name, and is
+refused when none has that pair. A package that differs from the pin is
+refused before anything else of it is looked at.
+-}
+compileRuleSetPackageWith ::
+    [VocabularyVersion] ->
+    Maybe PackageIdentity ->
+    PackageTree ->
+    Either PackageRefusal RuleSetPackage
+compileRuleSetPackageWith versions expected tree = do
     let identity = identityOfListing (Map.toList (treeFiles tree))
         contents = Contents (treeFiles tree) (treeDirectories tree)
     forM_ expected $ \pinned ->
@@ -80,10 +97,15 @@ compileRuleSetPackage expected tree = do
             PackageRefusal AtRoot (IdentityMismatch pinned identity)
     manifest <- fileNamed contents manifestFileName >>= parseManifest
     let (iri, version) = manifestVocabulary manifest
-    unless ((iri, version) `elem` supportedVocabularies) . Left $
-        PackageRefusal
-            (AtFile manifestFileName)
-            (UnsupportedVocabulary iri version)
+    graphVersion <-
+        maybe
+            ( Left $
+                PackageRefusal
+                    (AtFile manifestFileName)
+                    (UnsupportedVocabulary iri version)
+            )
+            Right
+            (find ((== (iri, version)) . versionVocabulary) versions)
     overlay <-
         traverse
             (\file -> fileNamed contents file >>= compileOverlay file)
@@ -96,6 +118,7 @@ compileRuleSetPackage expected tree = do
             , packageVersion = manifestVersion manifest
             , packageId = identity
             , packageVocabulary = manifestVocabulary manifest
+            , packageGraphVersion = graphVersion
             , packageEvidence = manifestEvidence manifest
             , packageOverlay = overlay
             , packageBlueprints = blueprints

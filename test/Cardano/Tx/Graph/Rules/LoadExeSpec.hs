@@ -64,7 +64,7 @@ spec = describe "cq-rdf overlay executable" $ do
     cqRdfPath <- runIO locateCqRdf
     it
         ( "overlay --in <fixture-02>/rules.yaml — exit 0, stdout byte-equals"
-            <> " expected.entities.ttl, stderr empty"
+            <> " expected.entities.ttl, stderr the vocabulary version"
         )
         $ do
             let rulesPath =
@@ -78,7 +78,8 @@ spec = describe "cq-rdf overlay executable" $ do
             expected <- BS.readFile expectedPath
             (code, out, err) <-
                 runExe cqRdfPath ["overlay", "--in", rulesPath]
-            err `shouldBe` BS.empty
+            err
+                `shouldBe` "vocabulary: https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions 0.1.0-phaseA\n"
             unless (out == expected) $
                 expectationFailure $
                     unlines

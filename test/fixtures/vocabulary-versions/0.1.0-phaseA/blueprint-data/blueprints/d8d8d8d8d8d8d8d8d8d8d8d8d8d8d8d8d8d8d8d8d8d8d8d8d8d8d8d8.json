@@ -1,0 +1,5 @@
+{ "preamble": {"title": "dangling", "version": "0", "plutusVersion": "v3"},
+  "validators": [{"title": "dangling.spend",
+    "datum": {"schema": {"$ref": "#/definitions/Missing"}}}],
+  "definitions": {}
+}

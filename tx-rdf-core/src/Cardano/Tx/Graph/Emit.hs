@@ -54,6 +54,13 @@ module Cardano.Tx.Graph.Emit (
     -- * Inputs
     ResolvedUTxO,
 
+    -- * Vocabulary versions
+    VocabularyVersion,
+    versionOntology,
+    versionName,
+    supportedVersions,
+    emitVersion,
+
     -- * Output format
     EmitFormat (..),
 
@@ -81,28 +88,26 @@ module Cardano.Tx.Graph.Emit (
 ) where
 
 import Data.ByteString (ByteString)
-import Data.ByteString qualified as BS
-import Data.ByteString.Base16 qualified as Base16
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Data.Text.Encoding qualified as TextEncoding
 
-import Cardano.Crypto.Hash (hashToBytes)
 import Cardano.Ledger.Api.Scripts.Data (Data, DataHash)
-import Cardano.Ledger.Api.Tx (bodyTxL)
-import Cardano.Ledger.Api.Tx.Out (TxOut)
 import Cardano.Ledger.Conway (ConwayEra)
-import Cardano.Ledger.Hashes (ScriptHash, extractHash, hashAnnotated)
-import Cardano.Ledger.TxIn (TxIn)
-import Lens.Micro ((^.))
+import Cardano.Ledger.Hashes (ScriptHash)
 
 import Cardano.Tx.Blueprint (Blueprint)
 import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit.Blueprint (
     BlueprintDecodeResult (..),
     RdmrPurpose (..),
+ )
+import Cardano.Tx.Graph.Emit.Graph (
+    EmitError (..),
+    EmittedGraph (..),
+    ResolvedUTxO,
+    renderEmitError,
  )
 import Cardano.Tx.Graph.Emit.Lookup (
     BnodeName (..),
@@ -120,9 +125,6 @@ import Cardano.Tx.Graph.Emit.Monad (
     runEmit,
     tellTriple,
  )
-import Cardano.Tx.Graph.Emit.Project (
-    projectBody,
- )
 import Cardano.Tx.Graph.Emit.Serialize.JsonLd (renderJsonLd)
 import Cardano.Tx.Graph.Emit.Serialize.Turtle (
     renderLatticeTurtle,
@@ -137,8 +139,13 @@ import Cardano.Tx.Graph.Emit.Triple (
     SubjectBlock (..),
     Triple (..),
  )
+import Cardano.Tx.Graph.Emit.Version (
+    VocabularyVersion (..),
+    emitVersion,
+    firstVersion,
+    supportedVersions,
+ )
 import Cardano.Tx.Graph.Emit.VocabExport (renderVocabFragment)
-import Cardano.Tx.Graph.Emit.Witness (projectWitness)
 import Cardano.Tx.Graph.Rules.Load.Types (EntityDecl)
 
 {- $blueprintSurface
@@ -177,44 +184,6 @@ Turtle serializer's byte layout stays byte-identical to the
 pre-T102 walker.
 -}
 
-{- | The resolved-input map the emitter consumes alongside a
-'ConwayTx'.
-
-This alias names the shape the rest of the repo spells out inline
-(see 'Cardano.Tx.Graph.Resolve.resolveChain'). Named here so the
-emitter's public signature reads as a single typed input rather
-than a raw container.
--}
-type ResolvedUTxO = Map TxIn (TxOut ConwayEra)
-
-{- | The in-memory graph the body emitter produces.
-
-Carries three pieces of state:
-
-* 'graphPrefixes' — prefix declarations in canonical emit order
-  (T005 fixes the order; the serializer can also derive the
-  default block from the fixture slug, so the field is left
-  empty in the T005 emit path and used only by downstream
-  consumers that want to override).
-* 'graphOverlayTurtle' — operator-entity overlay bytes (verbatim
-  passthrough from 'Cardano.Tx.Graph.Rules.Load.rulesOverlayTurtle'
-  when an overlay is in scope; empty for body-only mode).
-* 'graphBody' — the structured body sections in deterministic
-  emit order produced by the projection walker.
--}
-data EmittedGraph = EmittedGraph
-    { graphPrefixes :: ![(Text, Text)]
-    -- ^ Prefix declarations in canonical emit order; empty when
-    -- the serializer derives them from the fixture slug.
-    , graphOverlayTurtle :: !ByteString
-    -- ^ Operator-entity overlay bytes (verbatim passthrough from
-    -- the rules loader). Empty for body-only mode.
-    , graphBody :: ![BodySection]
-    -- ^ Body sections in deterministic emit order, each
-    -- introduced by a uniform comment header research R4 pins.
-    }
-    deriving stock (Eq, Show)
-
 {- | Which serializer to dispatch in 'serialize'.
 
 Turtle is the byte-diff anchor (plan D5); JSON-LD is
@@ -228,62 +197,11 @@ data EmitFormat
       JsonLd
     deriving stock (Eq, Show)
 
-{- | Failure modes the emitter can surface to a caller.
-
-Constructors:
-
-* 'UtxoRequired' — the transaction has @N@ inputs but no resolved
-  UTxO map was provided.
-* 'UtxoMissing' — a specific @TxIn@ (rendered as hex + index) is
-  not present in the resolved UTxO map.
-* 'MalformedTxCbor' — the executable could not decode the Conway
-  tx CBOR at the given path; the inner 'Text' is the underlying
-  ledger decoder's message.
-* 'MalformedUtxoJson' — the executable could not decode the
-  resolved-UTxO JSON at the given path; the inner 'Text' is the
-  aeson parser's message.
-* 'UnknownFormat' — the @--format@ CLI argument did not match any
-  known 'EmitFormat' value.
-* 'UnsupportedLeafType' — a ledger field appeared that the
-  projection walker does not yet handle; T006-T010 close the last
-  residual leaves.
--}
-data EmitError
-    = UtxoRequired !Int
-    | UtxoMissing !Text
-    | MalformedTxCbor !FilePath !Text
-    | MalformedUtxoJson !FilePath !Text
-    | UnknownFormat !Text
-    | UnsupportedLeafType !Text
-    deriving stock (Eq, Show)
-
-{- | Single-line human-readable rendering of an 'EmitError'.
-
-Shape matches 'Cardano.Tx.Graph.Rules.Load.renderRulesLoadError':
-every variant produces exactly one line, leading with the
-constructor tag so operators can grep stderr for a specific
-failure class.
--}
-renderEmitError :: EmitError -> String
-renderEmitError = \case
-    UtxoRequired n ->
-        "UtxoRequired: transaction has "
-            <> show n
-            <> " input(s) but no resolved UTxO map was provided"
-    UtxoMissing k ->
-        "UtxoMissing: " <> Text.unpack k
-    MalformedTxCbor path msg ->
-        "MalformedTxCbor: " <> path <> ": " <> Text.unpack msg
-    MalformedUtxoJson path msg ->
-        "MalformedUtxoJson: " <> path <> ": " <> Text.unpack msg
-    UnknownFormat fmt ->
-        "UnknownFormat: " <> Text.unpack fmt
-    UnsupportedLeafType leaf ->
-        "UnsupportedLeafType: " <> Text.unpack leaf
-
 {- | Walk a 'ConwayTx' against a resolved-UTxO map, an
 operator-declared entity list, and a loaded blueprint index,
-producing an 'EmittedGraph'.
+producing the 'EmittedGraph' of the first vocabulary version,
+'firstVersion'. A caller that serves a rule set package, or any graph
+for a named version, uses 'emitVersion'.
 
 T005 wires the credential lookup (T004) + projection walker
 (@Cardano.Tx.Graph.Emit.Project@). On a non-fixture-02 leaf the
@@ -328,6 +246,8 @@ A resolved output with a datum hash carries @cardano:hasPlutusData@
 when the data of that hash is found, in the witness datums of the
 transaction first, then in this map. A hash found in neither gives
 the hash alone. 'emit' is 'emitWithDatums' with an empty map.
+
+This is 'emitVersion' at the first vocabulary version.
 -}
 emitWithDatums ::
     Map DataHash (Data ConwayEra) ->
@@ -336,29 +256,7 @@ emitWithDatums ::
     [EntityDecl] ->
     [(ScriptHash, Blueprint, Text)] ->
     Either EmitError EmittedGraph
-emitWithDatums knownDatums tx utxo entities blueprints =
-    -- T122 / S21: 'projectBody' is total over @ConwayTx@; the
-    -- 'Either' wrapper is preserved here for API compatibility
-    -- with callers that still pattern-match on
-    -- @Left ('UnsupportedLeafType' _)@, and reserves the slot
-    -- for future error modes (e.g. typed-datum decode failures
-    -- when CIP-57 blueprint decoding lands, #50).
-    let lookupTbl = buildLookup entities
-        txIdText =
-            TextEncoding.decodeLatin1 $
-                Base16.encode $
-                    hashToBytes $
-                        extractHash $
-                            hashAnnotated (tx ^. bodyTxL)
-        body =
-            projectBody entities lookupTbl blueprints knownDatums tx utxo
-                <> projectWitness entities lookupTbl blueprints tx utxo
-     in Right
-            EmittedGraph
-                { graphPrefixes = []
-                , graphOverlayTurtle = BS.empty
-                , graphBody = scopeBodyBnodes txIdText body
-                }
+emitWithDatums = emitVersion firstVersion
 
 {- | Render an 'EmittedGraph' to a 'ByteString' in the requested
 'EmitFormat'.

@@ -30,9 +30,6 @@ module Cardano.Tx.Graph.Emit.Vocab (
     vocabIri,
     vocabCurie,
     allVocabTerms,
-
-    -- * Supported vocabularies
-    supportedVocabularies,
 ) where
 
 import Data.Text (Text)
@@ -988,14 +985,3 @@ order.
 -}
 allVocabTerms :: [VocabTerm]
 allVocabTerms = [minBound .. maxBound]
-
-{- | The vocabularies this emitter writes, as pairs of ontology IRI and
-@owl:versionInfo@. A rule set package binds to one of them.
--}
-supportedVocabularies :: [(Text, Text)]
-supportedVocabularies =
-    [
-        ( "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions"
-        , "0.1.0-phaseA"
-        )
-    ]

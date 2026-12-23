@@ -658,11 +658,13 @@ later minor version may give such a name a meaning, and then refuse a package
 that uses it on an identifier node no entity references.
 
 **The promise is about graphs.** Which graph a transaction gives is the matter of
-the vocabulary and is not part of format 1: a later reader may add statements to
-it under the same vocabulary version. So the same pinned package can give another
-verdict on the same transaction after a reader upgrade. A publisher should write
-no rule on the absence of a statement that the vocabulary does not promise. A
-consumer should run the examples check again after upgrading a reader.
+the vocabulary and is not part of format 1. A later reader gives, for the same
+vocabulary version, the same set of statements for the same transaction,
+resolved inputs, producer datums and blueprints; a wrong statement may still be
+corrected under the same version, announced in the release notes with the
+versions it affects. [What a version promises](vocab.md#what-a-version-promises-about-the-graph)
+says what "the same" covers. So a consumer should run the examples check again
+after upgrading a reader.
 
 **A minor version may add, with no new number**: a SHACL construct or more
 Turtle or SPARQL syntax, with its standard meaning; a blueprint schema keyword or

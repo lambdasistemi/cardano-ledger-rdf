@@ -53,6 +53,7 @@ import Cardano.Tx.Graph.Emit.TotalCollateralSpec qualified as GraphEmitTotalColl
 import Cardano.Tx.Graph.Emit.TurtleStringSpec qualified as GraphEmitTurtleStringSpec
 import Cardano.Tx.Graph.Emit.VocabExportSpec qualified as GraphEmitVocabExportSpec
 import Cardano.Tx.Graph.Emit.VocabTraceabilitySpec qualified as GraphEmitVocabTraceabilitySpec
+import Cardano.Tx.Graph.Emit.VocabularyVersionSpec qualified as GraphEmitVocabularyVersionSpec
 import Cardano.Tx.Graph.Emit.VoteSpec qualified as GraphEmitVoteSpec
 import Cardano.Tx.Graph.Emit.WithdrawalCanonicalSpec qualified as GraphEmitWithdrawalCanonicalSpec
 import Cardano.Tx.Graph.Emit.WitnessSpec qualified as GraphEmitWitnessSpec
@@ -155,6 +156,7 @@ main = hspec $ do
     GraphEmitTurtleStringSpec.spec
     GraphEmitVocabExportSpec.spec
     GraphEmitVocabTraceabilitySpec.spec
+    GraphEmitVocabularyVersionSpec.spec
     GraphEmitVoteSpec.spec
     GraphEmitWithdrawalCanonicalSpec.spec
     GraphEmitWitnessSpec.spec

@@ -252,6 +252,7 @@ test-suite unit-tests
     Cardano.Tx.Graph.Emit.TurtleStringSpec
     Cardano.Tx.Graph.Emit.VocabExportSpec
     Cardano.Tx.Graph.Emit.VocabTraceabilitySpec
+    Cardano.Tx.Graph.Emit.VocabularyVersionSpec
     Cardano.Tx.Graph.Emit.VoteSpec
     Cardano.Tx.Graph.Emit.WithdrawalCanonicalSpec
     Cardano.Tx.Graph.Emit.WitnessSpec
@@ -344,6 +345,8 @@ test-suite unit-tests
     Fixtures.TxGraph.S36_MetadataEmptyContainers
     Fixtures.TxGraph.S37_VotingProcedure
     Fixtures.TxGraph.TurtleShim
+    Fixtures.VocabularyGraphs
+    Fixtures.VocabularyGraphs.Cases
 
   build-depends:
     , aeson                      >=2.2  && <2.3

@@ -73,6 +73,7 @@ library
     Cardano.Tx.Graph.Emit.Serialize.JsonLd
     Cardano.Tx.Graph.Emit.Serialize.Turtle
     Cardano.Tx.Graph.Emit.Triple
+    Cardano.Tx.Graph.Emit.Version
     Cardano.Tx.Graph.Emit.Vocab
     Cardano.Tx.Graph.Emit.VocabExport
     Cardano.Tx.Graph.Emit.Witness
@@ -90,6 +91,7 @@ library
 
   other-modules:
     Cardano.Tx.Bech32
+    Cardano.Tx.Graph.Emit.Graph
     Cardano.Tx.Quote
     Cardano.Tx.RuleSet.Compile
     Cardano.Tx.RuleSet.Examples

@@ -20,6 +20,7 @@ module Cardano.Tx.RuleSet (
     -- * Loading
     loadRuleSetPackage,
     compileRuleSetPackage,
+    compileRuleSetPackageWith,
     RuleSetPackage (..),
     PackageRule (..),
     PackageExample (..),
@@ -39,6 +40,9 @@ module Cardano.Tx.RuleSet (
     RefusalReason (..),
     renderPackageRefusal,
 
+    -- * The graph a package is judged on
+    emitForPackage,
+
     -- * Validation
     validateWithPackage,
 
@@ -51,8 +55,14 @@ module Cardano.Tx.RuleSet (
     renderExamplesReport,
 ) where
 
-import Cardano.Tx.RuleSet.Compile (compileRuleSetPackage)
-import Cardano.Tx.RuleSet.Examples (checkPackageExamples)
+import Cardano.Tx.RuleSet.Compile (
+    compileRuleSetPackage,
+    compileRuleSetPackageWith,
+ )
+import Cardano.Tx.RuleSet.Examples (
+    checkPackageExamples,
+    emitForPackage,
+ )
 import Cardano.Tx.RuleSet.Identity (identityOfListing)
 import Cardano.Tx.RuleSet.Load (loadRuleSetPackage, packageIdentity)
 import Cardano.Tx.RuleSet.Types

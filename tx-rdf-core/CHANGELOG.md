@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- A vocabulary version always gives the same graph. The new module
+  `Cardano.Tx.Graph.Emit.Version` holds the versions the emitter writes;
+  `emitVersion` writes the graph of the version it is given, `emit` and
+  `emitWithDatums` that of the first one, and a rule set package is judged on
+  the version its manifest names. A change to the graph now takes a new version;
+  a wrong statement may still be corrected under the same one, announced here.
+  No statement of `0.1.0-phaseA` changes with this. `cq-rdf overlay`, `body` and
+  `blueprint`, and `tx-graph`, name the version they write on standard error and
+  in their help. See `docs/vocab.md`.
+- Breaking: `supportedVocabularies` moved from `Cardano.Tx.Graph.Emit.Vocab`
+  to `Cardano.Tx.Graph.Emit.Version`. A caller changes its import.
 - **Correction, breaking.** A constitutional-committee voter is typed
   `cardano:VoterCommitteeHot`. It was typed `cardano:VoterCommitteeCold`, which was
   false: a committee member votes with the hot credential, and the identifier beside

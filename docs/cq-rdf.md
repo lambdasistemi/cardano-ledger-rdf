@@ -45,6 +45,15 @@ Available commands:
   rules                    Check and identify rule set packages.
 ```
 
+`overlay`, `body` and `blueprint` write the graph of one
+[vocabulary version](vocab.md#what-a-version-promises-about-the-graph). Each
+names it on standard error, and its help says it; standard output carries the
+graph alone:
+
+```text
+vocabulary: https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions 0.1.0-phaseA
+```
+
 ## Composing a lattice
 
 The shape every case study follows. Each step is visible, every input

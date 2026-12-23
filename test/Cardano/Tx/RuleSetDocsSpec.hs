@@ -59,7 +59,7 @@ import Test.Hspec (
  )
 import Text.Printf (printf)
 
-import Cardano.Tx.Graph.Emit.Vocab (supportedVocabularies)
+import Cardano.Tx.Graph.Emit.Version (supportedVocabularies)
 import Cardano.Tx.Package.Tree (PackageTree (..), representable)
 import Cardano.Tx.RuleSet (
     EvidenceName (..),

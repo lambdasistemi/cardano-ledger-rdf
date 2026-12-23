@@ -42,6 +42,7 @@ import Cardano.Ledger.Hashes (ScriptHash)
 import Cardano.Tx.Blueprint (Blueprint)
 import Cardano.Tx.Decode (ConwayTx)
 import Cardano.Tx.Graph.Emit (ResolvedUTxO)
+import Cardano.Tx.Graph.Emit.Version (VocabularyVersion)
 import Cardano.Tx.Quote (hexEscape, quoteString, quoteText)
 import Cardano.Tx.Shacl (ShapeSet, Triple)
 import Data.ByteString (ByteString)
@@ -129,6 +130,9 @@ data RuleSetPackage = RuleSetPackage
     -- ^ the identity of the content that was loaded
     , packageVocabulary :: (Text, Text)
     -- ^ the ontology IRI and version the package is bound to
+    , packageGraphVersion :: VocabularyVersion
+    -- ^ the vocabulary version of that pair, whose graph the package is
+    -- judged on
     , packageEvidence :: [EvidenceName]
     -- ^ the evidence the rules need, as the manifest lists it
     , packageOverlay :: Maybe PackageOverlay

@@ -1,0 +1,5 @@
+{ "preamble": {"title": "untitled", "version": "0", "plutusVersion": "v3"},
+  "validators": [{"title": "fallback.spend",
+    "datum": {"schema": {"dataType": "constructor", "index": 0, "fields": [
+      {"title": "amount", "dataType": "integer"}]}}}]
+}
