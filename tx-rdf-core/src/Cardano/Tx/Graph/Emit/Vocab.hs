@@ -30,9 +30,6 @@ module Cardano.Tx.Graph.Emit.Vocab (
     vocabIri,
     vocabCurie,
     allVocabTerms,
-
-    -- * Supported vocabularies
-    supportedVocabularies,
 ) where
 
 import Data.Text (Text)
@@ -319,7 +316,7 @@ data VocabTerm
     | TermHasVerdict
     | TermVoterDRep
     | TermVoterStakePool
-    | TermVoterCommitteeCold
+    | TermVoterCommitteeHot
     | TermHasAnchor
     | TermAnchorUrl
     | TermAnchorHash
@@ -642,7 +639,7 @@ vocabIri = \case
     TermHasVerdict -> cardanoPrefix <> "hasVerdict"
     TermVoterDRep -> cardanoPrefix <> "VoterDRep"
     TermVoterStakePool -> cardanoPrefix <> "VoterStakePool"
-    TermVoterCommitteeCold -> cardanoPrefix <> "VoterCommitteeCold"
+    TermVoterCommitteeHot -> cardanoPrefix <> "VoterCommitteeHot"
     TermHasAnchor -> cardanoPrefix <> "hasAnchor"
     TermAnchorUrl -> cardanoPrefix <> "anchorUrl"
     TermAnchorHash -> cardanoPrefix <> "anchorHash"
@@ -921,7 +918,7 @@ vocabCurie = \case
     TermHasVerdict -> "cardano:hasVerdict"
     TermVoterDRep -> "cardano:VoterDRep"
     TermVoterStakePool -> "cardano:VoterStakePool"
-    TermVoterCommitteeCold -> "cardano:VoterCommitteeCold"
+    TermVoterCommitteeHot -> "cardano:VoterCommitteeHot"
     TermHasAnchor -> "cardano:hasAnchor"
     TermAnchorUrl -> "cardano:anchorUrl"
     TermAnchorHash -> "cardano:anchorHash"
@@ -988,14 +985,3 @@ order.
 -}
 allVocabTerms :: [VocabTerm]
 allVocabTerms = [minBound .. maxBound]
-
-{- | The vocabularies this emitter writes, as pairs of ontology IRI and
-@owl:versionInfo@. A rule set package binds to one of them.
--}
-supportedVocabularies :: [(Text, Text)]
-supportedVocabularies =
-    [
-        ( "https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions"
-        , "0.1.0-phaseA"
-        )
-    ]

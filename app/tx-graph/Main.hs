@@ -66,6 +66,7 @@ import Cardano.Tx.Blueprint (
  )
 import Cardano.Tx.Graph.Emit
 import Cardano.Tx.Graph.Emit.Blueprint (decodeDatumForScriptHash)
+import Cardano.Tx.Graph.Emit.Version (firstVersion, versionVocabulary)
 import Cardano.Tx.Graph.Emit.Vocab (
     typedPredicateNamespace,
     typedPredicateSlug,
@@ -305,6 +306,31 @@ data BlueprintRegistry = BlueprintRegistry
     , registryFallback :: ![(Blueprint, Text)]
     }
 
+-- | The ontology IRI and version whose graph the commands write.
+writtenVocabulary :: (Text, Text)
+writtenVocabulary = versionVocabulary firstVersion
+
+-- | What the help of a command that writes a graph says about it.
+writesVocabulary :: String
+writesVocabulary =
+    "Writes vocabulary version "
+        <> Text.unpack name
+        <> " of "
+        <> Text.unpack iri
+        <> "."
+  where
+    (iri, name) = writtenVocabulary
+
+{- | Says on standard error which vocabulary version the command writes.
+Standard output carries the graph alone.
+-}
+sayVocabularyVersion :: IO ()
+sayVocabularyVersion =
+    hPutStrLn stderr $
+        "vocabulary: " <> Text.unpack iri <> " " <> Text.unpack name
+  where
+    (iri, name) = writtenVocabulary
+
 commandParser :: Parser Command
 commandParser =
     subparser
@@ -314,6 +340,7 @@ commandParser =
                 (CmdOverlay <$> overlayOptionsParser <**> helper)
                 ( progDesc
                     "Read an overlay YAML/Turtle file and emit overlay-only Turtle."
+                    <> footer writesVocabulary
                 )
             )
             <> command
@@ -327,6 +354,7 @@ commandParser =
                             <> "'cq-rdf overlay --in rules.yaml' separately "
                             <> "and concatenate it with this output."
                         )
+                        <> footer writesVocabulary
                     )
                 )
             <> command
@@ -335,6 +363,7 @@ commandParser =
                     (CmdBlueprint <$> blueprintOptionsParser <**> helper)
                     ( progDesc
                         "Read Turtle on stdin and append CIP-57 typed datum triples."
+                        <> footer writesVocabulary
                     )
                 )
             <> command
@@ -565,7 +594,9 @@ rulesCommandParser =
                     )
                     <> footer
                         ( "Exit status: 0 every example behaves as the manifest "
-                            <> "says; 1 an example does not (each is printed); 2 the "
+                            <> "says; 1 an example does not (each is printed), which "
+                            <> "includes one with an input no listed producer resolves "
+                            <> "where the package lists resolved-inputs; 2 the "
                             <> "package cannot be used, or a usage error."
                         )
                 )
@@ -734,6 +765,7 @@ optionsInfo =
                     <> "compose multiple tx graphs by concatenating "
                     <> "stdout."
                 )
+            <> footer writesVocabulary
         )
 
 main :: IO ()
@@ -810,6 +842,7 @@ overlayCommand :: OverlayOptions -> IO ()
 overlayCommand OverlayOptions{overlayIn, overlayOut} =
     withOverlayInput overlayIn $ \path -> do
         bytes <- overlayBytes path
+        sayVocabularyVersion
         writeOutput overlayOut bytes
 
 bodyCommand :: BodyOptions -> IO ()
@@ -928,6 +961,7 @@ canonical Turtle entity overlay to stdout.
 overlayOnly :: FilePath -> IO ()
 overlayOnly rulesPath = do
     bytes <- overlayBytes rulesPath
+    sayVocabularyVersion
     BS.hPut stdout bytes
     exitSuccess
 
@@ -944,6 +978,7 @@ emitOne opts source = do
     entry@(_, tx) <- loadTx opts source
     let lattice = Map.singleton (txIdOf tx) tx
     bytes <- renderOne fmtChecked entities blueprints overlay lattice entry
+    sayVocabularyVersion
     case optOut opts of
         Just outPath ->
             BS.writeFile outPath bytes
@@ -1121,6 +1156,7 @@ blueprintCommand BlueprintOptions{blueprintDir} = do
     ttl <- BS.hGetContents stdin
     index <- loadBlueprintDirectory blueprintDir
     enriched <- enrichBlueprintTurtle index ttl
+    sayVocabularyVersion
     BS.hPut stdout enriched
 
 loadBlueprintDirectory :: FilePath -> IO BlueprintRegistry

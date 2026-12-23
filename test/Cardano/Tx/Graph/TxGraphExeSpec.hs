@@ -109,6 +109,30 @@ spec = describe "tx-graph executable (post-#114 pure-transformation CLI)" $ do
                                 <> ")"
                     code `shouldBe` ExitSuccess
 
+            it "says the vocabulary version on standard error and in its help" $
+                withSystemTempDirectory "tx-graph-version" $ \dir -> do
+                    let txPath = dir </> "tx.cbor"
+                        rulesPath =
+                            "test/fixtures/tx-graph"
+                                </> "02-alice-bob-ada"
+                                </> "rules.yaml"
+                        line =
+                            "vocabulary: https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions 0.1.0-phaseA"
+                    BS.writeFile txPath s02CborBytes
+                    mapM_
+                        ( \args -> do
+                            (code, out, err) <- runExe txGraphPath args
+                            code `shouldBe` ExitSuccess
+                            filter (== line) (BS8.lines err) `shouldBe` [line]
+                            BS8.unpack out
+                                `shouldSatisfy` (not . ("vocabulary: " `isInfixOf`))
+                        )
+                        [["--rules", rulesPath], [txPath], ["--rules", rulesPath, txPath]]
+                    (_, help, _) <- runExe txGraphPath ["--help"]
+                    unwords (words (BS8.unpack help))
+                        `shouldSatisfy` isInfixOf
+                            "Writes vocabulary version 0.1.0-phaseA of"
+
             it
                 ( "(2) body-only mode (positional CBOR) — exit 0, stdout"
                     <> " carries the # Transaction body. section"

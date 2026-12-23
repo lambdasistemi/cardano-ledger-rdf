@@ -40,7 +40,7 @@
       "name": "loads-payments",
       "package": "packages/payments",
       "loads": {
-        "identity": "sha256:14b286c7d634649939392963b1f62772a9200d9f55bf2c502946825d47139da9"
+        "identity": "sha256:d8d8910a60228295743afaaee1e3ddf761e0517a546c162d03d9ea45ab3bbaf1"
       }
     },
     {
@@ -54,7 +54,7 @@
       "name": "loads-register-advance",
       "package": "packages/register-advance",
       "loads": {
-        "identity": "sha256:78cac9abc47e4f8e9ab0a14126cbe2e01e1e1147353856965e41ac38e9176d52"
+        "identity": "sha256:79191105678febe304959a8d56295ea7afaad175e044d1d4592ee97898e64e63"
       }
     },
     {
@@ -705,7 +705,7 @@
     {
       "name": "pin-of-another-package",
       "package": "packages/minimal",
-      "pin": "sha256:14b286c7d634649939392963b1f62772a9200d9f55bf2c502946825d47139da9",
+      "pin": "sha256:d8d8910a60228295743afaaee1e3ddf761e0517a546c162d03d9ea45ab3bbaf1",
       "refused": {
         "reason": "identity mismatch",
         "file": null

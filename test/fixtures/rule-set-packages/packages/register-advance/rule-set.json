@@ -20,29 +20,47 @@
         "violating": [
           {
             "transaction": "examples/keep-names-the-successor.hex",
-            "producers": ["producers/register-output.hex"]
+            "producers": [
+              "producers/register-output.hex",
+              "producers/wallet-output.hex"
+            ]
           },
           {
             "transaction": "examples/keep-names-a-missing-index.hex",
-            "producers": ["producers/register-output.hex"]
+            "producers": [
+              "producers/register-output.hex",
+              "producers/wallet-output.hex"
+            ]
           },
           {
             "transaction": "examples/keep-pays-less-than-the-premium.hex",
-            "producers": ["producers/register-output.hex"]
+            "producers": [
+              "producers/register-output.hex",
+              "producers/wallet-output.hex"
+            ]
           }
         ],
         "satisfying": [
           {
             "transaction": "examples/keep-pays-the-payee.hex",
-            "producers": ["producers/register-output.hex"]
+            "producers": [
+              "producers/register-output.hex",
+              "producers/wallet-output.hex"
+            ]
           },
           {
             "transaction": "examples/deposit-needs-no-payee.hex",
-            "producers": ["producers/register-output.hex"]
+            "producers": [
+              "producers/register-output.hex",
+              "producers/wallet-output.hex"
+            ]
           },
           {
             "transaction": "examples/convict-is-not-an-advance.hex",
-            "producers": ["producers/register-output.hex"]
+            "producers": [
+              "producers/register-output.hex",
+              "producers/wallet-output.hex"
+            ]
           }
         ]
       }

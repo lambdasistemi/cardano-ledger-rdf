@@ -358,8 +358,8 @@ cardano:PaymentKey a skos:Concept , rdfs:Class ;
   skos:inScheme cardano:LeafType ;
   skos:prefLabel "Payment Key" ;
   rdfs:label "PaymentKey" ;
-  dcterms:description "Hashed Ed25519 public key authorising spending at an address." ;
-  rdfs:comment "Hashed Ed25519 public key authorising spending at an address." .
+  dcterms:description "Hashed Ed25519 public key authorising spending at an address. On a signer (a required signer of the transaction, a signature leaf of a native script or a key witness) it means only a key hash that signs, whatever its role, because the ledger names no role there; such an identifier does not join with the same hash under another kind (DRepKey, StakeKey, PoolId or a committee key)." ;
+  rdfs:comment "Hashed Ed25519 public key authorising spending at an address. On a signer (a required signer of the transaction, a signature leaf of a native script or a key witness) it means only a key hash that signs, whatever its role, because the ledger names no role there; such an identifier does not join with the same hash under another kind (DRepKey, StakeKey, PoolId or a committee key)." .
 
 cardano:PaymentScript a skos:Concept , rdfs:Class ;
   skos:inScheme cardano:LeafType ;
@@ -563,8 +563,8 @@ cardano:Script a rdfs:Class ;
 
 cardano:Voter a rdfs:Class ;
   rdfs:label "Voter" ;
-  dcterms:description "A governance voter — a DRep, a stake pool, or a constitutional-committee member casting verdicts on governance actions. Discriminated by role subclass (VoterDRep / VoterStakePool / VoterCommitteeCold)." ;
-  rdfs:comment "A governance voter — a DRep, a stake pool, or a constitutional-committee member casting verdicts on governance actions. Discriminated by role subclass (VoterDRep / VoterStakePool / VoterCommitteeCold)." .
+  dcterms:description "A governance voter — a DRep, a stake pool, or a constitutional-committee member casting verdicts on governance actions. Discriminated by role subclass (VoterDRep / VoterStakePool / VoterCommitteeHot)." ;
+  rdfs:comment "A governance voter — a DRep, a stake pool, or a constitutional-committee member casting verdicts on governance actions. Discriminated by role subclass (VoterDRep / VoterStakePool / VoterCommitteeHot)." .
 
 cardano:Certificate a rdfs:Class ;
   rdfs:label "Certificate" ;
@@ -590,8 +590,8 @@ cardano:NativeScript a rdfs:Class ;
 cardano:ScriptPubkey a rdfs:Class ;
   rdfs:label "ScriptPubkey" ;
   rdfs:subClassOf cardano:NativeScript ;
-  dcterms:description "A native-script leaf requiring a payment-key signature. Carries cardano:requiresSigner to the signer Identifier." ;
-  rdfs:comment "A native-script leaf requiring a payment-key signature. Carries cardano:requiresSigner to the signer Identifier." .
+  dcterms:description "A native-script leaf requiring the signature of a key hash, whatever the role of that key (see cardano:PaymentKey). Carries cardano:requiresSigner to the signer Identifier." ;
+  rdfs:comment "A native-script leaf requiring the signature of a key hash, whatever the role of that key (see cardano:PaymentKey). Carries cardano:requiresSigner to the signer Identifier." .
 
 cardano:ScriptAll a rdfs:Class ;
   rdfs:label "ScriptAll" ;
@@ -759,11 +759,11 @@ cardano:VoterStakePool a rdfs:Class ;
   dcterms:description "A voter acting in the stake-pool role. The voter's identity is a stake-pool cold key hash." ;
   rdfs:comment "A voter acting in the stake-pool role. The voter's identity is a stake-pool cold key hash." .
 
-cardano:VoterCommitteeCold a rdfs:Class ;
-  rdfs:label "VoterCommitteeCold" ;
+cardano:VoterCommitteeHot a rdfs:Class ;
+  rdfs:label "VoterCommitteeHot" ;
   rdfs:subClassOf cardano:Voter ;
-  dcterms:description "A voter acting in the constitutional-committee role. The voter's identity is the committee cold key hash." ;
-  rdfs:comment "A voter acting in the constitutional-committee role. The voter's identity is the committee cold key hash." .
+  dcterms:description "A voter acting in the constitutional-committee role. The voter's identity is the committee hot credential (key or script)." ;
+  rdfs:comment "A voter acting in the constitutional-committee role. The voter's identity is the committee hot credential (key or script)." .
 
 cardano:Withdrawal a rdfs:Class ;
   rdfs:label "Withdrawal" ;
@@ -776,8 +776,8 @@ cardano:hasRequiredSigner a rdf:Property ;
   rdfs:label "hasRequiredSigner" ;
   rdfs:domain cardano:Transaction ;
   rdfs:range  cardano:Identifier ;
-  dcterms:description "Binds a transaction to a payment-key Identifier whose signature the script-validation phase requires. One triple per entry in the body's required-signers Set. Object is an Identifier node (sharing identity with any other position naming the same key) — never a literal." ;
-  rdfs:comment "Binds a transaction to a payment-key Identifier whose signature the script-validation phase requires. One triple per entry in the body's required-signers Set. Object is an Identifier node (sharing identity with any other position naming the same key) — never a literal." .
+  dcterms:description "Binds a transaction to the PaymentKey Identifier of a key hash whose signature it requires, whatever the role of that key (see cardano:PaymentKey). One triple per entry in the body's required-signers Set. Object is an Identifier node, never a literal: it is shared with the other positions that name the hash as a PaymentKey (another signer, a key witness, a payment credential), and with no position that names it under another kind." ;
+  rdfs:comment "Binds a transaction to the PaymentKey Identifier of a key hash whose signature it requires, whatever the role of that key (see cardano:PaymentKey). One triple per entry in the body's required-signers Set. Object is an Identifier node, never a literal: it is shared with the other positions that name the hash as a PaymentKey (another signer, a key witness, a payment credential), and with no position that names it under another kind." .
 
 cardano:hasChild a rdf:Property ;
   rdfs:label "hasChild" ;
@@ -793,8 +793,8 @@ cardano:requiresSigner a rdf:Property ;
   rdfs:label "requiresSigner" ;
   rdfs:domain cardano:ScriptPubkey ;
   rdfs:range  cardano:Identifier ;
-  dcterms:description "Binds a ScriptPubkey native-script leaf to the payment-key Identifier whose witness is required." ;
-  rdfs:comment "Binds a ScriptPubkey native-script leaf to the payment-key Identifier whose witness is required." .
+  dcterms:description "Binds a ScriptPubkey native-script leaf to the PaymentKey Identifier of the key hash whose witness is required, whatever the role of that key." ;
+  rdfs:comment "Binds a ScriptPubkey native-script leaf to the PaymentKey Identifier of the key hash whose witness is required, whatever the role of that key." .
 
 cardano:requiredCount a rdf:Property ;
   rdfs:label "requiredCount" ;
@@ -1079,8 +1079,8 @@ cardano:hasVote a rdf:Property ;
 cardano:hasVoter a rdf:Property ;
   rdfs:label "hasVoter" ;
   rdfs:domain cardano:Vote ;
-  dcterms:description "Binds a Vote to the voter identity casting it. Object is a subclass of cardano:Voter — VoterDRep / VoterStakePool / VoterCommitteeCold." ;
-  rdfs:comment "Binds a Vote to the voter identity casting it. Object is a subclass of cardano:Voter — VoterDRep / VoterStakePool / VoterCommitteeCold." .
+  dcterms:description "Binds a Vote to the voter identity casting it. Object is a subclass of cardano:Voter — VoterDRep / VoterStakePool / VoterCommitteeHot." ;
+  rdfs:comment "Binds a Vote to the voter identity casting it. Object is a subclass of cardano:Voter — VoterDRep / VoterStakePool / VoterCommitteeHot." .
 
 cardano:hasVotingAction a rdf:Property ;
   rdfs:label "hasVotingAction" ;
@@ -1184,14 +1184,14 @@ cardano:hasDatumWitness a rdf:Property ;
   rdfs:label "hasDatumWitness" ;
   rdfs:domain cardano:Transaction ;
   rdfs:range  cardano:Datum ;
-  dcterms:description "Binds a transaction to a Datum supplied at witness-time (used when an input's output carries datumHash-only and the datum body must be provided in the witness set to validate). The Datum bnode shares identity with any body-level inline datum or hash-only reference carrying the same hash, via cardano:hasHash on the Identifier — enabling 1-hop SPARQL joins between witness datums and body output datums." ;
-  rdfs:comment "Binds a transaction to a Datum supplied at witness-time (used when an input's output carries datumHash-only and the datum body must be provided in the witness set to validate). The Datum bnode shares identity with any body-level inline datum or hash-only reference carrying the same hash, via cardano:hasHash on the Identifier — enabling 1-hop SPARQL joins between witness datums and body output datums." .
+  dcterms:description "Binds a transaction to a Datum supplied at witness-time (used when an input's output carries datumHash-only and the datum body must be provided in the witness set to validate). The witness Datum is a node of its own; its cardano:hasHash names the same DatumHash Identifier as any body-level inline datum or hash-only reference of the same hash, so SPARQL views join witness datums and body output datums through that Identifier." ;
+  rdfs:comment "Binds a transaction to a Datum supplied at witness-time (used when an input's output carries datumHash-only and the datum body must be provided in the witness set to validate). The witness Datum is a node of its own; its cardano:hasHash names the same DatumHash Identifier as any body-level inline datum or hash-only reference of the same hash, so SPARQL views join witness datums and body output datums through that Identifier." .
 
 cardano:hasScriptWitness a rdf:Property ;
   rdfs:label "hasScriptWitness" ;
   rdfs:domain cardano:Transaction ;
-  dcterms:description "Binds a transaction to a Script (Plutus or Native) supplied at witness-time. Same bnode-identity sharing as datum witnesses: the script's hash Identifier matches any body-level hasReferenceScript on the same hash, supporting cross-witness/output SPARQL joins." ;
-  rdfs:comment "Binds a transaction to a Script (Plutus or Native) supplied at witness-time. Same bnode-identity sharing as datum witnesses: the script's hash Identifier matches any body-level hasReferenceScript on the same hash, supporting cross-witness/output SPARQL joins." .
+  dcterms:description "Binds a transaction to a Script (Plutus or Native) supplied at witness-time. The witness Script is a node of its own; its cardano:hasHash names the same ScriptHash Identifier as any body-level cardano:hasReferenceScript of the same hash, supporting cross-witness/output SPARQL joins." ;
+  rdfs:comment "Binds a transaction to a Script (Plutus or Native) supplied at witness-time. The witness Script is a node of its own; its cardano:hasHash names the same ScriptHash Identifier as any body-level cardano:hasReferenceScript of the same hash, supporting cross-witness/output SPARQL joins." .
 
 cardano:hasBootstrapWitness a rdf:Property ;
   rdfs:label "hasBootstrapWitness" ;

@@ -25,7 +25,7 @@ import Test.Hspec (
     shouldSatisfy,
  )
 
-import Cardano.Tx.Graph.Emit.Vocab (supportedVocabularies)
+import Cardano.Tx.Graph.Emit.Version (supportedVocabularies)
 import Cardano.Tx.RuleSet (
     PackageRefusal (..),
     RefusalFile (..),

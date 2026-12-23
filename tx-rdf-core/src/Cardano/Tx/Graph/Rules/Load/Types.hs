@@ -206,7 +206,7 @@ data LeafType
     | LtAnchorDataHash
     | LtVrfKeyHash
     | LtPoolMetadataHash
-    deriving stock (Eq, Ord, Show)
+    deriving stock (Eq, Ord, Show, Enum, Bounded)
 
 {- | Structured errors the loader returns via 'Left'. Each constructor
 carries enough provenance (file path, line number, offending string)

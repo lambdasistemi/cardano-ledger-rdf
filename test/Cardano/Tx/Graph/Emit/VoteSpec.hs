@@ -10,7 +10,7 @@ carries:
 
 * @cardano:hasVoter _:voterK@ — discriminating the voter into
   one of three classes (@cardano:VoterDRep@,
-  @cardano:VoterStakePool@, @cardano:VoterCommitteeCold@) with
+  @cardano:VoterStakePool@, @cardano:VoterCommitteeHot@) with
   a 28-byte @cardano:hasIdentifier@ key/script-hash literal.
 * @cardano:hasVotingAction _:govActionIdK@ — a typed
   @cardano:GovActionId@ sub-block carrying @cardano:hasTxId@
@@ -27,9 +27,11 @@ fixture currently exercises voting procedures.
 module Cardano.Tx.Graph.Emit.VoteSpec (spec) where
 
 import Data.ByteString (ByteString)
+import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
+import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 
 import Lens.Micro ((&), (.~))
@@ -66,13 +68,18 @@ import Cardano.Tx.Graph.Emit (
     EmitFormat (..),
     ResolvedUTxO,
     emit,
+    renderVocabFragment,
     serialize,
  )
+import Cardano.Tx.Graph.Emit.PlutusDataFixtures (cardano)
+import Cardano.Tx.Graph.Emit.PlutusDataStructureSpec (vocabularyTriples)
 import Cardano.Tx.Graph.Rules.Load (
     EntityDecl (..),
     EntityIdentifier (..),
     LeafType (..),
  )
+
+import Cardano.Tx.Shacl (Term (..), Triple (..))
 
 import Test.Hspec (Spec, describe, it, shouldSatisfy)
 
@@ -83,6 +90,7 @@ spec =
         drepSpec
         stakePoolSpec
         committeeSpec
+        committeeVocabularySpec
         voterIdentifierSpec
         verdictsSpec
         anchorSpec
@@ -153,17 +161,46 @@ stakePoolSpec = describe "stake-pool voter" $
 
 committeeSpec :: Spec
 committeeSpec = describe "constitutional-committee voter" $
-    it "types voter as cardano:VoterCommitteeCold with hasIdentifier" $ do
+    it "types voter as cardano:VoterCommitteeHot with hasIdentifier" $ do
         let voter = CommitteeVoter (KeyHashObj (committeeKeyHash 0xcc))
             bytes = emitBytes (txWithSingleVote voter Abstain SNothing)
         bytes
-            `shouldSatisfy` BS8.isInfixOf "_voter1 a cardano:VoterCommitteeCold"
+            `shouldSatisfy` BS8.isInfixOf "_voter1 a cardano:VoterCommitteeHot"
         bytes
             `shouldSatisfy` BS8.isInfixOf
                 ( "cardano:hasIdentifier <urn:cardano:id:CommitteeHotKey:"
                     <> BS8.replicate 56 'c'
                     <> ">"
                 )
+
+{- | A committee member votes with the hot credential, so no term of
+the vocabulary says that a voter is a cold one.
+-}
+committeeVocabularySpec :: Spec
+committeeVocabularySpec =
+    describe "committee voter class in the vocabulary" $ do
+        it "the ontology declares cardano:VoterCommitteeHot a kind of cardano:Voter" $ do
+            vocabulary <- readOntology
+            vocabularyTriples vocabulary
+                `shouldSatisfy` elem
+                    ( Triple
+                        (cardano "VoterCommitteeHot")
+                        (Iri "http://www.w3.org/2000/01/rdf-schema#subClassOf")
+                        (cardano "Voter")
+                    )
+        it "neither the ontology nor the exported vocabulary names the cold class" $ do
+            vocabulary <- readOntology
+            let exported = Text.pack renderedVocabulary
+                cold = "VoterCommittee" <> "Cold"
+            -- the control: the same search finds a class that is there
+            vocabulary `shouldSatisfy` Text.isInfixOf "VoterDRep"
+            exported `shouldSatisfy` Text.isInfixOf "cardano:VoterCommitteeHot a rdfs:Class"
+            vocabulary `shouldSatisfy` (not . Text.isInfixOf cold)
+            exported `shouldSatisfy` (not . Text.isInfixOf cold)
+  where
+    readOntology =
+        TextEncoding.decodeUtf8 <$> BS.readFile "vocab/cardano/transactions.ttl"
+    renderedVocabulary = Text.unpack renderVocabFragment
 
 voterIdentifierSpec :: Spec
 voterIdentifierSpec =
@@ -174,13 +211,13 @@ voterIdentifierSpec =
     voterCases =
         [
             ( CommitteeVoter (KeyHashObj (committeeKeyHash 0xa1))
-            , "cardano:VoterCommitteeCold"
+            , "cardano:VoterCommitteeHot"
             , "CommitteeHotKey"
             , 0xa1
             )
         ,
             ( CommitteeVoter (ScriptHashObj (scriptHash 0xa2))
-            , "cardano:VoterCommitteeCold"
+            , "cardano:VoterCommitteeHot"
             , "CommitteeHotScript"
             , 0xa2
             )

@@ -74,8 +74,32 @@ spec = describe "cq-rdf executable subcommands" $
             expected <- BS.readFile expectedPath
             (code, out, err) <- runExe cqRdf ["overlay", "--in", rulesPath]
             code `shouldBe` ExitSuccess
-            err `shouldBe` BS.empty
+            err `shouldBe` (versionLine <> "\n")
             out `shouldBe` expected
+
+        it "body and blueprint say the vocabulary version on standard error" $
+            withSystemTempDirectory "cq-rdf-version" $ \dir -> do
+                let txPath = dir </> "tx.cbor"
+                    bpDir = dir </> "blueprints"
+                BS.writeFile txPath s12CborBytes
+                makeBlueprintWithHash bpDir (bpDir </> "swap-v2-datum.cip57.json")
+                (_, body, bodyErr) <- runExe cqRdf ["body", txPath]
+                (_, typed, typedErr) <-
+                    runExeWithStdin cqRdf ["blueprint", "--blueprints", bpDir] body
+                forM_
+                    [("body", body, bodyErr), ("blueprint", typed, typedErr)]
+                    $ \(name, out, err) -> do
+                        (name :: String, filter (== versionLine) (BS8.lines err))
+                            `shouldBe` (name, [versionLine])
+                        (name, "vocabulary: " `BS.isInfixOf` out)
+                            `shouldBe` (name, False)
+
+        it "overlay, body and blueprint name the version in their help" $
+            forM_ ["overlay", "body", "blueprint"] $ \subcommand -> do
+                (code, out, _err) <- runExe cqRdf [subcommand, "--help"]
+                code `shouldBe` ExitSuccess
+                (subcommand, unwords (words (BS8.unpack out)))
+                    `shouldSatisfy` isInfixOf versionHelp . snd
 
         it "body emits body-only TTL and does not merge the overlay" $
             withSystemTempDirectory "cq-rdf-body" $ \dir -> do
@@ -248,3 +272,13 @@ splitOnNeedle needle = go ""
 s12CborBytes :: ByteString
 s12CborBytes =
     BSL.toStrict (serialize (eraProtVerLow @ConwayEra) S12.tx)
+
+-- | What a command says about the version of the graph it writes.
+versionLine :: ByteString
+versionLine =
+    "vocabulary: https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions 0.1.0-phaseA"
+
+-- | What its help says.
+versionHelp :: String
+versionHelp =
+    "Writes vocabulary version 0.1.0-phaseA of https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano/transactions."

@@ -256,8 +256,8 @@ cardano:VoteDelegation a rdfs:Class ;
 cardano:VoteRegDeleg a rdfs:Class ;
   rdfs:label "VoteRegDeleg" .
 
-cardano:VoterCommitteeCold a rdfs:Class ;
-  rdfs:label "VoterCommitteeCold" .
+cardano:VoterCommitteeHot a rdfs:Class ;
+  rdfs:label "VoterCommitteeHot" .
 
 cardano:VoterDRep a rdfs:Class ;
   rdfs:label "VoterDRep" .

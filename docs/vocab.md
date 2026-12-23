@@ -57,11 +57,65 @@ PREFIX line. Case-study `overlay.yaml` files opt in to the treasury
 namespace via an `imports: [treasury]` block; predicates from
 non-imported ontologies fail the YAML parser with a clear error.
 
+## What `PaymentKey` means on a signer
+
+A required signer of a transaction (`cardano:hasRequiredSigner`), a
+signature leaf of a native script (`cardano:requiresSigner`) and a key
+witness (`cardano:hasVerificationKey`) each name an identifier with
+`cardano:leafType "PaymentKey"`. On a signer the word means only a key hash
+that signs, whatever its role: the ledger states no role there, so the
+graph does not invent one.
+
+Such an identifier does not join with the same hash under another kind. A
+required signer whose hash is also the hash of a DRep key, a stake key, a
+pool key or a committee key is one `PaymentKey` identifier, and the voter,
+certificate or credential position is another one. A rule that must relate
+the two compares their `cardano:bytesHex`.
+
 ## Versions in use
 
-The emitter declares the ontology versions it supports in one value. A
-[rule set package](rule-set-package.md) binds its rules to one of them by the
-ontology IRI and its `owl:versionInfo`; any other pair is refused.
+The emitter declares the versions it writes in one value, `supportedVersions`.
+A [rule set package](rule-set-package.md) binds its rules to one of them by the
+ontology IRI and its `owl:versionInfo`; any other pair is refused. The examples
+of a package are judged on the graph of the version its manifest names, and a
+program asks for that graph with `emitVersion`. `emit` and `emitWithDatums`
+write the first version.
+
+The commands that write a graph (`cq-rdf overlay`, `body` and `blueprint`, and
+`tx-graph`) write the first version, `0.1.0-phaseA`. Each says so on standard
+error and in its help.
+
+## What a version promises about the graph
+
+For one vocabulary version, the same transaction, resolved inputs, datums known
+from producer transactions and blueprints give the same set of statements, with
+every IRI and literal the same to the character. The names of blank nodes and
+the order and repetition of statements are not part of the promise. Labels given
+to operator entities do not change the statements. The statements of an overlay
+are joined by the reader and do not depend on the version.
+
+The predicates made from blueprint fields are part of the graph, in the
+namespace `https://lambdasistemi.github.io/cardano-rdf/fixtures/tx#`. A
+library caller that judges a graph serialises it with `typedPredicateSlug`, as
+the examples check does, or the rules' predicates match nothing.
+
+A change to that graph, a statement gained, lost or changed, takes a new
+version, and the emitter goes on writing each earlier one. There is one
+exception: a wrong statement may be corrected under the same version, announced
+in the release notes with the versions it affects.
+
+The repository keeps, for each version, the inputs of a set of transactions and
+the graph each one gives
+(`test/fixtures/vocabulary-versions/`), and a test fails when a graph changes.
+
+Two limits remain:
+
+- `cq-rdf shacl --rules` and `validateWithPackage` judge a graph that was made
+  elsewhere and carries no version. The caller makes it with the version the
+  package names.
+- `cardano:hasCostModels` prints a value as the ledger library shows it, and
+  `cardano:decodeError` the error as the blueprint decoder shows it. An upgrade
+  can change these literals; the recorded graphs then fail, so it is noticed.
 
 ## Validation
 

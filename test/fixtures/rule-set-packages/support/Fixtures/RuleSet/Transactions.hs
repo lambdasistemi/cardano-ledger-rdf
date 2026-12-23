@@ -23,6 +23,8 @@ module Fixtures.RuleSet.Transactions (
     encodeExample,
     orderScriptHashHex,
     byronProducer,
+    unresolvedCollateral,
+    byronPayer,
     byronSpender,
     byronCollateralSpender,
     byronReferencer,
@@ -51,7 +53,7 @@ import Data.ByteString.Short (toShort)
 import Data.Function ((&))
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
-import Data.Word (Word32)
+import Data.Word (Word16, Word32)
 import Lens.Micro ((.~))
 
 import Cardano.Crypto.Hash (hashFromStringAsHex)
@@ -191,6 +193,17 @@ producerOf :: Int -> Integer -> ConwayTx
 producerOf tag lovelace =
     transaction [stubTxIn tag] [pay 9 lovelace]
 
+-- | An output of a producer, as an input.
+outputOf :: ConwayTx -> Word16 -> TxIn
+outputOf producer = TxIn (txIdTx producer) . TxIx
+
+{- | A producer of that many large outputs at an ordinary key, for the inputs
+of examples whose rule does not read what they spend.
+-}
+fundingOf :: Int -> Int -> ConwayTx
+fundingOf tag outputs =
+    transaction [stubTxIn tag] (replicate outputs (pay 9 1_000_000_000))
+
 -- | Every transaction file of every fixture package.
 exampleFiles :: [ExampleFile]
 exampleFiles =
@@ -251,22 +264,26 @@ formatFiles =
 
 paymentsFiles :: [ExampleFile]
 paymentsFiles =
-    [ -- payment-minimum: violating
+    [ -- the producers of the inputs the other rules' examples spend
+      file "payments" "examples/payment-minimum/funding.hex" CborHex paymentFunding
+    , file "payments" "examples/frozen-destination/funding.hex" CborHex destinationFunding
+    , file "payments" "examples/order-amount/funding.hex" CborHex orderFunding
+    , -- payment-minimum: violating
       file "payments" "examples/payment-minimum/one-small.hex" CborHex $
-        transaction [stubTxIn 1] [pay 1 5_000_000, pay 2 50_000_000]
+        transaction [outputOf paymentFunding 0] [pay 1 5_000_000, pay 2 50_000_000]
     , file "payments" "examples/payment-minimum/two-small.cbor" RawCbor $
-        transaction [stubTxIn 2] [pay 1 1_000_000, pay 2 2_000_000]
+        transaction [outputOf paymentFunding 1] [pay 1 1_000_000, pay 2 2_000_000]
     , -- payment-minimum: satisfying
       file "payments" "examples/payment-minimum/two-large.json" Envelope $
-        transaction [stubTxIn 3] [pay 1 20_000_000, pay 2 30_000_000]
+        transaction [outputOf paymentFunding 2] [pay 1 20_000_000, pay 2 30_000_000]
     , file "payments" "examples/payment-minimum/one-large.hex" CborHex $
-        transaction [stubTxIn 4] [pay 1 100_000_000]
+        transaction [outputOf paymentFunding 3] [pay 1 100_000_000]
     , -- frozen-destination: violating
       file "payments" "examples/frozen-destination/to-order.hex" CborHex $
-        transaction [stubTxIn 5] [payScript 30_000_000, pay 1 30_000_000]
+        transaction [outputOf destinationFunding 0] [payScript 30_000_000, pay 1 30_000_000]
     , -- frozen-destination: satisfying
       file "payments" "examples/frozen-destination/to-key.hex" CborHex $
-        transaction [stubTxIn 6] [pay 1 30_000_000, pay 2 30_000_000]
+        transaction [outputOf destinationFunding 1] [pay 1 30_000_000, pay 2 30_000_000]
     , -- spent-input-minimum: producers
       file "payments" "examples/spent-input-minimum/producer-small.hex" CborHex smallProducer
     , file "payments" "examples/spent-input-minimum/producer-large.hex" CborHex largeProducer
@@ -282,12 +299,15 @@ paymentsFiles =
         transaction [firstOutputOf largeProducer] [pay 1 1_000_000]
     , -- order-amount: violating
       file "payments" "examples/order-amount/small-order.hex" CborHex $
-        transaction [stubTxIn 7] [payOrder 5_000_000 10]
+        transaction [outputOf orderFunding 0] [payOrder 5_000_000 10]
     , -- order-amount: satisfying
       file "payments" "examples/order-amount/large-order.hex" CborHex $
-        transaction [stubTxIn 8] [payOrder 5_000_000 500]
+        transaction [outputOf orderFunding 1] [payOrder 5_000_000 500]
     ]
   where
+    paymentFunding = fundingOf 13 4
+    destinationFunding = fundingOf 14 2
+    orderFunding = fundingOf 15 2
     smallProducer = producerOf 11 2_000_000
     largeProducer = producerOf 12 50_000_000
 
@@ -358,6 +378,28 @@ byronCollateralSpender =
     mkTx . TxBuilder $ do
         mapM_ spend [stubTxIn 22]
         mapM_ collateral [firstOutputOf byronProducer]
+        mapM_ output [pay 1 1_500_000]
+
+{- | A transaction paying a Byron address itself, spending an input that no
+producer resolves.
+-}
+byronPayer :: ConwayTx
+byronPayer =
+    transaction
+        [stubTxIn 24]
+        [ mkBasicTxOut
+            byronAddr
+            (MaryValue (Coin 2_000_000) (MultiAsset mempty))
+        ]
+
+{- | A transaction spending an output of the @payments@ producer of the large
+input, with a collateral input that no producer of the package resolves.
+-}
+unresolvedCollateral :: ConwayTx
+unresolvedCollateral =
+    mkTx . TxBuilder $ do
+        mapM_ spend [firstOutputOf (producerOf 12 50_000_000)]
+        mapM_ collateral [stubTxIn 30]
         mapM_ output [pay 1 1_500_000]
 
 {- | A transaction on which two rules of the @payments@ package fire at
@@ -569,13 +611,17 @@ first output is at the register script address.
 registerProducer :: ConwayTx
 registerProducer = transaction [stubTxIn 41] [registerOutput 25_000_000]
 
+-- | The producer of the wallet input of every advance.
+advanceWalletProducer :: ConwayTx
+advanceWalletProducer = fundingOf 44 1
+
 {- | An advance of the register: it spends the checkpoint with the given
 spend redeemer, a wallet input, and pays the given outputs.
 -}
 advanceWith :: PLC.Data -> [TxOut ConwayEra] -> ConwayTx
 advanceWith redeemer outputs = mkTx . TxBuilder $ do
     _ <- spendScript (firstOutputOf registerProducer) (RawData redeemer)
-    _ <- spend (stubTxIn 44)
+    _ <- spend (firstOutputOf advanceWalletProducer)
     mapM_ output outputs
 
 {- | The @Advance { payee_output_index, bond, successor_index }@ spend
@@ -596,6 +642,7 @@ redeemer names, which is not the successor checkpoint.
 advanceFiles :: [ExampleFile]
 advanceFiles =
     [ file "register-advance" "producers/register-output.hex" CborHex registerProducer
+    , file "register-advance" "producers/wallet-output.hex" CborHex advanceWalletProducer
     , -- satisfying
       file "register-advance" "examples/keep-pays-the-payee.hex" CborHex $
         advanceWith (advanceRedeemer 1 keepBond 0) layout

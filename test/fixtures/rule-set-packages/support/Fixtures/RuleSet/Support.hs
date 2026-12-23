@@ -9,6 +9,7 @@ changes them, so the committed packages stay as they are.
 module Fixtures.RuleSet.Support (
     fixturesRoot,
     packagesRoot,
+    releasedPackage,
     withPackageCopy,
     copyTree,
     readJson,
@@ -62,6 +63,12 @@ fixturesRoot = "test/fixtures/rule-set-packages"
 -- | The directory holding the fixture packages.
 packagesRoot :: FilePath
 packagesRoot = fixturesRoot </> "packages"
+
+{- | A package as it was released before its examples were given producers for
+all their inputs, kept byte for byte.
+-}
+releasedPackage :: FilePath -> FilePath
+releasedPackage name = fixturesRoot </> "released-before-172" </> name
 
 -- | The manifest of a package directory.
 manifestPath :: FilePath -> FilePath
