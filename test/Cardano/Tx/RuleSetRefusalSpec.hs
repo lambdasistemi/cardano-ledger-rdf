@@ -26,6 +26,7 @@ import System.Directory (
     emptyPermissions,
     removeFile,
     setPermissions,
+    withCurrentDirectory,
  )
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -41,6 +42,15 @@ import Test.Hspec (
     runIO,
     shouldBe,
     shouldSatisfy,
+ )
+import Test.QuickCheck (
+    Gen,
+    elements,
+    forAll,
+    ioProperty,
+    listOf1,
+    property,
+    (===),
  )
 
 import Cardano.Tx.RuleSet (
@@ -108,6 +118,46 @@ oneLineNaming file refusal = do
         AtFile _ -> pure ()
         AtRoot -> line `shouldSatisfy` Text.isInfixOf "package root"
 
+{- | Endings a path can carry and still name the same thing, one of them
+a mixed run.
+-}
+rootEndings :: [String]
+rootEndings = ["/", "//", "/.", "/.//./"]
+
+-- | Any run of those endings.
+endingRunGen :: Gen String
+endingRunGen = concat <$> listOf1 (elements ["/", "/."])
+
+-- | The file and the reason of a refusal, or nothing for a result.
+refusedAs ::
+    Either PackageRefusal a -> Maybe (RefusalFile, RefusalReason)
+refusedAs = \case
+    Left (PackageRefusal file reason) -> Just (file, reason)
+    Right _ -> Nothing
+
+-- | The loader and the identity both refuse a root, this way.
+refusesBoth :: FilePath -> (RefusalFile, RefusalReason) -> Expectation
+refusesBoth root expected = do
+    loaded <- loadRuleSetPackage Nothing root
+    identity <- packageIdentity root
+    (root, refusedAs loaded, refusedAs identity)
+        `shouldBe` (root, Just expected, Just expected)
+
+-- | Runs an action over a symbolic link to a copy of a valid package.
+withRootLink :: (FilePath -> IO a) -> IO a
+withRootLink action =
+    withPackageCopy "minimal" $ \root ->
+        withSystemTempDirectory "root-link" $ \dir -> do
+            createDirectoryLink root (dir </> "link")
+            action (dir </> "link")
+
+-- | Runs an action over a symbolic link that points nowhere.
+withDanglingLink :: (FilePath -> IO a) -> IO a
+withDanglingLink action =
+    withSystemTempDirectory "root-link" $ \dir -> do
+        createDirectoryLink (dir </> "nowhere") (dir </> "link")
+        action (dir </> "link")
+
 -- | A malformed manifest whose detail names the key.
 malformed :: String -> (FilePath -> IO ()) -> Text -> Spec
 malformed label breakIt key =
@@ -171,6 +221,58 @@ spec = describe "rule set package refusals" $ do
                     packageIdentity (dir </> "link") >>= \case
                         Left refusal -> refusalReason refusal `shouldBe` SymbolicLink
                         Right _ -> expectationFailure "an identity was given"
+        forM_ rootEndings $ \ending -> do
+            it ("the loader refuses a linked root given as link" <> ending) $
+                withRootLink $ \link ->
+                    loadRuleSetPackage Nothing (link <> ending)
+                        >>= (`shouldBe` Just (AtRoot, SymbolicLink))
+                            . refusedAs
+            it ("no identity is given for a root given as link" <> ending) $
+                withRootLink $ \link ->
+                    packageIdentity (link <> ending)
+                        >>= (`shouldBe` Just (AtRoot, SymbolicLink))
+                            . refusedAs
+        it "a linked root is refused after any run of those endings" $
+            property . forAll endingRunGen $ \ending ->
+                ioProperty . withRootLink $ \link -> do
+                    let root = link <> ending
+                        linked = Just (AtRoot, SymbolicLink)
+                    loaded <- loadRuleSetPackage Nothing root
+                    identity <- packageIdentity root
+                    pure $
+                        (refusedAs loaded, refusedAs identity)
+                            === (linked, linked)
+        forM_ ("" : rootEndings) $ \ending ->
+            it ("a link that points nowhere is refused as link" <> ending) $
+                withDanglingLink $ \link ->
+                    (link <> ending) `refusesBoth` (AtRoot, SymbolicLink)
+        forM_ rootEndings $ \ending ->
+            it ("a regular file as file" <> ending <> " is not a directory") $
+                withPackageCopy "minimal" $ \root ->
+                    (manifestPath root <> ending)
+                        `refusesBoth` (AtRoot, MissingFile)
+        it "the empty path does not exist, even inside a package" $
+            withPackageCopy "minimal" $ \root ->
+                withCurrentDirectory root $
+                    "" `refusesBoth` (AtRoot, MissingFile)
+        -- each ending alone is a spelling of the filesystem root
+        forM_ rootEndings $ \spelling ->
+            it (spelling <> " is the filesystem root, refused at an entry") $
+                -- inside a package, so reading "." instead would load it
+                withPackageCopy "minimal" $ \root ->
+                    withCurrentDirectory root $ do
+                        -- reading "/" stops at its first link or special file
+                        outcome <-
+                            timeout (60 * 1000000) $
+                                (,)
+                                    <$> loadRuleSetPackage Nothing spelling
+                                    <*> packageIdentity spelling
+                        case outcome of
+                            Nothing ->
+                                expectationFailure "the read did not finish"
+                            Just (loaded, identity) -> do
+                                refusedAs loaded `shouldSatisfy` atAnEntry
+                                refusedAs identity `shouldSatisfy` atAnEntry
         it "a package root that does not exist is refused" $
             loadRuleSetPackage Nothing "test/fixtures/no-such-package"
                 >>= \case
@@ -761,6 +863,7 @@ spec = describe "rule set package refusals" $ do
     isUndecodable = \case UndecodableExample _ -> True; _ -> False
     isUnreadable = \case UnreadableFile _ -> True; _ -> False
     isLimit = \case LimitExceeded _ -> True; _ -> False
+    atAnEntry = \case Just (AtFile _, _) -> True; _ -> False
 
 -- | Whether a file with no permission can still be read here.
 readsWithoutPermission :: IO Bool

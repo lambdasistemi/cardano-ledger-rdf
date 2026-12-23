@@ -11,6 +11,11 @@ read, and only regular files are opened. A file over the byte limit, a
 path that cannot be listed, and an entry that cannot be read refuse it
 as well, naming the path.
 
+The root is the entry its path names. Trailing @\/@ and @\/.@ name no
+other entry, but the system follows a link that carries one, so they are
+dropped before the root is looked at: @link\/@ is refused as @link@ is.
+A @..@ segment is kept as written.
+
 The reader assumes a POSIX filesystem. It knows nothing about what the
 files mean.
 -}
@@ -86,11 +91,12 @@ representable :: FilePath -> Bool
 representable = all isPrint
 
 {- | The regular files and the directories at a directory, refusing a file
-longer than the given number of bytes.
+longer than the given number of bytes. A root that is a symbolic link is
+refused, also when its path ends in @\/@ or @\/.@.
 -}
 readPackageTree ::
     Int -> FilePath -> IO (Either TreeRefusal PackageTree)
-readPackageTree limit root =
+readPackageTree limit given =
     try (getSymbolicLinkStatus root) >>= \case
         Right status
             | isSymbolicLink status ->
@@ -100,6 +106,19 @@ readPackageTree limit root =
             | otherwise -> pure (Left (TreeRefusal Nothing TreeNotADirectory))
         Left (_ :: IOException) ->
             pure (Left (TreeRefusal Nothing TreeNotADirectory))
+  where
+    root = namedEntry given
+
+{- | A path without the trailing @\/@ and @\/.@ that leave it naming the
+same entry. @\/@ stays @\/@ and the empty path stays empty.
+-}
+namedEntry :: FilePath -> FilePath
+namedEntry = reverse . trim . reverse
+  where
+    -- over the reversed path, so the end comes first
+    trim ('/' : before@(_ : _)) = trim before
+    trim ('.' : before@('/' : _)) = trim before
+    trim path = path
 
 walk ::
     Int ->
