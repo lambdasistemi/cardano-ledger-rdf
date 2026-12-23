@@ -1,0 +1,26 @@
+# Facts about the 2026 Amaru treasury, with the test owners' scopes UTxO:
+# see experiment-disburse/context.ttl for where they come from.
+@prefix cardano: <https://lambdasistemi.github.io/cardano-ledger-rdf/vocab/cardano#> .
+@prefix ctx: <https://example.test/context#> .
+ctx:scopes ctx:utxo "ca6cf03a667eec930bfd0b9b3e892250f9f47f34950cea0875ab99a5d0ce6f76#0" ;
+    ctx:nft <urn:cardano:id:AssetClass:5a7350fef97581498697d679aa1cbc4fb72f51991bde8ad535614365616d61727520323032362073636f706573> .
+ctx:core_development   a ctx:Scope ; ctx:ownerField 0 ; ctx:approval ctx:ownerPlusOne ;
+    ctx:treasuryCredential "5fbb3e5295c211c7595ddd23db2e0a0833131e0681cc7ea800f85d34" .
+ctx:ops_and_use_cases  a ctx:Scope ; ctx:ownerField 1 ; ctx:approval ctx:ownerPlusOne ;
+    ctx:treasuryCredential "46746c64151c3733e6de91585785841a2d53422d2ee94ec51a3bbcb4" .
+ctx:middleware         a ctx:Scope ; ctx:ownerField 3 ; ctx:approval ctx:ownerPlusOne ;
+    ctx:treasuryCredential "fb44197b7926271de93bc700c23da35d9dd630743360cf0b6bddc71a" .
+ctx:network_compliance a ctx:Scope ; ctx:ownerField 2 ; ctx:approval ctx:ownerPlusOne ;
+    ctx:treasuryCredential "32201dc1e82708364c6c42a53f89f675314bb9ad5da2734aa10baa0d" ;
+    ctx:permissionsRewardAccount <urn:cardano:id:StakeScript:a64d1b9e1aeffe54056034d84977061b45a92691efc282fbee3fc094> ;
+    ctx:deployed "ca6cf03a667eec930bfd0b9b3e892250f9f47f34950cea0875ab99a5d0ce6f76#0" ,
+                 "25ba96f5deb14bb5c56e7542d6a9ba8450f52cc698ebd74574e1a0525d861095#2" ,
+                 "810bfcbde85ae72f27d7e8cd154c03c802de15d3fa0dd83a32a4b0fdba330b3c#0" ,
+                 "e7b395a93d49a17994d66df0e4778a01dee05e7711e6612f28d97b63e4e6311c#2" .
+ctx:contingency        a ctx:Scope ; ctx:approval ctx:allOwners ;
+    ctx:treasuryCredential "e6dbff09245eb89c4f583faaa428387e42c471f1868637a848602a4e" ;
+    ctx:permissionsRewardAccount <urn:cardano:id:StakeScript:2810b46b73cb27292cd8511274b6930188eee61b7d8635af6b1b626a> ;
+    ctx:deployed "ca6cf03a667eec930bfd0b9b3e892250f9f47f34950cea0875ab99a5d0ce6f76#0" ,
+                 "25ba96f5deb14bb5c56e7542d6a9ba8450f52cc698ebd74574e1a0525d861095#4" ,
+                 "b25328336bbba240d5906952534e84bb8edf1a690f86a4160c38703396853c90#0" ,
+                 "e7b395a93d49a17994d66df0e4778a01dee05e7711e6612f28d97b63e4e6311c#4" .

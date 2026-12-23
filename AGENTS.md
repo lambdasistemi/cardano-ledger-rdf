@@ -9,11 +9,12 @@ it, the operator-overlay loader, CIP-57 typed datum/redeemer decode, a
 SHACL pass, and packaged SPARQL/text views. The runtime is two
 executables:
 
-- **`cq-rdf`** — four composable subcommands, each a pure function with a
+- **`cq-rdf`** — composable subcommands, each a pure function with a
   narrow IO contract: `overlay` (operator YAML/Turtle → overlay TTL),
   `body` (one Conway tx CBOR or fetched txid → body TTL), `blueprint`
   (TTL → CIP-57-typed TTL), `shacl` (TTL → SHACL report, non-zero on
-  violation).
+  violation), and the experimental `verify` (transaction + approved intent
+  → accept or refuse; see `docs/verify.md`).
 - **`tx-view`** — projects a canonical Turtle graph through a packaged
   view (`cli-tree`, `asset-flow`, `entity-occurrences`, `json-ld`).
 

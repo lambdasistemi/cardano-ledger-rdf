@@ -2,6 +2,7 @@ module Main (main) where
 
 import Test.Hspec (hspec)
 
+import Cardano.Tx.DefinitionSpec qualified as DefinitionSpec
 import Cardano.Tx.Doc.ExamplesSpec qualified as DocExamplesSpec
 import Cardano.Tx.Graph.CaseStudyPackageSpec qualified as GraphCaseStudyPackageSpec
 import Cardano.Tx.Graph.CliDocsSpec qualified as GraphCliDocsSpec
@@ -107,6 +108,7 @@ import Cardano.Tx.View.TxViewStdinSpec qualified as ViewTxViewStdinSpec
 
 main :: IO ()
 main = hspec $ do
+    DefinitionSpec.spec
     DocExamplesSpec.spec
     GraphCqRdfExeSpec.spec
     GraphCqRdfShaclSpec.spec

@@ -1,0 +1,17 @@
+<https://example.test/intent#p> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.test/intent#Disburse> .
+<https://example.test/intent#p> <https://example.test/intent#anchor> "0abab118fb103b983b177fb80c247803f3b5ff7f5d98202ddd2f071b017cb23d#0" .
+<https://example.test/intent#p> <https://example.test/intent#context> "sha256:f14279e5f9ef85fe0ce6bca3e8cad716f665f71215f0ae92b0246e37e16475bf" .
+<https://example.test/intent#p> <https://example.test/intent#destinationLabel> "Crypto Accounting Group" .
+<https://example.test/intent#p> <https://example.test/intent#event> "disburse" .
+<https://example.test/intent#p> <https://example.test/intent#label> "Pay USDM" .
+<https://example.test/intent#p> <https://example.test/intent#network> "mainnet" .
+<https://example.test/intent#p> <https://example.test/intent#pays> <https://example.test/intent#payment-1> .
+<https://example.test/intent#p> <https://example.test/intent#rules> "sha256:071896154fdb5564dd35a5cf551bc7e1ba775c4719360686d9c78f8221aa9f2d" .
+<https://example.test/intent#p> <https://example.test/intent#scope> <https://example.test/context#network_compliance> .
+<https://example.test/intent#p> <https://example.test/intent#validUntil> "196296876"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<https://example.test/intent#payment-1> <https://example.test/intent#address> "addr1q8qrds2nnx7clx3kcpp2l0eu45twmdcahsfu9m0xcwy59j6xz3vs0hnfaz9nhje8z34kfnds4jyk7hs6dnrag6e2lfgqtyf4rl" .
+<https://example.test/intent#payment-1> <https://example.test/intent#asset> <urn:cardano:id:AssetClass:c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d> .
+<https://example.test/intent#payment-1> <https://example.test/intent#assetName> "0014df105553444d" .
+<https://example.test/intent#payment-1> <https://example.test/intent#lovelace> "1189560"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<https://example.test/intent#payment-1> <https://example.test/intent#policy> "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad" .
+<https://example.test/intent#payment-1> <https://example.test/intent#quantity> "18750000000"^^<http://www.w3.org/2001/XMLSchema#integer> .
