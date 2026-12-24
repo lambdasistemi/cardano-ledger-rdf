@@ -19,6 +19,7 @@ import System.Directory (createDirectoryIfMissing)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
+import System.Process (CreateProcess (env), proc)
 import Test.Hspec (
     Spec,
     describe,
@@ -35,7 +36,12 @@ import Cardano.Tx.Graph.Emit.Vocab (
     cardanoPrefix,
     typedPredicateNamespace,
  )
-import Cardano.Tx.Graph.Exe (runExe, runExeWithStdin, withCqRdf)
+import Cardano.Tx.Graph.Exe (
+    runExe,
+    runExeWithStdin,
+    runWithStdin,
+    withCqRdf,
+ )
 import Cardano.Tx.Shacl (
     Graph,
     Term (Iri),
@@ -61,6 +67,15 @@ spec = describe "cq-rdf executable subcommands" $
                 , ["blueprint", "--help"]
                 , ["shacl", "--help"]
                 ]
+
+        it "prints its help where the locale has no UTF-8" $
+            forM_ [["--help"], []] $ \args -> do
+                let ascii =
+                        (proc cqRdf args){env = Just [("LANG", "C")]}
+                (code, out, err) <- runWithStdin ascii BS.empty
+                code `shouldBe` ExitSuccess
+                BS8.unpack (out <> err)
+                    `shouldSatisfy` ("Cardano RDF" `isInfixOf`)
 
         it "overlay byte-equals the legacy overlay-only fixture" $ do
             let rulesPath =

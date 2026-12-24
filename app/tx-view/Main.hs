@@ -32,6 +32,11 @@ module Main (main) where
 import Control.Exception (IOException, try)
 import Data.ByteString qualified as BS
 import Data.Text qualified as Text
+import GHC.IO.Encoding (
+    mkTextEncoding,
+    setFileSystemEncoding,
+    setLocaleEncoding,
+ )
 import Options.Applicative (
     Parser,
     ParserInfo,
@@ -51,7 +56,7 @@ import Options.Applicative (
     (<**>),
  )
 import System.Exit (ExitCode (..), exitSuccess, exitWith)
-import System.IO (hPutStrLn, stderr, stdin, stdout)
+import System.IO (hPutStrLn, hSetEncoding, stderr, stdin, stdout, utf8)
 
 import Cardano.Tx.View (
     ViewError (..),
@@ -141,6 +146,11 @@ optionsInfo =
 
 main :: IO ()
 main = do
+    -- what this program reads and writes is UTF-8 whatever the locale of the
+    -- machine: outside C.UTF-8 it fails on non-ASCII text
+    setLocaleEncoding utf8
+    setFileSystemEncoding =<< mkTextEncoding "UTF-8//ROUNDTRIP"
+    mapM_ (`hSetEncoding` utf8) [stdin, stdout, stderr]
     opts <- execParser optionsInfo
     view <- case parseViewName (optView opts) of
         Right v -> pure v

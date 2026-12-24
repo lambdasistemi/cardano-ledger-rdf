@@ -29,6 +29,7 @@ module Cardano.Tx.View.EntityOccurrencesSpec (spec) where
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
+import Data.List (isInfixOf)
 import System.Directory (findExecutable)
 import System.Environment (lookupEnv)
 import System.Exit (ExitCode (..))
@@ -49,7 +50,10 @@ import Test.Hspec (
     runIO,
     shouldBe,
     shouldNotBe,
+    shouldSatisfy,
  )
+
+import Cardano.Tx.Graph.Exe (runWithStdin)
 
 ----------------------------------------------------------------------
 -- Spec entry point
@@ -69,7 +73,7 @@ spec =
                             <> "cannot run without the executable in the "
                             <> "sandbox."
             Just exe ->
-                amaruSwapCase exe
+                amaruSwapCase exe >> helpWithoutUtf8 exe
 
 ----------------------------------------------------------------------
 -- Amaru swap fixture - deterministic entity occurrence rows
@@ -128,6 +132,14 @@ locateTxView = do
     case mEnv of
         Just p | not (null p) -> pure (Just p)
         _ -> findExecutable "tx-view"
+
+helpWithoutUtf8 :: FilePath -> Spec
+helpWithoutUtf8 exe =
+    it "prints its help where the locale has no UTF-8" $ do
+        let ascii = (proc exe ["--help"]){env = Just [("LANG", "C")]}
+        (code, out, _err) <- runWithStdin ascii BS.empty
+        code `shouldBe` ExitSuccess
+        BS8.unpack out `shouldSatisfy` ("canonical Turtle" `isInfixOf`)
 
 -- | Spawn an external program, capture stdout + stderr, return exit code.
 runExe :: FilePath -> [String] -> IO (ExitCode, ByteString, ByteString)
