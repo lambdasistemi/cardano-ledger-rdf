@@ -107,6 +107,11 @@ import Data.Set (Set)
 import Data.Text qualified as Text
 import Data.Text.Encoding qualified as TextEncoding
 import Data.Text.Encoding.Error (lenientDecode)
+import GHC.IO.Encoding (
+    mkTextEncoding,
+    setFileSystemEncoding,
+    setLocaleEncoding,
+ )
 import Options.Applicative (
     Parser,
     ParserInfo,
@@ -159,10 +164,12 @@ import System.IO (
     IOMode (ReadMode),
     hClose,
     hPutStrLn,
+    hSetEncoding,
     openTempFile,
     stderr,
     stdin,
     stdout,
+    utf8,
     withBinaryFile,
  )
 import System.IO.Error (catchIOError)
@@ -738,6 +745,11 @@ optionsInfo =
 
 main :: IO ()
 main = do
+    -- what this program reads and writes is UTF-8 whatever the locale of the
+    -- machine: outside C.UTF-8 it could not print its own help
+    setLocaleEncoding utf8
+    setFileSystemEncoding =<< mkTextEncoding "UTF-8//ROUNDTRIP"
+    mapM_ (`hSetEncoding` utf8) [stdin, stdout, stderr]
     prog <- takeFileName <$> getProgName
     args <- getArgs
     case args of

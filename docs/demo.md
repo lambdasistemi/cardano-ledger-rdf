@@ -27,12 +27,23 @@ path that fits you; they all produce identical graphs.
 
     ```bash
     # Linux x86_64 — AppImage (also .deb / .rpm / musl tarball on the releases page)
-    v=0.4.0.0
+    v=0.7.2.0
     base=https://github.com/lambdasistemi/cardano-ledger-rdf/releases/download/v$v
     curl -L "$base/cq-rdf-$v-x86_64-linux.AppImage"  -o cq-rdf  && chmod +x cq-rdf
     curl -L "$base/tx-view-$v-x86_64-linux.AppImage" -o tx-view && chmod +x tx-view
+    # Debian / Ubuntu
+    curl -LO "$base/cq-rdf-$v-x86_64-linux.deb"
+    sudo dpkg -i "cq-rdf-$v-x86_64-linux.deb"
+    # Fedora / RHEL
+    curl -LO "$base/cq-rdf-$v-x86_64-linux.rpm"
+    sudo rpm -U --nosignature "cq-rdf-$v-x86_64-linux.rpm"
     # macOS arm64 — tarball: cq-rdf-$v-aarch64-darwin.tar.gz (and tx-view-…)
     ```
+
+    Only root can change what the DEB and the RPM install. An earlier package
+    is replaced by installing the new one over it; on a machine that also has
+    Nix, an earlier package with files under `/nix/store` stops the
+    installation, which prints what to do first.
 
     Release assets are versioned, so set `v` to the version you want.
     Browse [the latest release](https://github.com/lambdasistemi/cardano-ledger-rdf/releases/latest)

@@ -1,5 +1,9 @@
 name: Linux Release
 
+# Builds, installs and publishes the AppImage, DEB, RPM and static tarball of
+# each program with the shared workflow of paolino/dev-assets. A pull request
+# publishes nothing.
+
 on:
   push:
     tags: [ "v*" ]
@@ -28,84 +32,56 @@ on:
           - "no"
           - "yes"
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
-
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: linux-release-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref_name || inputs.tag || inputs.mode }}
   cancel-in-progress: false
 
 jobs:
-  linux-bundles:
-    name: Build Linux ${{ matrix.executable.name }} (${{ matrix.arch.id }})
-    runs-on: ${{ matrix.arch.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        arch:
-          - id: x86_64
-            runner: nixos
-          - id: aarch64
-            runner: ubuntu-24.04-arm
-        executable:
-          - name: cq-rdf
-            release-output: cq-rdf-linux-release-artifacts
-            dev-output: cq-rdf-linux-dev-release-artifacts
-            usage-grep: "Cardano RDF pipeline primitives"
-            dev-tag: dev-linux-cq-rdf
-          - name: tx-graph
-            release-output: tx-graph-linux-release-artifacts
-            dev-output: tx-graph-linux-dev-release-artifacts
-            usage-grep: "--rules"
-            dev-tag: dev-linux-tx-graph
-          - name: tx-view
-            release-output: tx-view-linux-release-artifacts
-            dev-output: tx-view-linux-dev-release-artifacts
-            usage-grep: "canonical Turtle graph file"
-            dev-tag: dev-linux-tx-view
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          ref: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag || github.ref }}
-
-      - if: matrix.arch.runner == 'nixos'
-        uses: cachix/cachix-action@v17
-        with:
-          name: paolino
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-
-      - if: matrix.arch.runner != 'nixos'
-        uses: paolino/dev-assets/setup-nix@v0.1.0
-        with:
-          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
-
-      - uses: paolino/dev-assets/linux-release@v0.1.0
-        with:
-          mode: >-
-            ${{
-              github.event_name == 'pull_request' && 'dev-linux'
-              || inputs.mode
-              || 'release'
-            }}
-          tag: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-          publish: >-
-            ${{
-              github.event_name == 'push' && 'yes'
-              || inputs.publish
-              || 'no'
-            }}
-          release-output: ${{ matrix.executable.release-output }}
-          dev-output: ${{ matrix.executable.dev-output }}
-          executable-name: ${{ matrix.executable.name }}
-          usage-grep: ${{ matrix.executable.usage-grep }}
-          dev-tag: ${{ matrix.executable.dev-tag }}
-          release-version-command: scripts/release/get-cabal-version
-          release-check-command: 'scripts/release/check-version-consistency "$TAG"'
-          release-notes-command: 'scripts/release/extract-notes "$TAG"'
-          release-title: cardano-ledger-rdf ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-          dev-release-title: ${{ matrix.executable.name }} dev Linux bundles
-          github-token: ${{ github.token }}
+  linux:
+    name: linux
+    # this job, and no other, may make the release and attach the files; it
+    # never does on a pull request
+    permissions:
+      contents: write
+    uses: paolino/dev-assets/.github/workflows/linux-packages.yml@f0b6965054349ee866e4a1261efd378594382058
+    with:
+      # earlier-name, earlier-version: a release has to install over the
+      # published package, which for v0.7.2.0 is its second revision. A
+      # development build carries the current version, so it is tried over an
+      # older one.
+      programs: |
+        [{"name": "cq-rdf",
+          "release-output": "cq-rdf-linux-release-artifacts",
+          "dev-output": "cq-rdf-linux-dev-release-artifacts",
+          "usage-grep": "Cardano RDF pipeline primitives",
+          "earlier-version": "${{ (github.event_name == 'pull_request' || inputs.mode == 'dev-linux') && '0.0.1' || '0.7.2.0-2' }}",
+          "dev-tag": "dev-linux-cq-rdf"},
+         {"name": "tx-graph",
+          "release-output": "tx-graph-linux-release-artifacts",
+          "dev-output": "tx-graph-linux-dev-release-artifacts",
+          "usage-grep": "--rules",
+          "earlier-name": "tx-graph-compat",
+          "earlier-version": "${{ (github.event_name == 'pull_request' || inputs.mode == 'dev-linux') && '0.0.1' || '0.7.2.0-2' }}",
+          "dev-tag": "dev-linux-tx-graph"},
+         {"name": "tx-view",
+          "release-output": "tx-view-linux-release-artifacts",
+          "dev-output": "tx-view-linux-dev-release-artifacts",
+          "usage-grep": "canonical Turtle graph file",
+          "earlier-name": "cardano-ledger-rdf-exe-tx-view",
+          "earlier-version": "${{ (github.event_name == 'pull_request' || inputs.mode == 'dev-linux') && '0.0.1' || '0.7.2.0-2' }}",
+          "dev-tag": "dev-linux-tx-view"}]
+      systems: |
+        [{"system": "x86_64-linux", "runner": "ubuntu-latest"},
+         {"system": "aarch64-linux", "runner": "ubuntu-24.04-arm"}]
+      mode: ${{ github.event_name == 'pull_request' && 'dev-linux' || inputs.mode || 'release' }}
+      tag: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+      publish: ${{ github.event_name == 'push' || inputs.publish == 'yes' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'dev-linux') }}
+      version-command: scripts/release/get-cabal-version
+      check-command: 'scripts/release/check-version-consistency "$TAG"'
+      notes-command: 'scripts/release/extract-notes "$TAG"'
+      release-title: cardano-ledger-rdf ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
